@@ -36,6 +36,10 @@ MAP = collections.OrderedDict([
 ])
 
 
+# #2528 the redesign's declarations are written in wallet.json itself, not in the tree: kept as they are
+OWN = ("documents", "account", "home")
+
+
 def collect(folder):
     """Every .json under folder, ordered by its `order` (#2489, pay cards), then id —
     which is the order the decks show."""
@@ -67,14 +71,14 @@ def main():
         sys.exit(f"refusing to write an empty wallet.json — is {TREE} there?")
     records = sum(len(v) for v in doc.values())
     doc["mock"], doc["specimens"] = decl("mock"), decl("specimens")
-    text = json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
+    current = json.load(open(TARGET), object_pairs_hook=collections.OrderedDict)
     if "--check" in sys.argv:
-        current = open(TARGET).read()
-        if current != text:
+        if [(k, v) for k, v in current.items() if k not in OWN] != list(doc.items()):
             sys.exit(f"DRIFT: {TARGET} does not match data/files/wallet/ — run {sys.argv[0]}")
         print(f"wallet.json matches the tree ({records} records)")
         return
-    open(TARGET, "w").write(text)
+    doc.update((k, current[k]) for k in OWN if k in current)
+    open(TARGET, "w").write(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
     print(f"wrote {TARGET} ({records} records)")
 
 

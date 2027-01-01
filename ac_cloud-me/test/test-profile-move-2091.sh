@@ -67,10 +67,12 @@ def check(n, T):
             if k.startswith('declarative/me-profile/'): f.append('page file %s stayed behind' % k)
     elif n == 'M3':
         pg = ui['bottom_nav_paging']
+        # #2529 the Vault bar page is ID | Pay | Secrets (Money renamed Pay); the fixture keeps the order of before
+        vault = lambda ids: sum(([] if i in ('secrets', 'money') else ['id', 'pay', 'secrets'] if i == 'id' else [i] for i in ids), [])
         if pg.get('names') != ['Lnktree', 'Buro', 'Vault', 'Data', 'Configs', 'Profile']: f.append('bar page names are %s' % pg.get('names'))
         # #2172 Configs and Profile are three bar pages each (the hosts declarative and me-profile left the bar)
-        if pg.get('pages') != fx['paging']['pages'][:-1] + [['cfg-android', 'cfg-desktop', 'cfg-infra'], ['me-connect', 'me-repos', 'me-sync']]: f.append('bar pages are %s' % pg.get('pages'))
-        if ui['bottom_nav'] != fx['bottom_nav'][:-1] + ['cfg-android', 'cfg-desktop', 'cfg-infra', 'me-connect', 'me-repos', 'me-sync']: f.append('ui.bottom_nav is %s' % ui['bottom_nav'])
+        if pg.get('pages') != [vault(x) for x in fx['paging']['pages'][:-1]] + [['cfg-android', 'cfg-desktop', 'cfg-infra'], ['me-connect', 'me-repos', 'me-sync']]: f.append('bar pages are %s' % pg.get('pages'))
+        if ui['bottom_nav'] != vault(fx['bottom_nav'][:-1]) + ['cfg-android', 'cfg-desktop', 'cfg-infra', 'me-connect', 'me-repos', 'me-sync']: f.append('ui.bottom_nav is %s' % ui['bottom_nav'])
         if sorted(sum(pg.get('pages', []), [])) != sorted(ui['bottom_nav']): f.append('the paging does not name every bar id once')
         ic = (ps or {}).get('icon', '')
         if not ic or ('"%s" to' % ic) not in T['icons']: f.append('Profile icon %r is not in the icon catalog' % ic)
@@ -82,6 +84,14 @@ def check(n, T):
         if _ids != d.get('page_order') or _ids[:len(want)] != want: f.append('Configs pages are %s, want the declared page_order %s starting with %s' % (_ids, d.get('page_order'), want))
         for i, ids in fx['sections_before'].items():
             s = sec(bj, i)
+            if i in ('id', 'secrets', 'money'):
+                # #2529 the Vault bar page was reordered and Money renamed Pay: every page of before still resolves, through ui.renamed, to a declared page
+                rp = ui['renamed']['pages']
+                for x in ids:
+                    to = rp.get(i + '/' + x, ui['renamed']['sections'].get(i, i) + '/' + x).split('/', 1)
+                    t = sec(bj, to[0])
+                    if not t or (to[1],) not in [k for k, _ in flat(t['pages'])]: f.append('section %s changed: %s is gone' % (i, x))
+                continue
             # #2403 the page Trackers is gone: its four children are pages of the Trackers row in its place
             ids = [y for x in ids for y in (['trk-nav', 'trk-health', 'trk-money', 'trk-media'] if (i, x) == ('pers', 'trackers-top') else [x])]
             # #2467 Heritage follows Prakriti

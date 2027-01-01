@@ -26,7 +26,8 @@ object RepoFolders {
     /** The folders of [top] (dot-folders are tooling and are skipped), in name order, with the sections of [maps] that point at each; the sections whose folder is absent. */
     fun derive(top: List<Entry>, maps: List<CloudMeRepos.SectionMap>): Derived {
         val dirs = top.filter { it.dir && !it.name.startsWith(".") }.map { it.name }.sortedBy { it.lowercase() }
-        val pages = dirs.map { d -> FolderPage(d, maps.filter { it.folder == d }.map { it.section }) }
-        return Derived(pages, maps.filter { it.folder.isBlank() || it.folder !in dirs })
+        // #2529 `folder` lists the new name first and the old one after a |, until the vault has moved: a section's folder is whichever the tree has
+        val pages = dirs.map { d -> FolderPage(d, maps.filter { d in it.folder.split('|') }.map { it.section }) }
+        return Derived(pages, maps.filter { m -> m.folder.isBlank() || m.folder.split('|').none { it in dirs } })
     }
 }

@@ -43,9 +43,10 @@ HOSTED = {"declarative": ["cfg-android", "cfg-desktop", "cfg-infra"], "me-profil
 for i in base["bottom_nav"]:
     if i in HOSTED:
         if not all(h in ui.get("bottom_nav", []) for h in HOSTED[i]) or i in ui.get("bottom_nav", []): E("D2", "the bar lost %s (its broken-out pages %r are not all on the bar)" % (i, HOSTED[i]))
-    elif i not in ui.get("bottom_nav", []): E("D2", "the bar lost %s" % i)
+    elif ui.get("renamed", {}).get("sections", {}).get(i, i) not in ui.get("bottom_nav", []): E("D2", "the bar lost %s" % i)   # #2529 money -> pay
 for k, (old, nm) in enumerate(zip(base["pages"], base["names"])):
     old = HOSTED[old[0]] if len(old) == 1 and old[0] in HOSTED else old
+    if old == ["id", "secrets", "money"]: old = ["id", "pay", "secrets"]   # #2529 the Vault page: Money renamed Pay and put second
     if nm not in names: E("D2", "the page %s is gone" % nm); continue
     if pages[names.index(nm)] != old: E("D2", "the page %s changed: %r -> %r" % (nm, old, pages[names.index(nm)]))
 if [n for n in names if n in base["names"]] != base["names"]: E("D2", "the old pages are reordered: %r" % names)
@@ -54,13 +55,14 @@ def ids(n):
     for p in n.get("pages", []) or []: out.append(p["id"]); out += ids(p)
     return out
 for s in base["sections"]:
-    if s["id"] not in secs: E("D2", "section %s is gone" % s["id"]); continue
-    lost = [i for i in ids(s) if i not in ids(secs[s["id"]]) + [d["id"] for d in secs[s["id"]].get("details", [])]]   # #2403 a subpage that became a section of its tab's page is a detail
+    sid = ui.get("renamed", {}).get("sections", {}).get(s["id"], s["id"])   # #2529 Money is the section Pay now (ui.renamed)
+    if sid not in secs: E("D2", "section %s is gone" % s["id"]); continue
+    lost = [i for i in ids(s) if i not in ids(secs[sid]) + [d["id"] for d in secs[sid].get("details", [])]]   # #2403 a subpage that became a section of its tab's page is a detail
     # #2089 a page that MOVED (Pers > Health, Geo > Timeline) is not lost while ui.renamed names a live page for it
     _rp = ui.get("renamed", {}).get("pages", {})
     lost = [i for i in lost if not ("/" in _rp.get("%s/%s" % (s["id"], i), "") and _rp["%s/%s" % (s["id"], i)].split("/", 1)[1] in ids(secs.get(_rp["%s/%s" % (s["id"], i)].split("/", 1)[0], {})) + [d["id"] for d in secs.get(_rp["%s/%s" % (s["id"], i)].split("/", 1)[0], {}).get("details", [])])]
     if lost: E("D2", "section %s lost pages %s" % (s["id"], lost))
-    if secs[s["id"]].get("label") != s["label"]: E("D2", "section %s is relabelled %r -> %r" % (s["id"], s["label"], secs[s["id"]].get("label")))
+    if secs[sid].get("label") != {"money": "Pay"}.get(s["id"], s["label"]): E("D2", "section %s is relabelled %r -> %r" % (s["id"], s["label"], secs[s["id"]].get("label")))
 # D3 pages
 VIAS = {"ipc", "provider", "engine", "mediastore", "drive_tree", "downloads"}
 apps = {a["id"]: a["package"] for a in ui.get("external_apps", [])}
@@ -156,7 +158,7 @@ WJ=';json.dump(a,open(p,"w",encoding="utf-8"))'
 mut "Data is placed after Configs" D1 "${BJ}G['pages'].append(G['pages'].pop(3));G['names'].append(G['names'].pop(3));$WB"
 mut "the Data page is named Files" D1 "${BJ}G['names'][3]='Files';$WB"
 mut "Bin leaves the Data page" D1 "${BJ}G['pages'][3].remove('bin');U['bottom_nav'].remove('bin');$WB"
-mut "the Vault page loses Money" D2 "${BJ}G['pages'][2].remove('money');U['bottom_nav'].remove('money');G['pages'][3].append('money');U['bottom_nav'].append('money');$WB"
+mut "the Vault page loses Pay" D2 "${BJ}G['pages'][2].remove('pay');U['bottom_nav'].remove('pay');G['pages'][3].append('pay');U['bottom_nav'].append('pay');$WB"
 mut "a Buro page is dropped" D2 "${BJ}S['buro']['pages'].pop(0);$WB"
 mut "Configs is relabelled" D2 "${BJ}S['declarative']['label']='Files';$WB"
 mut "the Notes page becomes empty" D3 "$(printf "$PJ" text/data-notes)b.pop('missing')$WJ"

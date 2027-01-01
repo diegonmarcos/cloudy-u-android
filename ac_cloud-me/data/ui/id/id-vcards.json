@@ -1,0 +1,18 @@
+[
+  {
+    "kind": "vcard",
+    "id": "personal"
+  },
+  {
+    "kind": "vcard",
+    "id": "professional"
+  },
+  {
+    "kind": "vcard",
+    "id": "es"
+  },
+  {
+    "kind": "vcard",
+    "id": "br"
+  }
+]

@@ -41,9 +41,9 @@ class BuroLlcDeclTest {
     @Test fun `the bar is Pers Prof Proj Inventory Buro LLC and House, Work, RoadMap, Duties and the Lnktree section are gone`() {
         val ui = JSONObject(BuroLlcTestData.text("build.json")).getJSONObject("ui")
         val bar = ui.getJSONArray("bottom_nav").let { a -> (0 until a.length()).map { a.getString(it) } }
-        assertEquals(listOf("prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "text", "media", "bin", "cfg-android", "cfg-desktop", "cfg-infra", "me-connect", "me-repos", "me-sync"), bar)   // #2050; #2058 Data (Text, Media, Bin)
+        assertEquals(listOf("prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "pay", "secrets", "text", "media", "bin", "cfg-android", "cfg-desktop", "cfg-infra", "me-connect", "me-repos", "me-sync"), bar)   // #2050; #2058 Data (Text, Media, Bin)
         assertFalse("#2048 Proj left the bar", "proj" in sections)
-        assertEquals(listOf("Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Text", "Media", "Bin", "Android", "Desktop", "Infra", "Connect", "Repos", "Sync"), bar.map { sections.getValue(it).getString("label") })
+        assertEquals(listOf("Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Pay", "Secrets", "Text", "Media", "Bin", "Android", "Desktop", "Infra", "Connect", "Repos", "Sync"), bar.map { sections.getValue(it).getString("label") })
         assertFalse("house" in sections); assertFalse("work" in sections); assertFalse("roadmap" in sections); assertFalse("duties" in sections)
         for (gone in listOf("health", "experiences", "socials")) assertFalse("$gone is a section of the layout before #1901", gone in sections)
         assertEquals("lnktree", ui.getString("default_section"))   // #1901 correction: the app opens on the restored Lnktree entry
@@ -68,7 +68,7 @@ class BuroLlcDeclTest {
     @Test fun `Buro follows the owner hierarchy ID&DD, Secrets Web, Secrets CLI, Configs, Financial, Portfolio, Events and Docs is gone`() {
         assertEquals("horizontal_two_rows", sections.getValue("buro").getString("nav_mode"))
         assertEquals(mapOf(
-            // #2050 ID & DD (as ID), Secrets Web + CLI (as Secrets) and Money moved to their own bar sections on the Vault page
+            // #2050 ID & DD (as ID), Secrets Web + CLI (as Secrets) and Money (Pay since #2529) moved to their own bar sections on the Vault page
             "financial" to listOf("accounts", "cards", "statements", "ir", "cashflow", "budgeting", "services"),
             "portfolio" to listOf("assets", "liabilities", "nav-value", "performance"),
             "events" to listOf("events-list", "calendar"),
@@ -79,11 +79,12 @@ class BuroLlcDeclTest {
         assertTrue(listOf("assets", "liabilities").all { it in flat })
         assertTrue("services" in flat)
         // #2050 the Vault page: ID, Secrets (the same two rows) and Money, every page id kept
-        assertEquals(listOf("ids", "due-diligence", "autocomplete", "wallet", "acct-ids", "acct-cards", "acct-autocomplete", "account", "vault-repo"), ids(sections.getValue("id").getJSONArray("pages")))   // #2172 vault-repo is the repo viewer
-        assertEquals(mapOf("sec-web" to listOf("logins", "totp", "passkeys"), "sec-cli" to listOf("ssh", "apitokens", "jwt", "certs"),
+        assertEquals(listOf("id-scroll", "ids", "id-vcards", "wallet", "id-events", "acct-ids", "id-self", "id-education", "id-professional", "id-health", "id-emergency", "id-addresses",
+            "due-diligence", "autocomplete", "acct-autocomplete", "account", "vault-repo"), ids(sections.getValue("id").getJSONArray("pages")))   // #2529 Docs, Records, Forms
+        assertEquals(mapOf("sec-web" to listOf("sec-scroll", "logins", "totp", "passkeys", "sec-recovery"), "sec-cli" to listOf("ssh", "apitokens", "jwt", "certs", "sec-gpg", "sec-sops"),
             // #2091 P6 Cloud Account's vault pages sit beside them
-            "sec-fleet" to listOf("acct-providers", "acct-keys", "acct-tokens", "acct-grants", "acct-entries", "acct-import")), groups("secrets"))
-        assertEquals(listOf("paycards"), ids(sections.getValue("money").getJSONArray("pages")))
+            "sec-fleet" to listOf("acct-providers", "acct-keys", "acct-tokens", "acct-grants", "acct-entries", "acct-import"), "sec-devices" to listOf("sec-wifi", "sec-pins", "sec-auth")), groups("secrets"))
+        assertEquals(listOf("pay-scroll", "paycards", "acct-cards", "pay-loyalty", "pay-transfers", "pay-banks", "pay-crypto", "pay-brokers"), ids(sections.getValue("pay").getJSONArray("pages")))
         // #2050 correction: Buro's Configs row (the declarative files) is bottom-nav page 4, the app's Configs screen is off the bar
         // #2098 Memory added at the end of Configs; every earlier page kept in order
         val decl = sections.getValue("declarative")

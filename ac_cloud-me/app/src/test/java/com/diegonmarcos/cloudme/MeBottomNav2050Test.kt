@@ -71,7 +71,7 @@ class MeBottomNav2050Test {
         }
     }).around(compose)
 
-    private val pages = listOf(listOf("prof", "lnktree", "pers"), listOf("inventory", "buro", "llc"), listOf("id", "secrets", "money"), listOf("text", "media", "bin"), listOf("cfg-android", "cfg-desktop", "cfg-infra"), listOf("me-connect", "me-repos", "me-sync"))   // #2058 the Data page before Configs
+    private val pages = listOf(listOf("prof", "lnktree", "pers"), listOf("inventory", "buro", "llc"), listOf("id", "pay", "secrets"), listOf("text", "media", "bin"), listOf("cfg-android", "cfg-desktop", "cfg-infra"), listOf("me-connect", "me-repos", "me-sync"))   // #2058 the Data page before Configs
     private val names = listOf("Lnktree", "Buro", "Vault", "Data", "Configs", "Profile")
     private var selected by mutableStateOf<String?>("lnktree")
     private lateinit var hostView: View
@@ -166,9 +166,9 @@ class MeBottomNav2050Test {
         }
         assertTrue("every section of every page is on screen", pages.flatten().all { displayed(it) })
         assertTrue(screenshot("expanded.png").length() > 0)
-        compose.onNodeWithTag(BottomNavTags.item("money")).performClick()
+        compose.onNodeWithTag(BottomNavTags.item("pay")).performClick()
         compose.waitForIdle()
-        assertEquals("a tap in the expanded bar opens the section", "money", selected)
+        assertEquals("a tap in the expanded bar opens the section", "pay", selected)
         assertFalse("and folds the bar", exists(BottomTags.EXPANDED))
         assertTrue("the folded bar shows the Vault page", pages[2].all { displayed(it) })
         bar().performTouchInput { swipeUp() }

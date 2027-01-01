@@ -59,12 +59,13 @@
       "dir": "../ab_cloud-libs-shared/libs/decisions-link"
     },
     "libs:platform": {"dir": "../ab_cloud-libs-shared/libs/platform", "type": "library", "_doc": "#2354 AppRoot's AppPlatform and fleetPage; the generated web root compiles it into the wasm."},
+    "libs:wallet": {"dir": "../ab_cloud-libs-shared/libs/wallet", "type": "library", "_doc": "#2529 Cloud Wallet's card renderers for the Vault Scroll pages (ID, Pay, Secrets), shared BY REFERENCE; compiled into the wasm."},
     "libs:vcard": {"dir": "../ab_cloud-libs-shared/libs/vcard", "type": "library", "_doc": "#2514 the two-sided VCard (Prof / Pers > Contact), shared with Cloud Wallet; compiled into the wasm."},
     "libs:location-client": {"dir": "../ab_cloud-libs-shared/libs/location-client", "type": "library", "_doc": "#2354 libs:platform's Geo; listed so settings.gradle resolves the path."},
     "app": {
       "type": "application",
       "depends_on": [
-        "libs:web-core", "libs:platform", "libs:vcard",
+        "libs:web-core", "libs:platform", "libs:vcard", "libs:wallet",
         "libs:core",
         "libs:updater",
         "libs:analytics",
@@ -631,8 +632,8 @@
       "buro",
       "llc",
       "id",
+      "pay",
       "secrets",
-      "money",
       "text",
       "media",
       "bin",
@@ -644,12 +645,12 @@
       "me-sync"
     ],
     "default_section": "lnktree",
-    "_doc_bottom_nav_paging": "#2043 the bar in PAGES of icons (libs:bottomnav NavPaging / libs:ui-nav-bars NavBarBottom): one page is shown, a horizontal swipe on the bar turns to the next, a row of small dots below the icons shows which. Either {\"icons_per_page\": N} (ui.bottom_nav cut in order) or explicit {\"pages\": [[ids], ...]} in display order; explicit pages name every ui.bottom_nav id exactly once (app/build.gradle and the nav-shape guard fail the build otherwise). ui.bottom_nav stays the bar's membership; the pages give the display order. #2050: the bar is FOUR pages, Lnktree (Prof, Lnktree, Pers) | Buro (Inventory, Buro, LLC) | Vault (ID, Secrets, Money: moved out of Buro) | Configs (the Configs section, also still behind the gear). `names` names each page: a swipe UP on the bar expands it to every page, one row per page with its name as a subtitle (a swipe down or a tap folds it back); the pages wrap around (`wrap`, default true): a swipe left on the first page shows the last. A paged bar holds at most 8 ids per page (libs:bottomnav NavDecl.barIds); the name of page 4 is an assumption until the owner names it. #2050 correction (owner, 2026-12-05): page 4 holds Buro's former Configs row (the declarative files: Repos, Android, Desktop, C3, Import / Export) as the section `declarative`, labelled Configs; the app's Configs screen left the bar and is again only behind the gear. #2058 (owner, 2026-12-06): a fifth page Data, placed before Configs: Text (the fleet apps' text records: Cloud Browser history, bookmarks and downloads, Cloud Nav timeline, places and trips, Cloud Tasks projects and the calendar engine's tasks, Cloud Mail, Cloud Notes), Media (Cloud Gallery's media) and Bin (Cloud Drive files and installers: APKs in Cloud Drive, Downloads and the Cloud Store cache). Every Data subpage reads the app's own route read-only (fleet IPC, a provider, the cal engine, MediaStore, the system picker) and names a missing route on the page; the pages are Lnktree | Buro | Vault | Data | Configs.",
+    "_doc_bottom_nav_paging": "#2043 the bar in PAGES of icons (libs:bottomnav NavPaging / libs:ui-nav-bars NavBarBottom): one page is shown, a horizontal swipe on the bar turns to the next, a row of small dots below the icons shows which. Either {\"icons_per_page\": N} (ui.bottom_nav cut in order) or explicit {\"pages\": [[ids], ...]} in display order; explicit pages name every ui.bottom_nav id exactly once (app/build.gradle and the nav-shape guard fail the build otherwise). ui.bottom_nav stays the bar's membership; the pages give the display order. #2050: the bar is FOUR pages, Lnktree (Prof, Lnktree, Pers) | Buro (Inventory, Buro, LLC) | Vault (ID, Pay, Secrets: moved out of Buro; #2529 renamed Money to Pay and put it second) | Configs (the Configs section, also still behind the gear). `names` names each page: a swipe UP on the bar expands it to every page, one row per page with its name as a subtitle (a swipe down or a tap folds it back); the pages wrap around (`wrap`, default true): a swipe left on the first page shows the last. A paged bar holds at most 8 ids per page (libs:bottomnav NavDecl.barIds); the name of page 4 is an assumption until the owner names it. #2050 correction (owner, 2026-12-05): page 4 holds Buro's former Configs row (the declarative files: Repos, Android, Desktop, C3, Import / Export) as the section `declarative`, labelled Configs; the app's Configs screen left the bar and is again only behind the gear. #2058 (owner, 2026-12-06): a fifth page Data, placed before Configs: Text (the fleet apps' text records: Cloud Browser history, bookmarks and downloads, Cloud Nav timeline, places and trips, Cloud Tasks projects and the calendar engine's tasks, Cloud Mail, Cloud Notes), Media (Cloud Gallery's media) and Bin (Cloud Drive files and installers: APKs in Cloud Drive, Downloads and the Cloud Store cache). Every Data subpage reads the app's own route read-only (fleet IPC, a provider, the cal engine, MediaStore, the system picker) and names a missing route on the page; the pages are Lnktree | Buro | Vault | Data | Configs.",
     "bottom_nav_paging": {
       "pages": [
         ["prof", "lnktree", "pers"],
         ["inventory", "buro", "llc"],
-        ["id", "secrets", "money"],
+        ["id", "pay", "secrets"],
         ["text", "media", "bin"],
         ["cfg-android", "cfg-desktop", "cfg-infra"],
         ["me-connect", "me-repos", "me-sync"]
@@ -675,7 +676,7 @@
         "health": "pers",
         "experiences": "prof",
         "socials": "lnktree",
-        "proj": "lnktree"
+        "proj": "lnktree", "money": "pay"
       },
       "pages": {
         "lnktree/lt-professional": "prof/prof-linkedin",
@@ -782,7 +783,7 @@
         "buro/autocomplete": "id/autocomplete",
         "buro/wallet": "id/wallet",
         "buro/account": "id/account",
-        "buro/paycards": "money/paycards",
+        "buro/paycards": "pay/paycards", "money/paycards": "pay/paycards", "id/acct-cards": "pay/acct-cards",
         "buro/logins": "secrets/logins",
         "buro/totp": "secrets/totp",
         "buro/passkeys": "secrets/passkeys",
@@ -834,7 +835,7 @@
         "ui_page": "ids"
       },
       "vault/cards": {
-        "me": "id/acct-cards",
+        "me": "pay/acct-cards",
         "mode": "native",
         "ui_section": "personal",
         "ui_page": "cards"
@@ -1061,9 +1062,10 @@
     }
   ,
     "configs_ui": ["nav_ui"],
+    "_doc_vault_sections": "#2529 ID (Vault bar page): three rows. Docs = Scroll (every document as Cloud Wallet's cards) | IDs | VCards | Wallet | Events | Account IDs; Records = Self | Education | Professional | Health | Emergency | Addresses (each the vault folder it names, vault_page); Forms = DD | Autocomplete | Autofill | Account | Repo. #2050 ID: the former Buro row ID & DD as its own bar section (third bar page, Vault): IDs | DD (Dossier: the shareholder due-diligence dossier, the former Pers > DD; Personal DD: the due-diligence ledger, store buro_user) | Autocomplete | Wallet | Account (launches Cloud Account). Every page keeps its id and its file content; page:buro/<id> and the older ids resolve here through ui.renamed. || #2529 Pay (the former Money bar section, ui.renamed maps money/<page> to pay/<page>): Cards = Scroll (the Wallet's card and transfer cards, then the vault's autofill cards) | Pay Cards | PayCards (Cloud Account's, moved from ID) | Loyalty; Accounts = Transfers | Banks | Crypto | Brokers. || #2529 adds Scroll and Recovery codes to Web, GPG and SOPS · age to CLI, and the row Devices (Wi-Fi, Device PINs, Auth). #2050 Secrets: the former Buro rows Secrets · Web (Logins, TOTP, Passkeys) and Secrets · CLI (SSH, API Tokens, JWT, Certificates) as their own bar section (third bar page, Vault), the same two rows. The pages render the Vaultwarden export of the me-secrets pack, fetched at runtime with the user's own GitHub login; nothing is bundled. Every page keeps its id and file content; page:buro/<id> resolves here through ui.renamed.",
+    "_doc_pers_section": "#2013 Pers is THREE rows now: Profiles, Achieves, then Refs = Shelf | Vinyl | Bar | Menu | Theater (moved out of Media, top-level pages data/ui/pers/<id>.json, old Media paths alias through ui.renamed) | Articles (the GONZO archive, mySocials articles.html). The rest of this text is the #1976 description, where the Media strip still lists the five moved pages. #1976 Pers is a two-row nav (nav_mode horizontal_two_rows, groups): row 1 Profiles = Media | Health | Astro | DD, row 2 Achieves (was Personal Archives) = Geo | Endurance | Personal Growth | Community | By 30 | By 40 | By 50. Media (page id pers-profiles, the Profiles container renamed in the label only, so deep links to it still land) is ONE flat strip with every mySocials page in the site order, derived from the site nav: Personal | Shelf | Vinyl | Bar | Menu | Theater | Story | ig0 | ig1 | ig2 | face0 | Pinterest | YouTube | Tidal | LinkedIn | Orkut | ICQ | DMs; the Achieves tabs are top-level pages of the section now (files data/ui/pers/<id>.json), the old container id achieves resolves through ui.renamed. Geo (#1981) is a container: Summary (Long Stay with the time as a bucket, Short Stay with the Places table, NM and Days) | Globe | Atlas (visited countries, cities and NomadMania regions per continent) | Collections | Stats | Timeline, the last five the MyTrips views over its data; generated by data/regen-geo-1976.py (test/test-geo-1976.sh). Media (#1976, data/regen-media-1976.py) holds every mySocials page in the site order. The text below is the #1901 description, the page names Profiles and Personal Archives in it are the pre-#1976 containers. #1901 Pers: the section called Health became Pers, and it now holds every page of the person. Five subpages: Profiles (Personal, Instagram, Social: the three public profile pages), Health (the WHOLE former Health section moved in as one subpage: Trackers and Plan with every page, Tracked first, plus the health record page that was Lnktree > Health), Astro, DD (the shareholder due-diligence record) and Personal Archives (the Achieves tabs, moved whole from Experiences with their experiences_user ledgers). Personal is the mySocials home page (#1948; the diegonmarcos.com landpage moved to Prof > Profiles > Professional), embedded by its https URL (data/ui/pers/pers-profiles/personal.json); Instagram is the page the old Personal tab drew. Every page keeps its id; the old section ids and page ids resolve through ui.renamed (LegacyRoutes). The Health page content is drawn by the app's own Compose HealthPage from data/health/*.json and the user's entries (SharedPreferences health_user, a declared fleet-config store); the trackers read Health Connect live. The metric taxonomy stays on this section because libs:health's build.gradle looks it up on the section that declares `metrics` (it used to be looked up by the id health). Health opens on Tracked (#1390): Tracked is the first leaf of Health, Trackers its first strip. Personal Archives: the Achieves tabs: each tab is one kind of experience, holding a Done and a To do list of the owner's own records (add, edit, mark done with today's date, mark undone), all in the declared config store experiences_user so the backup and the new-phone migration carry them. Geo is first: every place visited with live stats (cities, countries, continents, % of world, grouped by continent and country, first and last visit) and a wishlist; the International Experience text and the old Trips tools moved into it. Endurance holds Travel & Adventure (the old Experiences rows and the Personal Pursuits text), Personal Growth holds Personal Growth, Health & Wellness, Creativity & Fun and Career and Finance (with the B1 Personal text), Community holds Relationship & Community, By 30 / By 40 / By 50 hold the Bucket 50 age goals. ui.sections[achieves].migration moves the old done/todo records into the matching tab on first load; LegacyRoutes sends the old page ids to their new tab. Every page id is unique in the section, so page:experiences/<id> reaches any of them; LegacyRoutes maps the old study and achieves routes here. #2403 the Trackers row is Nav | Health | Money | Media (no page above them); Health is ONE page with an index and every former subpage as a section, Money holds Analytics and Statements as tabs in its own header (both declared in details). #2089 Pers is FOUR rows (Profiles, Achieves, Trackers, Refs, then Connect): Trackers is the container trackers-top = Nav (the MyTrips Timeline, was Geo > Timeline) | Health (the whole former Pers > Health) | Money (mock daily expenditure, Analytics, Statements; rows in data/web/trackers/money-mock.json, pages generated by data/regen-trackers-money-2089.py) | Media (opens Cloud Gallery through extapp:cloud-gallery).",
     "sections": [
       {
-        "_doc": "#2013 Pers is THREE rows now: Profiles, Achieves, then Refs = Shelf | Vinyl | Bar | Menu | Theater (moved out of Media, top-level pages data/ui/pers/<id>.json, old Media paths alias through ui.renamed) | Articles (the GONZO archive, mySocials articles.html). The rest of this text is the #1976 description, where the Media strip still lists the five moved pages. #1976 Pers is a two-row nav (nav_mode horizontal_two_rows, groups): row 1 Profiles = Media | Health | Astro | DD, row 2 Achieves (was Personal Archives) = Geo | Endurance | Personal Growth | Community | By 30 | By 40 | By 50. Media (page id pers-profiles, the Profiles container renamed in the label only, so deep links to it still land) is ONE flat strip with every mySocials page in the site order, derived from the site nav: Personal | Shelf | Vinyl | Bar | Menu | Theater | Story | ig0 | ig1 | ig2 | face0 | Pinterest | YouTube | Tidal | LinkedIn | Orkut | ICQ | DMs; the Achieves tabs are top-level pages of the section now (files data/ui/pers/<id>.json), the old container id achieves resolves through ui.renamed. Geo (#1981) is a container: Summary (Long Stay with the time as a bucket, Short Stay with the Places table, NM and Days) | Globe | Atlas (visited countries, cities and NomadMania regions per continent) | Collections | Stats | Timeline, the last five the MyTrips views over its data; generated by data/regen-geo-1976.py (test/test-geo-1976.sh). Media (#1976, data/regen-media-1976.py) holds every mySocials page in the site order. The text below is the #1901 description, the page names Profiles and Personal Archives in it are the pre-#1976 containers. #1901 Pers: the section called Health became Pers, and it now holds every page of the person. Five subpages: Profiles (Personal, Instagram, Social: the three public profile pages), Health (the WHOLE former Health section moved in as one subpage: Trackers and Plan with every page, Tracked first, plus the health record page that was Lnktree > Health), Astro, DD (the shareholder due-diligence record) and Personal Archives (the Achieves tabs, moved whole from Experiences with their experiences_user ledgers). Personal is the mySocials home page (#1948; the diegonmarcos.com landpage moved to Prof > Profiles > Professional), embedded by its https URL (data/ui/pers/pers-profiles/personal.json); Instagram is the page the old Personal tab drew. Every page keeps its id; the old section ids and page ids resolve through ui.renamed (LegacyRoutes). The Health page content is drawn by the app's own Compose HealthPage from data/health/*.json and the user's entries (SharedPreferences health_user, a declared fleet-config store); the trackers read Health Connect live. The metric taxonomy stays on this section because libs:health's build.gradle looks it up on the section that declares `metrics` (it used to be looked up by the id health). Health opens on Tracked (#1390): Tracked is the first leaf of Health, Trackers its first strip. Personal Archives: the Achieves tabs: each tab is one kind of experience, holding a Done and a To do list of the owner's own records (add, edit, mark done with today's date, mark undone), all in the declared config store experiences_user so the backup and the new-phone migration carry them. Geo is first: every place visited with live stats (cities, countries, continents, % of world, grouped by continent and country, first and last visit) and a wishlist; the International Experience text and the old Trips tools moved into it. Endurance holds Travel & Adventure (the old Experiences rows and the Personal Pursuits text), Personal Growth holds Personal Growth, Health & Wellness, Creativity & Fun and Career and Finance (with the B1 Personal text), Community holds Relationship & Community, By 30 / By 40 / By 50 hold the Bucket 50 age goals. ui.sections[achieves].migration moves the old done/todo records into the matching tab on first load; LegacyRoutes sends the old page ids to their new tab. Every page id is unique in the section, so page:experiences/<id> reaches any of them; LegacyRoutes maps the old study and achieves routes here. #2403 the Trackers row is Nav | Health | Money | Media (no page above them); Health is ONE page with an index and every former subpage as a section, Money holds Analytics and Statements as tabs in its own header (both declared in details). #2089 Pers is FOUR rows (Profiles, Achieves, Trackers, Refs, then Connect): Trackers is the container trackers-top = Nav (the MyTrips Timeline, was Geo > Timeline) | Health (the whole former Pers > Health) | Money (mock daily expenditure, Analytics, Statements; rows in data/web/trackers/money-mock.json, pages generated by data/regen-trackers-money-2089.py) | Media (opens Cloud Gallery through extapp:cloud-gallery).",
         "_doc_metrics": "Data-driven metric taxonomy \u2014 read by SummaryPage / TimelinePage / ConfigsPage to render the per-metric tiles + drill-downs. Each metric maps to one-or-more Health Connect record types via `records` (matched at runtime by class simple-name) + the perm subset via `perm_keys`. Add a metric = one entry here + tile icon. Removing a metric here removes it from all 3 top-level pages.",
         "migration": {
           "_doc": "Achieves migration (store experiences_user): the old Experiences page kept its records in the collections done and todo. On load, each record moves to <tab>_done or <tab>_todo by its category; a category this map does not name goes to the default tab, so nothing is dropped. The old collections are then removed, which makes the migration run once.",
@@ -2227,15 +2229,70 @@
         ]
       },
       {
-        "_doc": "#2050 ID: the former Buro row ID & DD as its own bar section (third bar page, Vault): IDs | DD (Dossier: the shareholder due-diligence dossier, the former Pers > DD; Personal DD: the due-diligence ledger, store buro_user) | Autocomplete | Wallet | Account (launches Cloud Account). Every page keeps its id and its file content; page:buro/<id> and the older ids resolve here through ui.renamed.",
         "id": "id",
         "label": "ID",
         "icon": "badge",
+        "nav_mode": "horizontal_two_rows",
         "pages": [
+          {
+            "id": "id-scroll",
+            "label": "Scroll",
+            "icon": "wallet"
+          },
           {
             "id": "ids",
             "label": "IDs",
             "icon": "ids"
+          },
+          {
+            "id": "id-vcards",
+            "label": "VCards",
+            "icon": "ic_p_identities"
+          },
+          {
+            "id": "wallet",
+            "label": "Wallet",
+            "icon": "wallet"
+          },
+          {
+            "id": "id-events",
+            "label": "Events",
+            "icon": "event"
+          },
+          {
+            "id": "acct-ids",
+            "label": "Account IDs",
+            "icon": "badge"
+          },
+          {
+            "id": "id-self",
+            "label": "Self",
+            "icon": "person"
+          },
+          {
+            "id": "id-education",
+            "label": "Education",
+            "icon": "menu_book"
+          },
+          {
+            "id": "id-professional",
+            "label": "Professional",
+            "icon": "work"
+          },
+          {
+            "id": "id-health",
+            "label": "Health",
+            "icon": "monitor_heart"
+          },
+          {
+            "id": "id-emergency",
+            "label": "Emergency",
+            "icon": "notifications"
+          },
+          {
+            "id": "id-addresses",
+            "label": "Addresses",
+            "icon": "home"
           },
           {
             "id": "due-diligence",
@@ -2259,21 +2316,6 @@
             "id": "autocomplete",
             "label": "Autocomplete",
             "icon": "edit_note"
-          },
-          {
-            "id": "wallet",
-            "label": "Wallet",
-            "icon": "wallet"
-          },
-          {
-            "id": "acct-ids",
-            "label": "Account IDs",
-            "icon": "badge"
-          },
-          {
-            "id": "acct-cards",
-            "label": "PayCards",
-            "icon": "payments"
           },
           {
             "id": "acct-autocomplete",
@@ -2309,15 +2351,131 @@
             "label": "Repo",
             "icon": "account_tree"
           }
+        ],
+        "groups": [
+          {
+            "id": "id-docs",
+            "label": "ID · Docs",
+            "icon": "badge",
+            "pages": [
+              "id-scroll",
+              "ids",
+              "id-vcards",
+              "wallet",
+              "id-events",
+              "acct-ids"
+            ]
+          },
+          {
+            "id": "id-records",
+            "label": "ID · Records",
+            "icon": "description",
+            "pages": [
+              "id-self",
+              "id-education",
+              "id-professional",
+              "id-health",
+              "id-emergency",
+              "id-addresses"
+            ]
+          },
+          {
+            "id": "id-forms",
+            "label": "ID · Forms",
+            "icon": "edit_note",
+            "pages": [
+              "due-diligence",
+              "autocomplete",
+              "acct-autocomplete",
+              "account",
+              "vault-repo"
+            ]
+          }
         ]
       },
       {
-        "_doc": "#2050 Secrets: the former Buro rows Secrets \u00b7 Web (Logins, TOTP, Passkeys) and Secrets \u00b7 CLI (SSH, API Tokens, JWT, Certificates) as their own bar section (third bar page, Vault), the same two rows. The pages render the Vaultwarden export of the me-secrets pack, fetched at runtime with the user's own GitHub login; nothing is bundled. Every page keeps its id and file content; page:buro/<id> resolves here through ui.renamed.",
+        "id": "pay",
+        "label": "Pay",
+        "icon": "payments",
+        "nav_mode": "horizontal_two_rows",
+        "pages": [
+          {
+            "id": "pay-scroll",
+            "label": "Scroll",
+            "icon": "wallet"
+          },
+          {
+            "id": "paycards",
+            "label": "Pay Cards",
+            "icon": "payments"
+          },
+          {
+            "id": "acct-cards",
+            "label": "PayCards",
+            "icon": "payments"
+          },
+          {
+            "id": "pay-loyalty",
+            "label": "Loyalty",
+            "icon": "wallet"
+          },
+          {
+            "id": "pay-transfers",
+            "label": "Transfers",
+            "icon": "compare_arrows"
+          },
+          {
+            "id": "pay-banks",
+            "label": "Banks",
+            "icon": "account_balance"
+          },
+          {
+            "id": "pay-crypto",
+            "label": "Crypto",
+            "icon": "key"
+          },
+          {
+            "id": "pay-brokers",
+            "label": "Brokers",
+            "icon": "trending_up"
+          }
+        ],
+        "groups": [
+          {
+            "id": "pay-cards",
+            "label": "Pay · Cards",
+            "icon": "payments",
+            "pages": [
+              "pay-scroll",
+              "paycards",
+              "acct-cards",
+              "pay-loyalty"
+            ]
+          },
+          {
+            "id": "pay-accounts",
+            "label": "Pay · Accounts",
+            "icon": "account_balance",
+            "pages": [
+              "pay-transfers",
+              "pay-banks",
+              "pay-crypto",
+              "pay-brokers"
+            ]
+          }
+        ]
+      },
+      {
         "id": "secrets",
         "nav_mode": "horizontal_two_rows",
         "label": "Secrets",
         "icon": "lock",
         "pages": [
+          {
+            "id": "sec-scroll",
+            "label": "Scroll",
+            "icon": "wallet"
+          },
           {
             "id": "logins",
             "label": "Logins",
@@ -2332,6 +2490,11 @@
             "id": "passkeys",
             "label": "Passkeys",
             "icon": "fingerprint"
+          },
+          {
+            "id": "sec-recovery",
+            "label": "Recovery codes",
+            "icon": "vpn_key"
           },
           {
             "id": "ssh",
@@ -2352,6 +2515,16 @@
             "id": "certs",
             "label": "Certificates",
             "icon": "security"
+          },
+          {
+            "id": "sec-gpg",
+            "label": "GPG",
+            "icon": "key"
+          },
+          {
+            "id": "sec-sops",
+            "label": "SOPS · age",
+            "icon": "lock"
           },
           {
             "id": "acct-providers",
@@ -2382,55 +2555,71 @@
             "id": "acct-import",
             "label": "Import",
             "icon": "file_upload"
+          },
+          {
+            "id": "sec-wifi",
+            "label": "Wi-Fi",
+            "icon": "router"
+          },
+          {
+            "id": "sec-pins",
+            "label": "Device PINs",
+            "icon": "smartphone"
+          },
+          {
+            "id": "sec-auth",
+            "label": "Auth",
+            "icon": "security"
           }
         ],
         "groups": [
           {
             "id": "sec-web",
-            "label": "Secrets \u00b7 Web",
+            "label": "Secrets · Web",
             "icon": "lock",
             "pages": [
+              "sec-scroll",
               "logins",
               "totp",
-              "passkeys"
+              "passkeys",
+              "sec-recovery"
             ]
           },
           {
             "id": "sec-cli",
-            "label": "Secrets \u00b7 CLI",
+            "label": "Secrets · CLI",
             "icon": "terminal",
             "pages": [
               "ssh",
               "apitokens",
               "jwt",
-              "certs"
+              "certs",
+              "sec-gpg",
+              "sec-sops"
             ]
           },
-            {
-              "id": "sec-fleet",
-              "label": "Secrets \u00b7 Fleet",
-              "icon": "hub",
-              "pages": [
-                "acct-providers",
-                "acct-keys",
-                "acct-tokens",
-                "acct-grants",
-                "acct-entries",
-                "acct-import"
-              ]
-            }
-        ]
-      },
-      {
-        "_doc": "#2050 Money: the Buro row Money as its own bar section (third bar page, Vault): Pay Cards (the me-iddd pack's payment cards). page:buro/paycards resolves here through ui.renamed.",
-        "id": "money",
-        "label": "Money",
-        "icon": "payments",
-        "pages": [
           {
-            "id": "paycards",
-            "label": "Pay Cards",
-            "icon": "payments"
+            "id": "sec-fleet",
+            "label": "Secrets · Fleet",
+            "icon": "hub",
+            "pages": [
+              "acct-providers",
+              "acct-keys",
+              "acct-tokens",
+              "acct-grants",
+              "acct-entries",
+              "acct-import"
+            ]
+          },
+          {
+            "id": "sec-devices",
+            "label": "Secrets · Devices",
+            "icon": "devices",
+            "pages": [
+              "sec-wifi",
+              "sec-pins",
+              "sec-auth"
+            ]
           }
         ]
       },
@@ -3107,7 +3296,7 @@
         {"role": "buro", "label": "Buro", "repo": "cloud-me_buro", "target": "cloud-me_buro", "visibility": "private", "online": false,
          "sections": [{"section": "inventory", "folder": "Inventory"}, {"section": "buro", "folder": "Buro"}, {"section": "llc", "folder": "LLC"}]},
         {"role": "vault", "label": "Vault", "repo": "cloud-me-pvt-vault", "target": "cloud-me_vault", "visibility": "private", "online": false, "packs": {"role": "buro", "file": "Buro/Packs/packs.json"},
-         "sections": [{"section": "id", "folder": "ID"}, {"section": "secrets", "folder": "Shared"}, {"section": "money", "folder": "Money"}]},
+         "sections": [{"section": "id", "folder": "ID"}, {"section": "pay", "folder": "Pay|Money"}, {"section": "secrets", "folder": "Secrets|Shared"}]},
         {"role": "data", "label": "Data", "repo": "cloud-me-pvt-data", "target": "cloud-me_data", "visibility": "private", "online": false,
          "sections": [{"section": "text", "folder": "journal"}, {"section": "media", "folder": "Media"}, {"section": "bin", "folder": "Bin"}]},
         {"role": "configs", "label": "Configs", "repo": "cloud-me-pvt-configs", "target": "cloud-me_configs", "visibility": "private", "online": false,
@@ -3150,8 +3339,8 @@
         "buro",
         "llc",
         "id",
+        "pay",
         "secrets",
-        "money",
         "declarative",
         "profile",
         "configs"
@@ -3352,6 +3541,9 @@
         "data/health/health_plan.json",
         "data/health/health_workout.json"
       ],
+      "wallet": [
+        "../ab_cloud-libs-shared/libs/wallet/src/main/assets/wallet"
+      ],
       "web/trackers": [
         "data/web/trackers"
       ]
@@ -3386,7 +3578,8 @@
     "testers": [
       "test-me-web.sh"
     ],
-    "docs": {"vcards.json": "../ab_cloud-libs-shared/libs/vcard/src/main/assets/vcards.json", 
+    "docs": {"vcards.json": "../ab_cloud-libs-shared/libs/vcard/src/main/assets/vcards.json",
+      "wallet.json": "../ac_cloud-wallet/app/src/main/assets/wallet.json", 
       "sections.json": "build.json::ui.sections",
       "unavailable.json": "build.json::web.unavailable",
       "bottom_nav.json": "build.json::ui.bottom_nav",

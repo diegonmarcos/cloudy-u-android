@@ -81,15 +81,17 @@ def check(n, T):
             if fwd(T, s, None) is None: f.append('section %s has no forward row' % s)
         if any(k.startswith('configs') for k in tb): f.append('Account\'s own Configs is forwarded')
     elif n == 'F2':
+        # #2529 a page that moved (id/acct-cards -> pay/acct-cards) is still reached: both sides are read through ui.renamed, as the app reads a deep link
+        live = lambda x: T['bj']['ui']['renamed']['pages'].get(x, x)
         for s, p in old_ids(T['fx']):
             k = s if not p else s + '/' + p; t = tb.get(k)
             if not t: continue
             leaf = s + '/' + leaf_of(T['fx'], s, p)
             row = par.get(leaf)
             if not row: f.append('%s: leaf %s has no parity row' % (k, leaf)); continue
-            if t != 'page:' + row['me']: f.append('%s forwards to %s, parity says page:%s' % (k, t, row['me']))
+            if live(t.replace('page:', '')) != live(row['me']): f.append('%s forwards to %s, parity says page:%s' % (k, t, row['me']))
         for k, t in tb.items():
-            if t.replace('page:', '') not in me: f.append('%s -> %s is not a Cloud Me page' % (k, t))
+            if live(t.replace('page:', '')) not in me: f.append('%s -> %s is not a Cloud Me page' % (k, t))
     elif n == 'F3':
         m = T['main']; o = T['owner']
         if 'SignInOwner.forward(this, place.first, place.second)' not in m: f.append('MainActivity does not forward through SignInOwner.forward')

@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -79,11 +80,16 @@ fun GroupTitle(text: String) {
     Text(text.uppercase(), color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 4.dp))
 }
 
+/** #2529 true where a table's values are masked: one row at a time is revealed by a tap, Copy takes the value as it is. */
+internal val LocalWalletMasked = staticCompositionLocalOf { false }
+
 /** The collapsed "Show details" bar and its table: one field a row, each with its own Copy, then Copy all. */
 @Composable
 fun DetailsBar(id: String, rows: List<DetailRow>, actions: VCardActions) {
     val say = LocalWalletSay.current
     var open by rememberSaveable(id) { mutableStateOf(false) }
+    val masked = LocalWalletMasked.current
+    var revealed by remember(id) { mutableStateOf(-1) }
     Text(
         if (open) "Hide details ▴" else "Show details ▾", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
         modifier = Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF262633)).clickable { open = !open }
@@ -91,10 +97,13 @@ fun DetailsBar(id: String, rows: List<DetailRow>, actions: VCardActions) {
     )
     if (!open) return
     Column(Modifier.fillMaxWidth()) {
-        rows.forEach { row ->
+        rows.forEachIndexed { i, row ->
             Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(row.label, color = Faint, fontSize = 12.sp, modifier = Modifier.width(110.dp).padding(end = 6.dp))
-                Text(row.value, color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                Text(
+                    if (masked && revealed != i) "••••••" else row.value, color = Color.White, fontSize = 12.sp,
+                    modifier = Modifier.weight(1f).clickable(enabled = masked) { revealed = if (revealed == i) -1 else i }.testTag("value:$id:$i"),
+                )
                 Chip("Copy") { say(actions.copy(row.label, row.value)) }
             }
         }

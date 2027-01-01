@@ -66,8 +66,8 @@ if [ -z "$found" ]; then ok "no secret material or baked pack in any shipped ass
 # 3: the Secrets + runtime ID&DD pages are declarative shells only
 python3 - <<'PY' || exit_code=1
 import json, sys, os
-# #2050 the pages moved from Buro to the Vault sections: Secrets (secrets/), Money (money/), ID (id/)
-runtime = ["secrets/logins","secrets/totp","secrets/passkeys","secrets/ssh","secrets/apitokens","secrets/jwt","secrets/certs","money/paycards","id/autocomplete"]
+# #2050 the pages moved from Buro to the Vault sections: Secrets (secrets/), Pay (pay/, was Money), ID (id/)
+runtime = ["secrets/logins","secrets/totp","secrets/passkeys","secrets/ssh","secrets/apitokens","secrets/jwt","secrets/certs","pay/paycards","id/autocomplete","secrets/sec-scroll","secrets/sec-recovery","secrets/sec-auth","secrets/sec-wifi","secrets/sec-pins","pay/pay-scroll"]
 bad = []
 for p in runtime:
     f = f"data/ui/{p}.json"

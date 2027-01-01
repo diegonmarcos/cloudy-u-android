@@ -1,0 +1,17 @@
+[
+  {
+    "kind": "fragment",
+    "id": "vault_page",
+    "title": "Health",
+    "body": "The health record: blood type, allergies, vaccinations, insurers.",
+    "fields": [
+      "Blood type",
+      "Allergies",
+      "Vaccinations",
+      "Insurers"
+    ],
+    "paths": [
+      "ID/Records/Health"
+    ]
+  }
+]

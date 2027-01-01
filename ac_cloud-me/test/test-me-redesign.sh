@@ -47,8 +47,8 @@ def strings(o):
         for v in o: yield from strings(v)
 
 # ---- N1 nav order
-want_ids = ["prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "secrets", "money", "text", "media", "bin", "cfg-android", "cfg-desktop", "cfg-infra", "me-connect", "me-repos", "me-sync"]   # #2172 Configs and Profile broke out into three bar pages each; #2048 owner order: Proj left the bar (its pages are Lnktree > Projects); #2050 the Vault page ID, Secrets, Money and the Configs page
-want_labels = ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Text", "Media", "Bin", "Android", "Desktop", "Infra", "Connect", "Repos", "Sync"]
+want_ids = ["prof", "lnktree", "pers", "inventory", "buro", "llc", "id", "pay", "secrets", "text", "media", "bin", "cfg-android", "cfg-desktop", "cfg-infra", "me-connect", "me-repos", "me-sync"]   # #2172 Configs and Profile broke out into three bar pages each; #2048 owner order: Proj left the bar (its pages are Lnktree > Projects); #2050 the Vault page ID, Pay, Secrets and the Configs page
+want_labels = ["Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Pay", "Secrets", "Text", "Media", "Bin", "Android", "Desktop", "Infra", "Connect", "Repos", "Sync"]
 if ui.get("bottom_nav") != want_ids:
     bad("nav-order", f"ui.bottom_nav is {ui.get('bottom_nav')}, wanted {want_ids}")
 if [secs[i]["label"] for i in ui.get("bottom_nav", []) if i in secs] != want_labels:
@@ -294,7 +294,7 @@ for dead in ("page:home/", "page:house/", "page:work/", "page:me/tasks"):
 icons = open(os.path.join(libs, "ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"), encoding="utf-8").read()
 want_groups = {
     # #2050 ID & DD (as ID), Secrets Web + CLI (as Secrets) and Money left Buro for their own bar sections on the Vault page
-    "secrets": {"sec-web": ["logins", "totp", "passkeys"], "sec-cli": ["ssh", "apitokens", "jwt", "certs"], "sec-fleet": ["acct-providers", "acct-keys", "acct-tokens", "acct-grants", "acct-entries", "acct-import"]},   # #2091 the Account vault pages
+    "secrets": {"sec-web": ["sec-scroll", "logins", "totp", "passkeys", "sec-recovery"], "sec-cli": ["ssh", "apitokens", "jwt", "certs", "sec-gpg", "sec-sops"], "sec-fleet": ["acct-providers", "acct-keys", "acct-tokens", "acct-grants", "acct-entries", "acct-import"], "sec-devices": ["sec-wifi", "sec-pins", "sec-auth"]},   # #2091 the Account vault pages
     "buro": {"financial": ["accounts", "cards", "statements", "ir", "cashflow", "budgeting", "services"], "portfolio": ["assets", "liabilities", "nav-value", "performance"], "events": ["events-list", "calendar"], "repo": ["buro-repo"]},   # #2172 the Buro repo viewer
     "llc": {"income": ["employed", "side-hustles"], "manage": ["company-assets", "portfolio"], "calendar": ["llc-calendar"]},
 }
@@ -390,10 +390,10 @@ if "extapp:cloud-wallet" in blob:
 want_pages = {
     "#health": ["Tracked", "Activities", "Body comp", "HR & HRV", "Sleep", "Index", "Anthropometrics", "Circadian", "Biomarkers", "Timeline", "Objectives", "Matrix", "Culinary", "Absorption clash", "Thermal", "Hemodynamics", "Supermarket", "Dossier", "Workout plan"],
     "llc": ["Employed", "Side hustles", "Assets", "Portfolio", "Calendar"],
-    # #2050 the Vault page: ID (IDs, DD, Autocomplete, Wallet, Account), Secrets, Money (Pay Cards), moved out of Buro
-    "id": ["IDs", "DD", "Autocomplete", "Wallet", "Account IDs", "PayCards", "Autofill", "Account", "Repo"],   # #2091 Account IDs, PayCards, Autofill added; #2172 Repo (the Vault repo viewer)
-    "secrets": ["Logins", "TOTP", "Passkeys", "SSH", "API Tokens", "JWT", "Certificates", "Provider keys", "Fleet keys", "Tokens", "Grants", "Entries", "Import"],   # #2091
-    "money": ["Pay Cards"],
+    # #2050 the Vault page; #2529 ID | Pay | Secrets in rows (Docs, Records, Forms; Cards, Accounts; Web, CLI, Fleet, Devices)
+    "id": ["Scroll", "IDs", "VCards", "Wallet", "Events", "Account IDs", "Self", "Education", "Professional", "Health", "Emergency", "Addresses", "DD", "Autocomplete", "Autofill", "Account", "Repo"],
+    "pay": ["Scroll", "Pay Cards", "PayCards", "Loyalty", "Transfers", "Banks", "Crypto", "Brokers"],
+    "secrets": ["Scroll", "Logins", "TOTP", "Passkeys", "Recovery codes", "SSH", "API Tokens", "JWT", "Certificates", "GPG", "SOPS · age", "Provider keys", "Fleet keys", "Tokens", "Grants", "Entries", "Import", "Wi-Fi", "Device PINs", "Auth"],
     "declarative": ["Repos", "Android", "Desktop", "C3", "Import / Export", "Fleet", "Devices", "Memory"],   # #2098 Memory appended (declared page_order)
     "me-profile": ["Connect", "Repos", "Sync"],   # #2091 Fleet, Devices, Profile added   # #2050 correction: Buro's Configs row is bottom-nav page 4
     "buro": ["Accounts", "Cards", "Statements", "IR", "Accounts vs Cashflow", "Budgeting", "Services", "Assets", "Liabilities & Taxes", "NaV", "Performance", "List", "Calendar", "Repo"],   # #2172 Repo (the Buro repo viewer)
@@ -503,7 +503,7 @@ only() { # <check id>: nothing but that id is red in the real tree
   local r; r="$(check_tree "$APP" "$APP/../ab_cloud-libs-shared/libs" | cut -f1 | sort -u | grep -x "$1" || true)"
   [ -z "$r" ]
 }
-for t in "nav-order|the bar reads Prof, Lnktree, Pers, Inventory, Buro, LLC, ID, Secrets, Money, Text, Media, Bin, Configs (#2050, #2058)" \
+for t in "nav-order|the bar reads Prof, Lnktree, Pers, Inventory, Buro, LLC, ID, Pay, Secrets, Text, Media, Bin, Configs (#2050, #2058)" \
          "tab-style|page tabs show every name at rest and only the selected name when scrolled down (#1159)" \
          "settings|the top bar is the fleet AppTopBar: hamburger, AI, Profile, Configs, no dropdown" \
          "achieves|Experiences is Work, Study, Personal Achieves; Personal Achieves is Geo first then Endurance, Personal Growth, Community, By 30/40/50, keeping the owner's text (B1, B2, B3, region table with its link)" \
@@ -597,7 +597,7 @@ mutant account "Account tab loses its launch action" "python3 -c \"import json;d
 mutant account "Account renamed back to Vault" "sed -i 's/\"label\": \"Account\"/\"label\": \"Vault\"/' build.json"
 mutant nav-order "Configs leaves the bar (#2050)" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['bottom_nav'].remove('cfg-infra');json.dump(d,open('build.json','w'))\""
 mutant pages "Secrets goes back into Buro (#2050)" "python3 -c \"import json;d=json.load(open('build.json'));S={s['id']:s for s in d['ui']['sections']};S['buro']['groups'].append(S['secrets']['groups'][0]);json.dump(d,open('build.json','w'))\""
-mutant pages "Pay Cards is relabelled in Money (#2050)" "python3 -c \"import json;d=json.load(open('build.json'));S={s['id']:s for s in d['ui']['sections']};S['money']['pages'][0]['label']='Cards';json.dump(d,open('build.json','w'))\""
+mutant pages "Pay Cards is relabelled in Pay (#2050)" "python3 -c \"import json;d=json.load(open('build.json'));S={s['id']:s for s in d['ui']['sections']};S['pay']['pages'][1]['label']='Cards';json.dump(d,open('build.json','w'))\""
 mutant pages "the moved Personal DD ledger names the wrong store (#2050)" "sed -i 's/\"store\": \"buro_user\"/\"store\": \"llc_user\"/' data/ui/id/due-diligence/personal-dd.json"
 mutant no-wallet "Wallet link comes back" "sed -i 's#extapp:cloud-account#extapp:cloud-wallet#' data/ui/configs/apps.json"
 mutant no-wallet "Wallet section comes back" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['sections'].append({'id':'wallet','label':'Wallet','pages':[]});json.dump(d,open('build.json','w'))\""

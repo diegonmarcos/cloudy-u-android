@@ -48,6 +48,7 @@ fun FilesScreen(block: JSONObject, modifier: Modifier = Modifier) {
 }
 
 private class AssetFiles(private val ctx: Context) : FileSource {
-    override fun list(path: String): List<String> = runCatching { ctx.assets.list(path) }.getOrNull()?.toList().orEmpty()
+    // #2529 libs:wallet's sample images merge into the same asset folder `wallet/`: they are not records
+    override fun list(path: String): List<String> = runCatching { ctx.assets.list(path) }.getOrNull()?.filterNot { it.endsWith(".webp") || it == "NOTICE.md" }.orEmpty()
     override fun text(path: String): String = CloudMeApiData.text(ctx, path)
 }

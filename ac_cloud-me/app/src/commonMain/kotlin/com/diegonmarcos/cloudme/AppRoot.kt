@@ -51,6 +51,10 @@ internal class WebFiles(val pick: (onText: (String?) -> Unit) -> Unit, val save:
 
 internal expect val webFiles: WebFiles?
 
+/** #2529 a Scroll page over libs:wallet, which only the web source set names here; the phone's root never asks (SectionScreen hosts WalletAndroidEnv). */
+@Composable
+internal expect fun WebWalletScroll(platform: AppPlatform, page: String)
+
 /** The browser draws [matrix] with its quiet zone and downloads it as [name]; answers the line to show. Android saves through MediaStore instead. */
 /** The browser tells [FleetClock] its zone; on the phone MainActivity does. */
 internal expect fun installLocalZone()
@@ -199,6 +203,10 @@ private fun PageBody(platform: AppPlatform, nav: NavDecl, path: String, title: S
         "money" -> WebMoney(platform, path.substringBefore('/'), path.substringAfterLast('/'))
         "health_full" -> WebHealth(platform, webFiles, path.substringAfterLast('/'))
         "repo_tree" -> WebRepoTree(platform, single.str("area"))
+        // #2529 the Wallet's own cards over its public declaration: the browser has no private data to add
+        "wallet_scroll" -> WebWalletScroll(platform, single.str("page"))
+        "vault_page" -> SignedOut(single.str("title"), single.str("body"), "your vault's folders")
+        "secrets_scroll" -> SignedOut(title, path, "your secrets export")
         // the calendar engine is an Android library app: the views are drawn, and say that nothing was read
         "tasks" -> {
             val open = single.str("open")
