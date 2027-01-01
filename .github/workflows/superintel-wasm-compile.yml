@@ -1,0 +1,67 @@
+# #2490 Cloud SuperIntel's src/commonMain and src/wasmJsMain compile for Kotlin/Wasm: the APK build only proves Android, so a JVM-only call in the
+# shared code would otherwise pass CI. Compile only, nothing is published.
+name: superintel-wasm-compile
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ac_cloud-superintel/app/build.gradle"
+      - "ac_cloud-superintel/build.gradle"
+      - "ac_cloud-superintel/settings.gradle"
+      - "ac_cloud-superintel/build.json"
+      - "ac_cloud-superintel/app/src/commonMain/**"
+      - "ac_cloud-superintel/app/src/wasmJsMain/**"
+      - "ab_cloud-libs-shared/build-logic/**"
+      - "ab_cloud-libs-shared/libs/chat/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/chat/src/wasmJsMain/**"
+      - "ab_cloud-libs-shared/libs/chat/build.gradle"
+      - "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain/**"
+      - "ab_cloud-libs-shared/libs/bottomnav/build.gradle"
+      - "ab_cloud-libs-shared/libs/platform/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/platform/src/wasmJsMain/**"
+      - "ab_cloud-libs-shared/libs/platform/build.gradle"
+      - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/ui-kit/src/wasmJsMain/**"
+      - "ab_cloud-libs-shared/libs/ui-kit/build.gradle"
+      - "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain/**"
+      - "ab_cloud-libs-shared/libs/ui-nav-bars/build.gradle"
+      - "ab_cloud-libs-shared/libs/ui-icons/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/ui-icons/src/wasmJsMain/**"
+      - "ab_cloud-libs-shared/libs/ui-icons/build.gradle"
+      - "ab_cloud-libs-shared/libs/theme-background/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/theme-background/src/wasmJsMain/**"
+      - "ab_cloud-libs-shared/libs/theme-background/build.gradle"
+      - "ab_cloud-libs-shared/libs/ui-kit/src/androidMain/kotlin/**/KitChatRow.kt"
+      - "ab_cloud-libs-shared/web-host/**"
+      - "1_cicd/src/cicd/superintel-wasm-compile.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: superintel-wasm-compile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Android build environment (JDK, SDK, Gradle with cache; throwaway keystore, nothing is signed)
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: ac_cloud-superintel
+      - name: Compile the shared code and the web host for Kotlin/Wasm (:app:compileKotlinWasmJs)
+        working-directory: ac_cloud-superintel
+        env:
+          YARN_IGNORE_PATH: "1"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: gradle -Pfleet.wasm=true :app:compileKotlinWasmJs --no-daemon --no-configuration-cache --console=plain

@@ -266,3 +266,23 @@ tasks.withType(Test).configureEach {
     systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2/'
     systemProperty 'robolectric.dependency.repo.id', 'MavenCentralGoogleMirror'
 }
+
+// ── #2490 the web build (-Pfleet.wasm=true): app/src/wasmJsMain over the same src/commonMain as the APK; compiled by CI, not published yet ──
+if (findProperty('fleet.wasm') == 'true') {
+    // the host draws the navigation only: the sections go in without their `data` (no chat, feed or API declaration in the page)
+    ext.fleetWebDocs = [ui_sections: b64(buildJson.ui.sections), ui_bottom_nav: uiBottomNav, ui_default_section: uiDefaultSection,
+                        web_unavailable: groovy.json.JsonOutput.toJson(buildJson.web.unavailable)]
+    apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
+    // libs:ui-kit's chat row is still in its androidMain and is plain Compose: the page compiles that same file, no copy of it
+    def kitChatRow = tasks.register('siWebKit', Copy) {
+        from '../../ab_cloud-libs-shared/libs/ui-kit/src/androidMain/kotlin'
+        include '**/KitChatRow.kt'
+        into layout.buildDirectory.dir('generated/si-web-kit')
+    }
+    kotlin.sourceSets {
+        wasmJsMain.kotlin.srcDir(kitChatRow)
+    }
+    dependencies {
+        wasmJsMainImplementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'   // the Topics time labels
+    }
+}

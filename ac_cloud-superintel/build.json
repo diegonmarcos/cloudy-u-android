@@ -38,7 +38,15 @@
   },
   "web": {
     "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
+    "_doc": "#2490 the browser build of app/ (src/commonMain + src/wasmJsMain) compiles in CI (superintel-wasm-compile) and is not published yet. unavailable: the notices its host draws for what the page cannot do yet (not_yet) and what only the phone does (phone, on phone_pages).",
+    "unavailable": {
+      "not_yet": "This page is not in the web build yet. It works in the Cloud SuperIntel app on Android.",
+      "phone": "This needs the phone: open it in the Cloud SuperIntel app on Android.",
+      "phone_pages": ["perms", "update", "health", "storage", "backup", "export", "cache", "logcat", "xray", "remote", "notifications", "specialists_lite", "specialists_tiny"],
+      "topics": "The web build is not signed in to a chat source yet: Topics works in the Cloud SuperIntel app on Android.",
+      "media": "Video and audio play in the Cloud SuperIntel app on Android."
+    }
   },
   "release": {
     "artifact": {

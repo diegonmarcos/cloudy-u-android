@@ -61,6 +61,7 @@ def seams(files):
     return ["%s has no %s half" % (n, part) for part in parts for n in sorted(want - names(part, "actual"))] + ([] if want else ["no seam found"])
 
 files = dict(sources(["commonMain", "main"]), **sources(["commonMain", "main"], ".xml"))
+halves = dict(files, **sources(["wasmJsMain"]))   # the browser halves count for the seams only, never for parity
 fails = 0
 def check(name, bad):
     global fails
@@ -69,7 +70,7 @@ def check(name, bad):
 
 check("every screen and field of the previous version is kept (%d composables, %d literals, %d string resources)"
       % (len(frozen["composables"]), len(frozen["literals"]), len(frozen["strings"])), parity(files))
-check("every seam has its platform halves", seams(files))
+check("every seam has its platform halves", seams(halves))
 check("the shared strings and colours match what Android reads", resources(files))
 
 def mutated(source, needle, to):
@@ -80,7 +81,8 @@ check("an Android escape in a shared string turns it red", [] if resources(mutat
 check("a changed colour turns it red", [] if resources(mutated(files, "Color(0xFF7EE2A8)", "Color(0xFF7EE2A9)")) else ["not red"])
 check("a changed duplicate string turns it red", [] if resources({**files, RES: files[RES].replace(">Reply<", ">Answer<")}) else ["not red"])
 check("a dropped screen turns parity red", [] if parity(mutated(files, "fun SiShell", "fun Shell")) else ["not red"])
-check("a missing Android half turns the seams red", [] if seams(mutated(files, "actual fun feedLive", "fun feedLive")) else ["not red"])
+check("a missing Android half turns the seams red", [] if seams(mutated(halves, "actual fun feedLive", "fun feedLive")) else ["not red"])
+check("a missing browser half turns the seams red", [] if seams({p: s.replace("actual fun feedLive", "fun feedLive") if "/wasmJsMain/" in p else s for p, s in halves.items()}) else ["not red"])
 print("all passed" if not fails else "%d failed" % fails)
 sys.exit(1 if fails else 0)
 PY
