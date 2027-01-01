@@ -591,7 +591,20 @@
  ],
  "visas": {
   "source": "Passport Index dataset, github.com/ilyankou/passport-index-dataset (MIT)",
-  "asOf": "",
-  "counts": {}
+  "asOf": "2026-02-18",
+  "counts": {
+   "ES": {
+    "visaFree": 127,
+    "onArrival": 31,
+    "eVisa": 18,
+    "eta": 8
+   },
+   "BR": {
+    "visaFree": 110,
+    "onArrival": 36,
+    "eVisa": 22,
+    "eta": 6
+   }
+  }
  }
 }
