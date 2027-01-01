@@ -25,10 +25,10 @@ class VaultScroll2529Test {
         assertEquals(emptyList<Any>(), VaultRecords.cards("not json"))
     }
 
-    @Test fun `a secret's name is its record's title and every cell is a row`() {
+    @Test fun `a secret's account is its record's title and every cell is a row`() {
         val export = """{"folders":[],"items":[{"type":1,"name":"Example","login":{"username":"someone","password":"fake-passphrase"}}]}"""
         val records = VaultRecords.secrets(export)
-        assertTrue(records.any { r -> r.title == "Example" && r.rows.any { it.value == "fake-passphrase" } })
+        assertTrue(records.any { r -> r.title == "someone" && r.rows.any { it.value == "fake-passphrase" } })
     }
 
     @Test fun `a pay card with nothing served draws no number`() {
