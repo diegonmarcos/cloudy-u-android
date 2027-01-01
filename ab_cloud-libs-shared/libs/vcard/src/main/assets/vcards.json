@@ -426,7 +426,7 @@
    "path": "M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"
   }
  },
- "_doc_ids": "#2515 the two universal ID cards (owner, 2027-01-01: public). ONLY what is written here is public: names, nationality and citizenship, residence country and city, languages, military service, boat licence, contact, and the two universal ID numbers (DNI/NIE on the front of id-es, CPF on the front of id-br). NO other number, passport or document number, MRZ, date of birth, signature, photo or street address: they stay in the vault (guard: IdCard2515Test). The phone is `from` the served dataset, as on the VCards. Maps are the mock's outlines. `permanent` lists permanent residence / visa rights proven by a vault document (none found 2027-01-01). Tourist counts are NOT typed here: `visas` is written by 1_cicd/src/scripts/id-visa-counts.py.",
+ "_doc_ids": "#2515 the two universal ID cards (owner, 2027-01-01: public). ONLY what is written here is public: names, nationality and citizenship, residence country and city, languages, military service, boat licence, contact, and and MOCK sample numbers (X0000000T, 000.000.000-00) on the card fronts: the real DNI/NIE and CPF are `from` the private served dataset (`ids`) at runtime and are never written here. NO real document or passport number, MRZ, date of birth, signature, photo or street address: they stay in the vault (guard: IdCard2515Test). The phone is `from` the served dataset, as on the VCards. Maps are the mock's outlines. `permanent` lists permanent residence / visa rights proven by a vault document (none found 2027-01-01). Tourist counts are NOT typed here: `visas` is written by 1_cicd/src/scripts/id-visa-counts.py.",
  "ids": [
   {
    "id": "id-es",
@@ -459,7 +459,8 @@
     },
     {
      "label": "DNI / NIE",
-     "value": "Z0506763D"
+     "from": "ids.es",
+     "value": "X0000000T"
     },
     {
      "label": "Nombre / Name",
@@ -553,7 +554,8 @@
     },
     {
      "label": "CPF",
-     "value": "338.361.948-64",
+     "from": "ids.br",
+     "value": "000.000.000-00",
      "wide": true
     },
     {

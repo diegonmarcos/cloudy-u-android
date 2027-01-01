@@ -121,7 +121,14 @@ fun VCards.ids(declaration: String, dataset: String?): List<VCard> {
             identity = IdFace(
                 title = c["title"].text(), subtitle = c["subtitle"].text(), accent = accent, stripe = c["stripe"].list().map { argb(it.text()) },
                 flags = c["flags"].list().map { it.text() } + listOf(citizenship, residence.takeIf { it != citizenship }.orEmpty()).filter { it.isNotEmpty() },
-                signature = c["signature"].text(), front = c["front"].list().map { it.obj() }.map { IdField(it["label"].text(), it["value"].text(), it["wide"].text() == "true") },
+                signature = c["signature"].text(),
+                // a front field with `from` shows the served value; unserved, its declared `value` is a sample and says so
+                front = c["front"].list().map { it.obj() }.map { f ->
+                    val from = f["from"].text()
+                    val served = if (from.isEmpty()) "" else from.split('.').fold(data as JsonElement?) { node, k -> node.obj()[k] }.text()
+                    val label = f["label"].text() + if (from.isNotEmpty() && served.isBlank()) " · MOCK" else ""
+                    IdField(label, served.ifBlank { f["value"].text() }, f["wide"].text() == "true")
+                },
                 back = columns + visas(c["permanent"].list(), c["passport"].text(), root["visas"].obj()),
                 micro = c["micro"].text(), frontMap = c["frontMap"].text(), backMap = c["backMap"].text(), fill = c["fill"].text() == "true",
             ),

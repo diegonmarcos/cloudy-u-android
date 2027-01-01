@@ -38,7 +38,7 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * #2515 the two universal ID cards of libs:vcard. They are public, and only with what the owner made public: the guard below reads
  * every string of `ids` and fails on anything shaped like a document number, a date, an MRZ, a picture or a typed phone. The one
- * exception is each card's own universal ID number (DNI/NIE, CPF), once, on its front.
+ * exception is the declared MOCK number on each card's front: the real ones come only from the served private dataset.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w411dp-h891dp")
@@ -58,7 +58,7 @@ class IdCard2515Test {
     }).around(compose)
 
     private val declaration = BuroLlcTestData.text("ab_cloud-libs-shared/libs/vcard/src/main/assets/vcards.json")
-    private val dataset = """{"contact":{"tel":"+00 000 000 000"}}"""
+    private val dataset = """{"contact":{"tel":"+00 000 000 000"},"ids":{"es":"served-es","br":"served-br"}}"""
     private fun edit(change: (JSONObject) -> Unit) = JSONObject(declaration).also(change).toString()
     private fun JSONObject.id(i: Int) = getJSONArray("ids").getJSONObject(i)
     private fun card(id: String, declared: String = declaration, data: String? = dataset) = VCards.ids(declared, data).single { it.id == id }
@@ -73,15 +73,15 @@ class IdCard2515Test {
         }
     }
 
-    // the two numbers the owner made public: card to (label, shape)
-    private val public = mapOf("id-es" to ("DNI / NIE" to Regex("[XYZ]\\d{7}[A-Z]|\\d{8}[A-Z]")), "id-br" to ("CPF" to Regex("\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}")))
+    // card to (label, dataset path, mock): the only number-shaped values the public declaration may hold
+    private val mocks = mapOf("id-es" to Triple("DNI / NIE", "ids.es", "X0000000T"), "id-br" to Triple("CPF", "ids.br", "000.000.000-00"))
 
     private fun leaks(declared: String): List<String> {
         val cards = JSONObject(declared).getJSONArray("ids")
         for (i in 0 until cards.length()) {
-            val (label, shape) = public[cards.getJSONObject(i).getString("id")] ?: continue
+            val (label, from, mock) = mocks[cards.getJSONObject(i).getString("id")] ?: continue
             val front = cards.getJSONObject(i).getJSONArray("front")
-            val at = (0 until front.length()).firstOrNull { front.getJSONObject(it).getString("label") == label && shape.matches(front.getJSONObject(it).getString("value")) }
+            val at = (0 until front.length()).firstOrNull { front.getJSONObject(it).let { f -> f.getString("label") == label && f.optString("from") == from && f.getString("value") == mock } }
             if (at != null) front.remove(at)
         }
         val found = ArrayList<Pair<String, String>>().also { strings(cards, "ids", it) }
@@ -100,20 +100,28 @@ class IdCard2515Test {
             val mutant = edit { it.id(0).getJSONArray("front").put(JSONObject().put("label", "x").put("value", secret)) }
             assertEquals(secret, listOf("value"), leaks(mutant))
         }
-        // a second number under the allowed label, and one card's number on the other card, are still leaks
-        for ((i, label, value) in listOf(Triple(0, "DNI / NIE", "X1234567L"), Triple(1, "CPF", "000.000.000-00"), Triple(0, "CPF", "000.000.000-00"))) {
-            val mutant = edit { it.id(i).getJSONArray("front").put(JSONObject().put("label", label).put("value", value)) }
-            assertEquals(label, listOf("value"), leaks(mutant))
+        // a real-shaped number in the place of a mock is a leak
+        for ((i, value) in listOf(0 to "X1234567L", 1 to "123.456.789-09")) {
+            val mutant = edit { d -> d.id(i).getJSONArray("front").let { f -> (0 until f.length()).map { f.getJSONObject(it) }.single { it.has("from") }.put("value", value) } }
+            assertEquals(value, listOf("value"), leaks(mutant))
+        }
+    }
+
+    @Test fun `the ID numbers come from the served dataset, and unserved show the mock marked as one`() {
+        val served = """{"ids":{"es":"served-es","br":"served-br"}}"""
+        for ((id, field) in mocks) {
+            val (label, from, mock) = field
+            val key = from.substringAfter('.')
+            assertEquals("served-$key", card(id, data = served).front().toMap()[label])
+            assertEquals(mock, card(id, data = null).front().toMap()["$label · MOCK"])
         }
     }
 
     @Test fun `the cards hold the fields of the approved mocks that are public, and no other`() {
         val es = card("id-es")
-        val dni = es.front().toMap().getValue("DNI / NIE")
-        assertTrue(public.getValue("id-es").second.matches(dni))
         assertEquals(
             listOf(
-                "Apellidos / Surname" to "COELHO MARCOS", "DNI / NIE" to dni, "Nombre / Name" to "DIEGO", "Nacionalidad / Nationality" to "ESP", "Ciudadanía / Citizenship" to "Español de Origen",
+                "Apellidos / Surname" to "COELHO MARCOS", "DNI / NIE" to "served-es", "Nombre / Name" to "DIEGO", "Nacionalidad / Nationality" to "ESP", "Ciudadanía / Citizenship" to "Español de Origen",
                 "Servicio militar / Military" to "Teniente", "Idiomas / Languages" to "Português · Español · English",
             ),
             es.front(),
@@ -122,9 +130,7 @@ class IdCard2515Test {
         assertEquals(listOf("Email" to "me@diegonmarcos.com", "Teléfono" to "+00 000 000 000"), es.back()["CONTACTO"])
         assertEquals("Diego Coelho Marcos", es.name)
         val br = card("id-br")
-        val cpf = br.front().toMap().getValue("CPF")
-        assertTrue(public.getValue("id-br").second.matches(cpf))
-        assertEquals(listOf("Nome / Name" to "DIEGO NEPOMUCENO MARCOS", "CPF" to cpf, "Nacionalidade" to "BRASILEIRA", "Reservista" to "Tenente"), br.front())
+        assertEquals(listOf("Nome / Name" to "DIEGO NEPOMUCENO MARCOS", "CPF" to "served-br", "Nacionalidade" to "BRASILEIRA", "Reservista" to "Tenente"), br.front())
         assertEquals(listOf("MILITAR", "CONTATO", "VISAS"), br.identity!!.back.map { it.title })
         // unserved: the phone draws no row, nothing stands in for it
         assertEquals(listOf("Email" to "me@diegonmarcos.com"), card("id-es", data = null).back()["CONTACTO"])
@@ -174,7 +180,7 @@ class IdCard2515Test {
         compose.setContent { Column(Modifier.verticalScroll(rememberScrollState())) { VCardView(card) } }
         compose.onNodeWithTag("idcard:flag:de", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("Español de Origen", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText(card.front().toMap().getValue("DNI / NIE"), useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("served-es", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("Português · Español · English", useUnmergedTree = true).assertIsDisplayed()   // the last field
         compose.onNodeWithTag("vcard:id-es:download-all", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("vcard:id-es:card").performClick()
