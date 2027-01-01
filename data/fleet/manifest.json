@@ -2,6 +2,17 @@
   "schemaVersion": 1,
   "_doc": "The fleet data manifest served by Cloud Store (tiers 3-4: app defaults and reference data). Read at runtime by the providers' sync from raw.githubusercontent.com (ETag); never baked into an APK. shared.<dataset>: who may read it (consumers: package names or \"*\"), its tier, and the repo path it is pulled from (source, default data/fleet/<dataset>.json). apps.<package>: the datasets served at app/<package>/<dataset> (file data/fleet/app/<package>/<dataset>.json), readable by that package alone. Tiers 1-2 (personal, fleet/infra) are NEVER listed here: Cloud Account serves them from the private route. Checked by 1_cicd/src/scripts/cloud-android-runtime-data-guard.py.",
   "shared": {
+    "media-center/music": {"tier": 3, "consumers": ["com.diegonmarcos.cloudmediacenter"], "source": "ac_cloud-media-center/web/data/music.json"},
+    "media-center/videos": {"tier": 3, "consumers": ["com.diegonmarcos.cloudmediacenter"], "source": "ac_cloud-media-center/web/data/videos.json"},
+    "media-center/gallery": {"tier": 3, "consumers": ["com.diegonmarcos.cloudmediacenter"], "source": "ac_cloud-media-center/web/data/gallery.json"},
+    "media-center/books": {"tier": 3, "consumers": ["com.diegonmarcos.cloudmediacenter"], "source": "ac_cloud-media-center/web/data/books.json"},
+    "media-center/feed": {"tier": 3, "consumers": ["com.diegonmarcos.cloudmediacenter"], "source": "ac_cloud-media-center/web/data/feed.json"},
+    "media-center/movies": {"tier": 3, "consumers": ["com.diegonmarcos.cloudmediacenter"], "source": "ac_cloud-media-center/web/data/movies.json"},
+    "media-center/documentaries": {"tier": 3, "consumers": ["com.diegonmarcos.cloudmediacenter"], "source": "ac_cloud-media-center/web/data/documentaries.json"},
+    "media-center/genre-stream": {"tier": 3, "consumers": ["com.diegonmarcos.cloudmediacenter"], "source": "ac_cloud-media-center/web/data/genre-stream.json"},
+    "media-center/artist-meta": {"tier": 3, "consumers": ["com.diegonmarcos.cloudmediacenter"], "source": "ac_cloud-media-center/web/data/artist-meta.json"},
+    "media-center/media-sources": {"tier": 3, "consumers": ["com.diegonmarcos.cloudmediacenter"], "source": "ac_cloud-media-center/web/data/media-sources.json"},
+    "media-center/sources": {"tier": 3, "consumers": ["com.diegonmarcos.cloudmediacenter"], "source": "ac_cloud-media-center/web/data/sources.json"},
     "tools-models": {
       "tier": 3,
       "consumers": [
