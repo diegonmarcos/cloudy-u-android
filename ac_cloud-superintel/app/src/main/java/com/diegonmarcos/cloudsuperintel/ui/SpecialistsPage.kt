@@ -48,6 +48,8 @@ import com.diegonmarcos.cloudsuperintel.res.sp_col_apps
 import com.diegonmarcos.cloudsuperintel.res.sp_col_description
 import com.diegonmarcos.cloudsuperintel.res.sp_col_id
 import com.diegonmarcos.cloudsuperintel.res.sp_col_kind
+import com.diegonmarcos.cloudsuperintel.res.sp_col_provider
+import com.diegonmarcos.cloudsuperintel.res.sp_col_api_id
 import com.diegonmarcos.cloudsuperintel.res.sp_col_licence
 import com.diegonmarcos.cloudsuperintel.res.sp_col_name
 import com.diegonmarcos.cloudsuperintel.res.sp_col_runs_on
