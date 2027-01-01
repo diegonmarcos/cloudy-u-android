@@ -34,5 +34,16 @@ android {
 dependencies {
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
     implementation 'androidx.activity:activity-compose:1.9.3'
+    // The seams AppRoot receives (documents, http, files, actions) and covers/thumbnails (coil, over ktor on both targets).
+    commonMainImplementation project(':libs:platform')
+    commonMainImplementation project(':libs:ui-kit')   // safeDrawText (#1921)
+    commonMainImplementation 'io.coil-kt.coil3:coil-compose:3.3.0'
+    commonMainImplementation 'io.coil-kt.coil3:coil-network-ktor3:3.3.0'
+    implementation 'io.ktor:ktor-client-okhttp:3.2.3'
     testImplementation 'junit:junit:4.13.2'
+}
+
+if (findProperty('fleet.wasm') == 'true') {
+    apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page; the root declares the version
+    dependencies { wasmJsMainImplementation 'io.ktor:ktor-client-js:3.2.3' }
 }

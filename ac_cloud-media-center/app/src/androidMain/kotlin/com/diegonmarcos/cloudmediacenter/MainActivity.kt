@@ -4,12 +4,17 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.diegonmarcos.cloudmediacenter.ui.AppRoot
+import com.diegonmarcos.fleet.platform.AndroidAppPlatform
+import com.diegonmarcos.fleet.platform.AndroidStores
+import com.diegonmarcos.fleet.platform.MapDocs
+import com.diegonmarcos.fleet.platform.SharedPreferencesStore
 
-/** The one Activity: hosts the shared [AppRoot] over the baked declaration (build.json::media). */
 class MainActivity : ComponentActivity() {
+    private val prefs by lazy { SharedPreferencesStore(getSharedPreferences("cloud_media", MODE_PRIVATE)) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val catalog = Catalog.parse(AppConfig.MEDIA)
-        setContent { AppRoot(catalog, web = false) }
+        val platform = AndroidAppPlatform(this, MapDocs(emptyMap()), AndroidStores({ prefs }, { prefs }))
+        setContent { AppRoot(platform, null) }
     }
 }
