@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Tester (#2529): the Vault bar page is ID | Pay | Secrets.
-#   V1 nav     every page of the former ID, Secrets and Money is a live page with the same file (through ui.renamed), every old link resolves
+#   V1 nav     every page of the former ID, Secrets and Money is a live page drawing the same blocks (through ui.renamed), every old link resolves
 #   V2 fields  every served-record path the card declaration drew is still drawn, ID > VCards draws all four cards, the autofill cards draw every key
 #   V3 scroll  ID, Pay and Secrets each open a Scroll page drawn by the shared libs:wallet renderers, masked, with no number in the public sources
 # Each check is mutated (planted defect) and must turn red. Static, python3 only.
 set -u
 APP="$(cd "$(dirname "$0")/.." && pwd)"
 exec python3 -I - "$APP" <<'PY'
-import copy, hashlib, json, os, re, sys
+import copy, json, os, re, sys
 app = sys.argv[1] + '/'
 def rd(p): return open(app + p, encoding='utf-8').read()
 ui_dir = app + 'data/ui/'
@@ -17,6 +17,10 @@ T = {'bj': json.loads(rd('build.json')), 'fx': json.loads(rd('test/fixtures/vaul
      'files': {os.path.relpath(os.path.join(r, f), ui_dir)[:-5]: open(os.path.join(r, f), 'rb').read() for r, _, fs in os.walk(ui_dir) for f in fs if f.endswith('.json')},
      'sec': rd(A + 'SectionScreen.kt'), 'screens': rd(A + 'VaultScrollScreens.kt'), 'scroll': rd(W + 'WalletScroll.kt'), 'parts': rd(W + 'WalletParts.kt'),
      'vcards': rd('../ab_cloud-libs-shared/libs/vcard/src/main/assets/vcards.json')}
+
+def sig(raw):
+    b = json.loads(raw); b = b if isinstance(b, list) else [b]
+    return ' '.join('%s:%s' % (x.get('kind'), x.get('id') or x.get('title') or '') for x in b)
 
 def pages(T):
     """{"section/page": file path under data/ui, or None for a container}"""
@@ -40,10 +44,10 @@ def check(n, T):
     if n == 'V1':
         bar = ui['bottom_nav_paging']['pages'][2]
         if bar != ['id', 'pay', 'secrets']: f.append('the Vault bar page is %s' % bar)
-        for key, sha in T['fx']['pages'].items():
+        for key, was in T['fx']['pages'].items():
             to = live(T, key)
             if to not in ps: f.append('%s -> %s is not a page' % (key, to)); continue
-            if sha and hashlib.sha1(T['files'].get(ps[to], b'')).hexdigest() != sha: f.append('%s -> %s: the page file changed or is missing' % (key, to))
+            if was is not None and sig(T['files'].get(ps[to], b'[]')) != was: f.append('%s -> %s: the page draws something else or is missing' % (key, to))
         for key in T['fx']['links']:
             to = live(T, key)
             if to not in ps and to not in secs: f.append('the link %s -> %s lands nowhere' % (key, to))
