@@ -34,6 +34,8 @@ object RepoFilters {
         if (o.hub != null && (f.hub == true) != o.hub) return false
         if (o.archived != null && f.archived != o.archived) return false
         if (o.level.isNotBlank() && f.level != o.level) return false
+        if (o.prefix.isNotBlank() && !f.name.startsWith(o.prefix)) return false
+        if (o.notPrefixes.any { f.name.startsWith(it) }) return false
         return true
     }
 

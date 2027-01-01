@@ -1,6 +1,12 @@
 @file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 package com.diegonmarcos.clouddrive.sync
 
+import com.diegonmarcos.cloudlib.gitui.LocalGitHiddenColumns
+import com.diegonmarcos.cloudlib.gitui.BulkScope
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import com.diegonmarcos.cloudlib.gitui.*
 
 import com.diegonmarcos.cloudlib.gitrepos.*
@@ -158,6 +164,8 @@ enum class GitPart { TABLE, SETUP }
 private class TableEntry(
     val key: String, val label: String, val name: String, val owner: String, val isPrivate: Boolean?, val fork: Boolean, val source: String,
     val row: RepoTableRow, val cloned: ManagedRepo?, val onClone: () -> Unit, val note: String, val cloneUrl: String = "",
+    /** #2521 the account page it belongs to (ui.sync.git.page.accounts id, or a declared git host id). */
+    val account: String = "",
 )
 
 /** #1149 Cloud's live public list: loading, the filtered repositories, or why there are none (the declared set then stands in). */
@@ -173,11 +181,21 @@ fun GitReposScreen(coordinator: GitSyncCoordinator, actions: DriveActions, nextR
     /** #1356 the selected volume's git folder changed (created, or a clone landed): re-read it. */
     onStorageChanged: () -> Unit = {},
     /** #1855 P1 libs:repo-workspace: a repository name another fleet app asked Drive to clone; the clone dialog opens prefilled, [onClonePrefillHandled] clears the request. */
-    clonePrefill: String? = null, onClonePrefillHandled: () -> Unit = {}) {
+    clonePrefill: String? = null, onClonePrefillHandled: () -> Unit = {},
+    /** #2521 the chosen account (GitBlocks.ALL = every account) and source (volume) of the two rows above the page. */
+    account: String = GitBlocks.ALL, source: String = GitBlocks.ALL, volumes: List<GitSources.Volume> = emptyList(),
+    /** #2521 the sources left out of the merged list (declared source ids and volume ids); a tap on a SOURCE row toggles one. */
+    excluded: Set<String> = emptySet(), onToggleSource: (String) -> Unit = {},
+    /** #2521 under All sources: the clones of the other volumes, merged with the store's. */
+    extraRepos: List<ManagedRepo> = emptyList(),
+    /** #2521 the accounts the phone has now (id to tab label), for the account row. */
+    onAccounts: (List<Pair<String, String>>) -> Unit = {}) {
     val setup = view == GitView.ME && part == GitPart.SETUP
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val page = Declarations.sync.git
+    val blocks = remember(page) { GitBlocks.parse(page.page) }
+    val pageFilters = remember(page, blocks) { page.filters + listOfNotNull(GitBlocks.familyFilter(blocks.family, page.nameFamilies)) }
     // #1149 Cloud: the live PUBLIC cloud* list (no sign-in); the declared set stands in when the network refuses.
     var cloudPublic by remember { mutableStateOf(CloudPublic()) }
     // #1679 THE LIST IS CACHED: every listing is drawn back from the cache at once, with NO network on page open or tab change.
@@ -211,6 +229,9 @@ fun GitReposScreen(coordinator: GitSyncCoordinator, actions: DriveActions, nextR
     }
     // #1679 NO BUILT-IN DEFAULT LIST: the rows are the cached (or just refreshed) listing only; registryRows stays for the renamed / retired lookups.
     val publicRows = cloudPublic.repos.map { Declarations.GitPublicRepoDecl(it.name, it.name) }
+    LaunchedEffect(listingSlots) {
+        if (view == GitView.ME && !cloudPublic.loading && !cloudPublic.loaded) listingSlots[GitListingCache.SLOT_CLOUD_PUBLIC]?.let { cloudPublic = CloudPublic(loaded = true, repos = it.repos) }
+    }
     // #1149 Me: the declared hosts beyond GitHub and Cloud git (token sign-in, their own listings).
     val hostsState = remember { GitHostsState(ctx.applicationContext, scope) }
     LaunchedEffect(view) { if (view == GitView.ME) hostsState.restore() }
@@ -219,6 +240,7 @@ fun GitReposScreen(coordinator: GitSyncCoordinator, actions: DriveActions, nextR
     // #1452 the store's page lists the store's repositories only: a clone registered from shared storage or a drive belongs to that environment.
     val repos = storageRepos ?: remember(registryRepos) { val roots = coordinator.environmentRoots(); registryRepos.filter { GitStorage.inEnvironment(GitStorage.Kind.STORE, it.path, roots) } }
     LaunchedEffect(storageRepos) { storageRepos?.let { coordinator.checkRepos(it, full = false) } }
+    LaunchedEffect(extraRepos) { if (extraRepos.isNotEmpty()) coordinator.checkRepos(extraRepos, full = false) }
     val glances by coordinator.glances.collectAsState()
     val running by coordinator.running.collectAsState()
     val events by coordinator.events.collectAsState()
@@ -254,7 +276,8 @@ fun GitReposScreen(coordinator: GitSyncCoordinator, actions: DriveActions, nextR
     val navScroll = rememberScrollState()
     // #1934 the bulk sheet's scope (All Repos | Selected Ones | Cloned Ones), the picked repositories (Selected Ones) and the run in flight (its names, notes, start)
     val bulkSheetDecl = remember { GitSheet.parse(Declarations.controlSheet, java.util.Locale.getDefault().language) }
-    var bulkScope by remember { mutableStateOf(BulkScopes.ALL) }
+    // #2521 "Shown" (the filtered list, what All Repos meant before) is the default; All Repos is now every repository of the page.
+    var bulkScope by remember { mutableStateOf(blocks.runOn.firstOrNull()?.id ?: BulkScopes.ALL) }
     var bulkPicked by remember { mutableStateOf(setOf<String>()) }
     var bulkStartMs by remember { mutableStateOf(0L) }
     var bulkNames by remember { mutableStateOf(emptyList<String>()) }
@@ -306,6 +329,7 @@ fun GitReposScreen(coordinator: GitSyncCoordinator, actions: DriveActions, nextR
     // #689 THE GITHUB CARD IS gh: who gh is signed in as, and the one-time code its own
     // `auth login` is waiting on. Neither is a secret; the credential stays in gh's config.
     var ghAuth by remember { mutableStateOf(GhAuth()) }
+    var ghScopes by remember { mutableStateOf("") }
     // #850 once per entry to the page: the bounded, cached status read, and the auto pull
     // when it is on and the network is unmetered. Recomposition never re-runs this.
     LaunchedEffect(Unit) { coordinator.onPageOpened() }
@@ -334,7 +358,8 @@ fun GitReposScreen(coordinator: GitSyncCoordinator, actions: DriveActions, nextR
     // A file read: off the main thread (#1195), blank until it lands.
     val seedTally by produceState("") { value = withContext(Dispatchers.IO) { StoreSeedWorker.lastReport(ctx).trim().lines().lastOrNull().orEmpty() } }
     // A clone folder under an OLD name (cloud-infra) is the same repository as its renamed row (cloudy-t-infra): keyed by the current name, never listed twice.
-    val clonedByName = repos.associateBy { Declarations.repoSot.canonical(File(it.path).name) }
+    val clonePool = remember(repos, extraRepos) { (extraRepos + repos).distinctBy { it.id } }
+    val clonedByName = clonePool.associateBy { Declarations.repoSot.canonical(File(it.path).name) }
     // #1315 the declared top bar's own state: the search, the Filters sheet, the legend, a confirmation in flight, the executor's jobs.
     var query by remember { mutableStateOf(memory.query) }
     var showFilters by remember { mutableStateOf(memory.showFilters) }
@@ -626,6 +651,7 @@ fun GitReposScreen(coordinator: GitSyncCoordinator, actions: DriveActions, nextR
         val why = ghUnavailable()
         if (why.isNotBlank()) { ghAuth = ghAuth.copy(checked = true, signedIn = false, error = why); return false }
         val r = withContext(Dispatchers.IO) { ghEngine.status(ghHost) }
+        ghScopes = GitBlocks.ghScopes(r.output)
         val st = GitHubRepos.ghStatus(r.output, ghHost)
         ghAuth = when {
             st.signedIn -> ghAuth.copy(checked = true, signedIn = true, login = st.login, error = "")
@@ -716,6 +742,7 @@ fun GitReposScreen(coordinator: GitSyncCoordinator, actions: DriveActions, nextR
     fun refreshListings(registry: Boolean = true) {
         if (registry) coordinator.refresh(force = true)
         if (view == GitView.CLOUD) { refreshCloudPublic(); return }
+        if (!setup && "public" !in excluded) refreshCloudPublic()
         scope.launch {
             when {
                 ghAuth.signedIn -> fetchGhListing()
@@ -761,12 +788,12 @@ fun GitReposScreen(coordinator: GitSyncCoordinator, actions: DriveActions, nextR
 
     // THE ONE TABLE: every repository of every listing (GitHub, Cloud Gitea, the other hosts, the clones no listing named)
     // is one entry; public and private are not separate groups, the header sorts the lot (default: name, then visibility).
-    val allEntries: List<TableEntry> = buildList {
-        if (view == GitView.CLOUD) {
-            publicRows.forEach { d ->
-                add(TableEntry("pub-" + d.name, d.label, d.name, page.owner, false, false, "", tableRow(d.name, page.owner, false, page.cloneUrl(d.name, Declarations.REMOTE_HTTPS)), clonedByName[d.name], { clone(d.name) }, "", page.cloneUrl(d.name, Declarations.REMOTE_HTTPS)))
-            }
-        } else {
+    val publicAccount = blocks.accounts.firstOrNull()?.id.orEmpty()
+    val publicEntries: List<TableEntry> = publicRows.map { d ->
+        TableEntry("pub-" + d.name, d.label, d.name, page.owner, false, false, "", tableRow(d.name, page.owner, false, page.cloneUrl(d.name, Declarations.REMOTE_HTTPS)), clonedByName[d.name], { clone(d.name) }, "", page.cloneUrl(d.name, Declarations.REMOTE_HTTPS), account = publicAccount)
+    }
+    val listedEntries: List<TableEntry> = buildList {
+        if (view != GitView.CLOUD) {
             page.ways.forEach { way ->
                 val wayListing = if (DriveGitChain.rung(way.rung)?.kind == DriveGitChain.RUNG_FLEET) cloudListing else listing
                 if (wayListing.loaded && (wayListing.error.isBlank() || wayListing.repos.isNotEmpty())) wayListing.repos.forEach { gh ->
@@ -784,6 +811,7 @@ fun GitReposScreen(coordinator: GitSyncCoordinator, actions: DriveActions, nextR
                         },
                         note,
                         gh.cloneUrl,
+                        account = blocks.accounts.firstOrNull { it.way == way.id }?.id ?: way.id,
                     ))
                 }
             }
@@ -803,34 +831,55 @@ fun GitReposScreen(coordinator: GitSyncCoordinator, actions: DriveActions, nextR
                         },
                         "",
                         hr.cloneUrl,
+                        account = host.id,
                     ))
                 }
             }
-            // Any clone the store holds that no listing named: shown, never hidden (the scheduler still syncs it).
-            val named = listing.repos.map { it.name }.toSet() + cloudListing.repos.map { it.name }.toSet() + hostsState.hosts.values.flatMap { h -> h.repos.map { it.name } }.toSet()
-            // The store can hold the same clone twice (one id, two records): one row each, or LazyColumn throws on the repeated key.
-            repos.filter { Declarations.repoSot.canonical(File(it.path).name) !in named }.distinctBy { it.id }.forEach { r ->
-                add(TableEntry("other-" + r.id, r.name, r.name, page.owner, null, false, "", tableRow(Declarations.repoSot.canonical(File(r.path).name), page.owner, null), r, {}, ""))
-            }
         }
+    }
+    val accountIds = blocks.accounts.map { it.id } + Declarations.gitHosts.map { it.id }
+    val accountListed = if ("account" in excluded) emptyList() else listedEntries
+    // Any clone the store holds that no listing named: shown, never hidden (the scheduler still syncs it).
+    val named = accountListed.map { it.name }.toSet()
+    // The store can hold the same clone twice (one id, two records): one row each, or LazyColumn throws on the repeated key.
+    val diskEntries: List<TableEntry> = if (view == GitView.CLOUD || "inventory" in excluded) emptyList() else clonePool.filter { Declarations.repoSot.canonical(File(it.path).name) !in named }.distinctBy { it.id }.map { r ->
+        TableEntry("other-" + r.id, r.name, r.name, page.owner, null, false, "", tableRow(Declarations.repoSot.canonical(File(r.path).name), page.owner, null), r, {}, "", account = GitBlocks.accountOfUrl(r.remoteUrl.orEmpty(), Declarations.providers.hosts, accountIds))
+    }
+    val sourceClones = volumes.firstOrNull { it.id == source }
+    // #2521 the sources merged, then "everything below reads only that account", then only what lives on the chosen volume.
+    val allEntries: List<TableEntry> = GitBlocks.ofAccount(
+        GitBlocks.merge(accountListed, if (view == GitView.CLOUD || "public" !in excluded) publicEntries else emptyList(), diskEntries) { Declarations.repoSot.canonical(it.name) },
+        if (view == GitView.CLOUD) GitBlocks.ALL else account,
+    ) { it.account }.filter { sourceClones == null || it.cloned != null
     }.distinctBy { it.key } // a LazyColumn key must be unique: a repo listed twice keeps its first row
     // #1315 the DECLARED filters (predicates as data) and the search leave the rows; archived rows are a filter whose default hides them.
     val factsOf: (TableEntry) -> RepoFilters.Facts = { e ->
         RepoFilters.Facts(e.cloned != null, e.row.status, e.row.lfs, e.row.isPrivate, Declarations.repoSot.hubOf(e.name),
             archived = Declarations.repoSot.isArchived(e.name), level = e.cloned?.let { GitSyncCoordinator.glanceFor(it, glances)?.level }.orEmpty(), name = e.name)
     }
-    val entries = RepoFilters.apply(allEntries, page.filters, filterSel, query, factsOf)
-    fun countsOf(f: Declarations.GitFilterDecl): Map<String, Int> = RepoFilters.counts(allEntries, page.filters, filterSel, query, f, factsOf)
-    val sortedEntries = RepoTable.sort(entries, sortColumn, sortAscending) { it.row }
+    val entries = RepoFilters.apply(allEntries, pageFilters, filterSel, query, factsOf)
+    fun countsOf(f: Declarations.GitFilterDecl): Map<String, Int> = RepoFilters.counts(allEntries, pageFilters, filterSel, query, f, factsOf)
+    // #2521 VIEW MODE: how the list is laid out (kept per app), never which rows.
+    val viewPrefs = remember { ctx.getSharedPreferences("git_view", Context.MODE_PRIVATE) }
+    var groupBy by remember { mutableStateOf(viewPrefs.getString("group_by", null) ?: GitBlocks.NONE) }
+    var density by remember { mutableStateOf(viewPrefs.getString("density", null) ?: blocks.densities.firstOrNull()?.id.orEmpty()) }
+    var hiddenColumns by remember { mutableStateOf(viewPrefs.getStringSet("hidden", null).orEmpty().mapNotNull { n -> RepoColumn.entries.firstOrNull { it.name == n } }.toSet()) }
+    var collapsed by remember(groupBy) { mutableStateOf(emptySet<String>()) }
+    fun groupOf(e: TableEntry): String = GitBlocks.group(groupBy, factsOf(e), e.owner, page.nameFamilies, blocks.family?.other.orEmpty())
+    val sortedEntries = RepoTable.sort(entries, sortColumn, sortAscending) { it.row }.sortedBy { groupOf(it) }
+    val groupCounts = sortedEntries.groupingBy { groupOf(it) }.eachCount()
+    val groupFirst = sortedEntries.distinctBy { groupOf(it) }.map { it.key }.toSet()
     val summary = RepoTable.summarize(entries.map { (it.cloned != null) to it.row })
 
     // #1315 THE TOP BAR's dispatch: every declared item on its `kind` alone (test-drive-git-top-bar.sh diffs the kinds both ways);
     // a scoped verb works on the clones the filters and the search leave; confirm / danger ask first with that count.
-    val bulkEntries = sortedEntries.map { BulkScopes.Entry(it.name, it.cloned != null) }
+    // #2521 Run on: Shown = the filtered list; All Repos | Selected Ones | Cloned Ones pick from every repository of the page.
+    val runBase = if (blocks.runOn.any { it.id == bulkScope }) sortedEntries else RepoTable.sort(allEntries, sortColumn, sortAscending) { it.row }
+    val bulkEntries = runBase.map { BulkScopes.Entry(it.name, it.cloned != null) }
     val bulkScoped = BulkScopes.targets(bulkScope, bulkEntries, bulkPicked)
     val bulkScopedNames = bulkScoped.map { it.name }.toSet()
     // #1934 while the bulk sheet is open every bulk command runs over ITS scope; the top-nav items keep the filtered list
-    val scopeTargets: List<ManagedRepo> = sortedEntries.filter { it.name in bulkScopedNames }.mapNotNull { it.cloned }
+    val scopeTargets: List<ManagedRepo> = runBase.filter { it.name in bulkScopedNames }.mapNotNull { it.cloned }
     coordinator.bulkWorkers = bulkSheetDecl.concurrency
     val bState = rememberGitSheetState(bulkSheetDecl, "bulk")
     val writingJob: String? = jobsState.firstOrNull { !it.finished && it.kind !in CHECK_KINDS }?.label
@@ -862,7 +911,7 @@ fun GitReposScreen(coordinator: GitSyncCoordinator, actions: DriveActions, nextR
             "plan" -> { beginBulk(true); coordinator.runPlanAll(arg, listOf(com.diegonmarcos.cloudlib.gitcore.GitStep(listOf("git", "fetch", "--dry-run"))), scopeTargets, conc) }
             "depth" -> page.depthAction(arg.substringBefore(':'))?.let { a -> beginBulk(true); coordinator.keepDepth(a.copy(depth = arg.substringAfter(':').toIntOrNull() ?: a.depth, workers = conc.coerceAtMost(4)), scopeTargets) }
             "remote_mode" -> page.remoteMode(c.action.removePrefix("remote_mode:"))?.let { m -> scopeTargets.forEach { coordinator.setRemote(it, m, page.owner, it.name) } }
-            "hosting" -> { beginBulk(false); coordinator.hostingCallAll(arg, sortedEntries.filter { it.name in bulkScopedNames }.map { Triple(it.cloned, it.owner, it.name) }, conc) }
+            "hosting" -> { beginBulk(false); coordinator.hostingCallAll(arg, runBase.filter { it.name in bulkScopedNames }.map { Triple(it.cloned, it.owner, it.name) }, conc) }
             "global" -> coordinator.setCloneViaSsh(arg == "clone_ssh")
             "top" -> when (arg) {
                 "fetch_status" -> { beginBulk(true); coordinator.fetchStatusAll(scopeTargets) }
@@ -947,25 +996,141 @@ fun GitReposScreen(coordinator: GitSyncCoordinator, actions: DriveActions, nextR
             onClone = { o ->
                 beginBulk(false)
                 val into = when (o.dest) { "workspace" -> File(SharedStore.root(), "workspace"); "mirror" -> File(SharedStore.gitRoot(), page.bareRoot); else -> null }
-                coordinator.cloneAll(sortedEntries.filter { it.name in bulkScopedNames && it.cloned == null }.map { e -> GitSyncCoordinator.CloneTarget(e.name, e.cloneUrl.ifBlank { page.cloneUrl(e.name, Declarations.REMOTE_HTTPS) }, GitSyncCoordinator.AUTH_HTTPS, "", "") }, o, into, bulkSheetDecl.concurrency)
+                coordinator.cloneAll(runBase.filter { it.name in bulkScopedNames && it.cloned == null }.map { e -> GitSyncCoordinator.CloneTarget(e.name, e.cloneUrl.ifBlank { page.cloneUrl(e.name, Declarations.REMOTE_HTTPS) }, GitSyncCoordinator.AUTH_HTTPS, "", "") }, o, into, bulkSheetDecl.concurrency)
             },
+            extraScopes = blocks.runOn.map { BulkScope(it.id, it.label) },
             part = part, sheetState = bState, onTabSelected = { navOpen = true; scope.launch { navScroll.scrollTo(0) } },
             scopeTrailing = { GitNavUtility(page.topBar, prefs, storageMenu) },
         )
     }
+    // #2521 THE LOGIN STATUS of each account of the phone, and its actions.
+    var fleetPresent by remember { mutableStateOf(false) }
+    var checkedAt by remember { mutableStateOf(emptyMap<String, Long>()) }
+    LaunchedEffect(Unit) { fleetPresent = withContext(Dispatchers.IO) { FleetSession.sync() } }
+    fun checkedWord(id: String) = checkedAt[id]?.let { fmt.format(Date(it)) }.orEmpty()
+    val signedHosts = Declarations.gitHosts.filter { hostsState.hosts[it.id]?.signedIn == true }
+    val logins: List<GitBlocks.Login> = if (view == GitView.CLOUD) listOf(GitBlocks.Login(GitBlocks.PUBLIC_PAGE, Declarations.navPages(Declarations.SECTION_GIT).firstOrNull { it.id == GitBlocks.PUBLIC_PAGE }?.label.orEmpty(), "", true, "", needsLogin = false)) else blocks.accounts.map { a ->
+        if (DriveGitChain.rung(page.ways.firstOrNull { it.id == a.way }?.rung.orEmpty())?.kind == DriveGitChain.RUNG_FLEET)
+            GitBlocks.Login(a.id, a.label, "", fleetPresent, "Cloud Account session", checked = checkedWord(a.id), error = cloudListing.error)
+        else GitBlocks.Login(a.id, a.label, ghAuth.login.ifBlank { if (login.token.isNotBlank()) login.identity else "" }, ghAuth.signedIn || login.token.isNotBlank(),
+            if (ghAuth.signedIn) "gh sign-in" else if (login.fromVault) "vault token" else "token", ghScopes, checkedWord(a.id), ghAuth.error)
+    } + signedHosts.map { h -> GitBlocks.Login(h.id, h.label, hostsState.hosts[h.id]?.user.orEmpty(), true, "access token", checked = checkedWord(h.id), error = hostsState.hosts[h.id]?.error.orEmpty()) }
+    val accountTabs = logins.filter { it.needsLogin }.map { it.account to (it.label + if (it.user.isBlank()) "" else " @" + it.user) }
+    LaunchedEffect(accountTabs) { if (view == GitView.ME && !setup) onAccounts(accountTabs) }
+    fun hostOfAccount(id: String) = Declarations.gitHosts.firstOrNull { it.id == id }
+    fun wayOfAccount(id: String) = blocks.accounts.firstOrNull { it.id == id }?.let { a -> page.ways.firstOrNull { it.id == a.way } }
+    fun signIn(id: String) { if (hostOfAccount(id) != null) hostsState.openCloudAccount() else wayOfAccount(id)?.let { startWay(it) } }
+    fun signOut(id: String) {
+        val h = hostOfAccount(id)
+        // gh's and the fleet's sessions are Cloud Account's: signing out happens there.
+        if (h != null) hostsState.signOut(h) else signIn(id)
+    }
+    fun testAccount(id: String) {
+        val h = hostOfAccount(id)
+        scope.launch {
+            if (h != null) hostsState.refresh(h)
+            else if (DriveGitChain.rung(wayOfAccount(id)?.rung.orEmpty())?.kind == DriveGitChain.RUNG_FLEET) fleetPresent = withContext(Dispatchers.IO) { FleetSession.sync() }
+            else ghCheck(list = false)
+            checkedAt = checkedAt + (id to System.currentTimeMillis())
+        }
+    }
+    var boxOpen by remember { mutableStateOf(blocks.boxes.associate { it.id to it.open }) }
+    LaunchedEffect(bulkStartMs) { if (bulkStartMs > 0) boxOpen = boxOpen + ("commands" to true) }
+    fun saveView(change: android.content.SharedPreferences.Editor.() -> Unit) = viewPrefs.edit().apply(change).apply()
+    fun pick(filter: String, option: String) { pageFilters.firstOrNull { it.id == filter }?.let { f -> coordinator.setFilter(f.id, RepoFilters.toggle(f, filterSel, option)) } }
+    val boxHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.55f).dp
+
     // The table block: the ONE sticky block (toolbar, job line, search, rail, summary, column header), then the rows.
     fun LazyListScope.tableBlock() {
         // #1195 ORDER: the actions bar (bulk buttons + Settings gear), the summary and the legend come FIRST; the sortable column header
         // is the sticky item right below them and stays pinned while the rows scroll.
         // #1315 ONE STICKY BLOCK: the declared toolbar, the job line, the search + Filters, the quick-filter rail, the summary and the column header.
+        if (!setup) item(key = "git_login") {
+            GitLoginBar(logins.filter { view == GitView.CLOUD || account == GitBlocks.ALL || it.account == account }, ::signIn, ::testAccount, ::signIn, ::signOut)
+        }
         stickyHeader(key = "table-top") {
             Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
-                GitTopNav(navOpen, onCollapse = { navOpen = false }, collapseLabel = stringResource(R.string.git_nav_collapse), bodyScroll = navScroll, bulk = bulkNav)
+                // #2521 the four-plus-one boxes, in the DECLARED order (ui.sync.git.page.boxes); what each draws is here.
+                val slots = LinkedHashMap<String, @Composable () -> Unit>()
+                slots["commands"] = { GitTopNav(navOpen, onCollapse = { navOpen = false }, collapseLabel = stringResource(R.string.git_nav_collapse), bodyScroll = navScroll, bulk = bulkNav) }
+                slots["source"] = {
+                    Column {
+                        blocks.sources.forEach { src ->
+                            val n = when (src.id) { "public" -> publicRows.size; "account" -> GitBlocks.ofAccount(listedEntries, account) { it.account }.size; "inventory" -> clonePool.size; else -> unlistedFolders.size }
+                            GitBoxRow("git_source_" + src.id, src.label, src.what, n.toString(), on = src.id !in excluded, dim = src.id in excluded, onClick = { onToggleSource(src.id) })
+                        }
+                        volumes.forEach { v ->
+                            val here = source == GitBlocks.ALL || source == v.id
+                            GitBoxRow("git_source_" + v.id, v.label, v.state, if (v.mounted) v.repos.size.toString() else "—", on = here && v.mounted && v.id !in excluded, dim = !v.mounted || v.id in excluded, onClick = { onToggleSource(v.id) })
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.padding(horizontal = DriveMetrics.pad)) { storageMenu() }
+                            Text(blocks.label("clone_into"), style = MaterialTheme.typography.labelMedium)
+                            GitPick("git_source_clone_into", cloneTarget?.label.orEmpty(), cloneTargets.mapIndexed { i, t -> i.toString() to t.label }) { cloneTarget = cloneTargets.getOrNull(it.toInt()) }
+                            Text(blocks.label("clone_dest"), Modifier.weight(1f).clickable { bState.tab = "clone"; navOpen = true; boxOpen = boxOpen + ("commands" to true) }.testTag("git_source_clone_dest"), style = MaterialTheme.typography.labelSmall, maxLines = 2)
+                            Text(RepoTable.size(allEntries.sumOf { it.row.sizeDiskBytes ?: 0L }), Modifier.padding(end = DriveMetrics.pad), style = MaterialTheme.typography.labelMedium)
+                        }
+                        GitBoxRow("git_source_merged", blocks.label("merged"), blocks.label("merged_what"), allEntries.size.toString())
+                    }
+                }
+                slots["status"] = {
+                    val facts = allEntries.map(factsOf)
+                    Row {
+                        @Composable
+                        fun line(st: GitBlocks.Status) {
+                            val n = GitBlocks.count(st, pageFilters, facts)
+                            val f = pageFilters.firstOrNull { it.id == st.filter }
+                            GitBoxRow("git_status_" + st.id, st.label, count = n.toString(), on = f != null && RepoFilters.selected(f, filterSel) == st.option, dim = n == 0, dot = st.color, onClick = { pick(st.filter, st.option) })
+                        }
+                        Column(Modifier.weight(1f)) { blocks.status.forEach { line(it) } }
+                        Column(Modifier.weight(1f)) { blocks.needsYou?.let { line(it) }; blocks.reasons.forEach { line(it) } }
+                    }
+                }
+                slots["filters"] = {
+                    Column {
+                        GitSearchField(query, { query = it }, page.topBar.searchPlaceholder, Modifier.fillMaxWidth().padding(horizontal = DriveMetrics.pad, vertical = DriveMetrics.gap))
+                        // #1452 two rows only: the actions, then the filters (the Filters button leads the quick-filter chips).
+                        QuickFilterRail(pageFilters, filterSel, ::countsOf, lead = { GitSearchRow(page.topBar, query, { query = it }, RepoFilters.active(pageFilters, filterSel), onFilters = { showFilters = true }, onClear = { coordinator.clearFilters(); query = "" }) }) { f, o -> coordinator.setFilter(f.id, RepoFilters.toggle(f, filterSel, o)) }
+                        pageFilters.forEach { f ->
+                            val counts = countsOf(f)
+                            val sel = RepoFilters.selected(f, filterSel)
+                            Row(Modifier.fillMaxWidth().padding(horizontal = DriveMetrics.pad), verticalAlignment = Alignment.CenterVertically) {
+                                Text(f.label, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+                                GitPick("git_filter_" + f.id, f.option(sel)?.label.orEmpty(), f.options.map { it.id to "${it.label} (${counts[it.id] ?: 0})" }) { coordinator.setFilter(f.id, it) }
+                                Text((counts[sel] ?: 0).toString(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Text(blocks.label("shown").replaceFirst("%s", entries.size.toString()).replaceFirst("%s", allEntries.size.toString()), Modifier.padding(horizontal = DriveMetrics.pad).testTag("git_shown_count"), style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+                slots["view"] = {
+                    GitViewBox(
+                        blocks, groupBy, { groupBy = it; saveView { putString("group_by", it) } }, sortColumn, sortAscending, { c, up -> coordinator.setSort(c, up) },
+                        density, { density = it; saveView { putString("density", it) } },
+                        hiddenColumns, { c -> hiddenColumns = if (c in hiddenColumns) hiddenColumns - c else hiddenColumns + c; saveView { putStringSet("hidden", hiddenColumns.map { it.name }.toSet()) } },
+                        onExpandAll = { collapsed = emptySet() }, onCollapseAll = { collapsed = groupCounts.keys },
+                    )
+                }
+                Column(Modifier.heightIn(max = boxHeight).verticalScroll(rememberScrollState()).testTag("git_boxes")) {
+                    blocks.boxes.forEach { box ->
+                        val note = when (box.id) {
+                            "source" -> blocks.label("source_note")
+                            "status" -> if (checkProgress.lastCheckMs > 0) blocks.label("checked") + " " + RepoStatus.ageWord(System.currentTimeMillis() - checkProgress.lastCheckMs) + " ⟳" else "⟳"
+                            "filters" -> "${RepoFilters.active(pageFilters, filterSel)} on · ${page.topBar.label("clear_all")}"
+                            "commands" -> blocks.label("run_on") + ": " + (blocks.runOn.firstOrNull { it.id == bulkScope }?.label ?: bulkSheetDecl.scopes.firstOrNull { it.id == bulkScope }?.label.orEmpty()) + " ${bulkScoped.size}"
+                            else -> blocks.label("view_note")
+                        }
+                        val onNote: (() -> Unit)? = when (box.id) {
+                            "status" -> ({ refreshListings() })
+                            "filters" -> ({ coordinator.clearFilters(); query = "" })
+                            else -> null
+                        }
+                        GitBox(box, boxOpen[box.id] == true, note, { boxOpen = boxOpen + (box.id to (boxOpen[box.id] != true)) }, onNote) { slots[box.id]?.invoke() }
+                    }
+                }
                 GitJobLine(jobLine, page.topBar::label, onCancel = { jobLine?.let { coordinator.jobs.cancel(it.id) } }, onDismiss = { jobLine?.let { coordinator.jobs.dismiss(it.id) } },
                     onOpen = { if (depthRun != null) showDepthReport = true else { logsTab = "app"; showActivity = true } })
                 fullProgress?.let { p -> Text(stringResource(R.string.repo_full_progress, p.done, p.total), Modifier.fillMaxWidth().padding(horizontal = DriveMetrics.sectionInset).testTag(DriveTags.SYNC_GIT_FULL_PROGRESS), style = MaterialTheme.typography.labelSmall) }
-                // #1452 two rows only: the actions, then the filters (the Filters button leads the quick-filter chips).
-                QuickFilterRail(page.filters, filterSel, ::countsOf, lead = { GitSearchRow(page.topBar, query, { query = it }, RepoFilters.active(page.filters, filterSel), onFilters = { showFilters = true }, onClear = { coordinator.clearFilters(); query = "" }) }) { f, o -> coordinator.setFilter(f.id, RepoFilters.toggle(f, filterSel, o)) }
                 // #642 what the last clone handoff did, right under the bar that can trigger it: no press of Clone is silent.
                 if (handoff.isNotBlank()) Text(
                     handoff,
@@ -980,15 +1145,32 @@ fun GitReposScreen(coordinator: GitSyncCoordinator, actions: DriveActions, nextR
                     Modifier.fillMaxWidth().testTag(DriveTags.SYNC_GIT_LIST_AS_OF).padding(horizontal = DriveMetrics.sectionInset),
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                RepoTableHeader(sortColumn, sortAscending, tableScroll) { c ->
-                    val next = RepoTable.tap(c, sortColumn, sortAscending)
-                    coordinator.setSort(next.first, next.second)
-                    expanded = ""
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // #2521 the header box picks every shown row (Selected Ones).
+                    val shown = sortedEntries.map { it.name }.toSet()
+                    androidx.compose.material3.Checkbox(shown.isNotEmpty() && bulkPicked.containsAll(shown), { bulkPicked = if (it) bulkPicked + shown else bulkPicked - shown }, Modifier.size(DriveMetrics.tap).testTag("git_pick_all"))
+                    CompositionLocalProvider(LocalGitHiddenColumns provides hiddenColumns) {
+                        RepoTableHeader(sortColumn, sortAscending, tableScroll) { c ->
+                            val next = RepoTable.tap(c, sortColumn, sortAscending)
+                            coordinator.setSort(next.first, next.second)
+                            expanded = ""
+                        }
+                    }
                 }
             }
         }
         items(sortedEntries, key = { it.key }) { e ->
             val cloned = e.cloned
+            val group = groupOf(e)
+            if (group.isNotEmpty() && e.key in groupFirst) Row(
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).clickable { collapsed = if (group in collapsed) collapsed - group else collapsed + group }.padding(horizontal = DriveMetrics.sectionInset, vertical = DriveMetrics.gap).testTag("git_group_header_$group"),
+            ) {
+                Text(group, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text("${groupCounts[group]} " + if (group in collapsed) "▸" else "▾", style = MaterialTheme.typography.labelMedium)
+            }
+            if (group in collapsed) return@items
+            CompositionLocalProvider(LocalGitHiddenColumns provides hiddenColumns) {
+            if (density != blocks.densities.firstOrNull()?.id) Spacer(Modifier.height(DriveMetrics.pad))
             GitRepoRow(
                 name = e.label, repoName = e.name, cells = e.row, scroll = tableScroll, fork = e.fork, copies = inventoryState?.cloneOf(e.name)?.copies ?: 1, copiesLabel = page.inventory.label("copies_badge"),
                 repo = cloned, glance = cloned?.let { GitSyncCoordinator.glanceFor(it, glances) }, running = cloned?.let { running[it.id] },
@@ -1000,6 +1182,7 @@ fun GitReposScreen(coordinator: GitSyncCoordinator, actions: DriveActions, nextR
                 // #1934 multi-select for the bulk sheet's Selected Ones: a long press picks / unpicks the row
                 picked = e.name in bulkPicked, onPick = { bulkPicked = if (e.name in bulkPicked) bulkPicked - e.name else bulkPicked + e.name },
             )
+            }
             Hairline()
         }
     }
@@ -1163,10 +1346,10 @@ fun GitReposScreen(coordinator: GitSyncCoordinator, actions: DriveActions, nextR
                     // #1149 ONE TABLE for every listing above: the sticky header, the bulk bar, the rows.
                     if (!setup) tableBlock()
                     // #1392 the parentless and unlisted folder panels are back in the main view, below the table (More > Advanced only scrolls here).
-                    if (!setup && prefs != null) item(key = "parentless") { ParentlessPanel(prefs, coordinator, glances, lastCommits, depthRun, onOpenReport = { showDepthReport = true }) { coordinator.refresh(force = true) } }
-                    if (!setup) item(key = "unlisted") { UnlistedPanel(page.unlisted.label, unlistedFolders, glances, lastCommits, depthRun, coordinator, onOpenReport = { showDepthReport = true }) }
+                    if (!setup && prefs != null && "inventory" !in excluded) item(key = "parentless") { ParentlessPanel(prefs, coordinator, glances, lastCommits, depthRun, onOpenReport = { showDepthReport = true }) { coordinator.refresh(force = true) } }
+                    if (!setup && "unlisted" !in excluded) item(key = "unlisted") { UnlistedPanel(page.unlisted.label, unlistedFolders, glances, lastCommits, depthRun, coordinator, onOpenReport = { showDepthReport = true }) }
                     // #1315 THE ONE INVENTORY's other sections: duplicate clones, bare mirrors, leftover folders (drawn only when they have rows).
-                    if (!setup) item(key = "inventory") { InventorySections(inventoryState, page.inventory, glances, lastCommits, depthRun, coordinator, onOpenReport = { showDepthReport = true }) }
+                    if (!setup && "inventory" !in excluded) item(key = "inventory") { InventorySections(inventoryState, page.inventory, glances, lastCommits, depthRun, coordinator, onOpenReport = { showDepthReport = true }) }
                 }
                 else -> item { EmptyState(IconCatalog.vectorOrDefault(Declarations.iconDefault), stringResource(R.string.chrome_unknown_tab), "") }
             }
@@ -1255,7 +1438,7 @@ fun GitReposScreen(coordinator: GitSyncCoordinator, actions: DriveActions, nextR
     if (showActivity) GitLogsWindow(page.topBar.logs, logsTab, coordinator, events, fmt, onClose = { showActivity = false })
     if (showDepthReport) depthRun?.let { r -> DepthReportWindow(r, onCancel = { coordinator.cancelDepthRun() }, onClose = { showDepthReport = false }) }
     topConfirm?.let { item -> GitTopConfirm(item, page.topBar, scopeTargets.size, onConfirm = { runTopItem(item); topConfirm = null }, onDismiss = { topConfirm = null }, cancelLabel = stringResource(R.string.chrome_cancel)) }
-    if (showFilters) GitFilterSheet(page.topBar, page.filters, filterSel, ::countsOf, onPick = { f, o -> coordinator.setFilter(f.id, RepoFilters.toggle(f, filterSel, o)) }, onClear = { coordinator.clearFilters(); query = "" }, onDismiss = { showFilters = false })
+    if (showFilters) GitFilterSheet(page.topBar, pageFilters, filterSel, ::countsOf, onPick = { f, o -> coordinator.setFilter(f.id, RepoFilters.toggle(f, filterSel, o)) }, onClear = { coordinator.clearFilters(); query = "" }, onDismiss = { showFilters = false })
     if (view == GitView.ME && !setup) clonePrefill?.let { n ->
         AlertDialog(
             onDismissRequest = onClonePrefillHandled,
@@ -1530,6 +1713,7 @@ private fun GitRepoRow(
         // #1670 the FIVE lights (Cloned, Divergence, Dirty/Stashed, Detached HEAD, Unpushed) from the SAME row model the stat columns
         // print, before / during / after any sync: only the values change. The old LOCAL | SERVER | SYNC words ([icons]) are fields of
         // the status window's one metadata group now.
+        if (onPick != null) androidx.compose.material3.Checkbox(picked, { onPick() }, Modifier.size(DriveMetrics.tap).testTag("git_pick_$repoName"))
         RepoLightsCell(cells, name, onOpenStatus, lightTag = DriveTags.STATUS_LIGHT)
         RepoNameCell(name) {
             if (fork) CapsuleBadge(stringResource(R.string.git_fork))

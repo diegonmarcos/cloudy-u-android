@@ -150,10 +150,12 @@ internal fun BulkControlSheet(
     onTabSelected: () -> Unit = {},
     /** #1934 the top nav's own icons (storage, settings) at the end of the scope row. */
     scopeTrailing: (@Composable () -> Unit)? = null,
+    /** #2521 the page's own "Run on" scopes (ui.sync.git.page.run_on), after the declared ones. */
+    extraScopes: List<BulkScope> = emptyList(),
 ) {
     val ctx = LocalContext.current
     val lang = java.util.Locale.getDefault().language
-    val sheet = remember(lang) { GitSheet.parse(Declarations.controlSheet, lang) }
+    val sheet = remember(lang, extraScopes) { GitSheet.parse(Declarations.controlSheet, lang).let { it.copy(scopes = it.scopes + extraScopes) } }
     if (sheet.bulkTabs.isEmpty()) return
     val state = sheetState ?: rememberGitSheetState(sheet, "bulk")
     val values = counts.mapKeys { "count:" + it.key }.mapValues { it.value.toString() }

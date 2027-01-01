@@ -92,7 +92,8 @@ fun RepoTableHeader(
         }
         Row(Modifier.padding(start = KitStoreRow.padH), verticalAlignment = Alignment.CenterVertically) { pinned.forEach { label(it) } }
         Row(Modifier.weight(1f).padding(end = k.pad).let { k.fadeEnd(it, scroll.canScrollForward) }.horizontalScroll(scroll).padding(end = KitStoreRow.padH), verticalAlignment = Alignment.CenterVertically) {
-            scrolling.forEach { label(it) }
+            val hidden = LocalGitHiddenColumns.current
+            scrolling.filter { it !in hidden }.forEach { label(it) }
             Spacer(Modifier.width(k.tap))
         }
     }
@@ -164,9 +165,13 @@ fun RepoMessageCell(text: String, problem: Boolean = false) {
     )
 }
 
+/** #2521 View Mode > Columns: the fact columns the host hides (header and rows read the same set); none by default. */
+val LocalGitHiddenColumns = androidx.compose.runtime.compositionLocalOf { emptySet<RepoColumn>() }
+
 /** The cells after the name, in column order: Status Message, then the fact cells (the leftmost STATUS cell is [RepoStatusCell], then [RepoNameCell]). */
 @Composable
 fun RepoCells(r: GitTableRow<*>) {
+    val hidden = LocalGitHiddenColumns.current
     val yes = stringResource(R.string.repo_dirty_yes)
     val no = stringResource(R.string.repo_dirty_no)
     val yesNo: (Boolean?) -> String = { b -> if (b == null) GitTable.DASH else if (b) yes else no }
@@ -188,9 +193,9 @@ fun RepoCells(r: GitTableRow<*>) {
         RepoColumn.BRANCHES to GitTable.count(r.branches),
         RepoColumn.LAST_COMMIT to GitTable.age(r.lastCommitMs, System.currentTimeMillis()),
     )
-    lead.forEach { (c, t) -> KitStoreCaption(t, repoCellModifier(c), mono = true, align = if (c == RepoColumn.CURRENT_BRANCH) TextAlign.Start else TextAlign.End) }
-    RepoMessageCell(r.message, r.messageProblem)
-    texts.forEach { (c, t) ->
+    lead.filter { it.first !in hidden }.forEach { (c, t) -> KitStoreCaption(t, repoCellModifier(c), mono = true, align = if (c == RepoColumn.CURRENT_BRANCH) TextAlign.Start else TextAlign.End) }
+    if (RepoColumn.MESSAGE !in hidden) RepoMessageCell(r.message, r.messageProblem)
+    texts.filter { it.first !in hidden }.forEach { (c, t) ->
         KitStoreCaption(t, repoCellModifier(c), mono = true, align = TextAlign.End)
     }
 }

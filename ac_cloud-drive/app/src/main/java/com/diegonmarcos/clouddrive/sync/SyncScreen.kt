@@ -1,5 +1,9 @@
 package com.diegonmarcos.clouddrive.sync
 
+import com.diegonmarcos.superapp.fleetendpoints.android.AccountClient
+import com.diegonmarcos.clouddrive.manage.AndroidVolumeProbe
+import com.diegonmarcos.superapp.bottomnav.NavPage
+import androidx.compose.material3.Text
 import com.diegonmarcos.cloudlib.gitrepos.*
 
 import androidx.compose.animation.AnimatedContent
@@ -75,10 +79,14 @@ fun GitPageScreen(
     onCloneHandled: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val pages = Declarations.navPages(Declarations.SECTION_GIT)
-    var current by rememberSaveable { mutableStateOf(pages.firstOrNull()?.id ?: "") }
+    val declared = Declarations.navPages(Declarations.SECTION_GIT)
+    // #2521 row 2: the account (All accounts | each account of the phone | the declared public page | add).
+    val blocks = remember { GitBlocks.parse(Declarations.sync.git.page) }
+    var current by rememberSaveable { mutableStateOf(GitBlocks.ALL) }
+    var accounts by remember { mutableStateOf(blocks.accounts.map { it.id to it.label }) }
+    var adding by remember { mutableStateOf(false) }
     LaunchedEffect(page) {
-        if (page != null && pages.any { it.id == page }) current = page
+        if (page != null && declared.any { it.id == page }) current = if (page == GitBlocks.PUBLIC_PAGE) page else GitBlocks.ALL
         if (page != null) onPageConsumed()
     }
     val snackbar = remember { SnackbarHostState() }
@@ -91,22 +99,54 @@ fun GitPageScreen(
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var storage by remember { mutableStateOf(gitStorageSelected(ctx)) }
     var storageRefresh by remember { mutableStateOf(0) }
+    // #2521 row 1: the SOURCE, every declared storage volume (ui.manage.overview), detected by Manage's probe.
+    val usbTick by com.diegonmarcos.superapp.usbdrive.StorageVolumes.tick.collectAsState()
+    val volumes by androidx.compose.runtime.produceState(emptyList<GitSources.Volume>(), usbTick, storageRefresh) {
+        value = withContext(Dispatchers.IO) { GitSources.volumes(Declarations.manage.local, Declarations.manage.cloud, AndroidVolumeProbe(ctx), com.diegonmarcos.clouddrive.SharedStore.root()) }
+    }
+    var source by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(volumes) { if (source.isEmpty() && volumes.isNotEmpty()) source = GitSources.idOf(storage, volumes) }
+    val sourcePrefs = remember { ctx.getSharedPreferences("git_sources", android.content.Context.MODE_PRIVATE) }
+    var excluded by remember { mutableStateOf(sourcePrefs.getStringSet("excluded", null).orEmpty().toSet()) }
+    val volume = volumes.firstOrNull { it.id == source }
+    fun selectSource(id: String) {
+        source = id
+        val kind = volumes.firstOrNull { it.id == id }?.kind ?: GitStorage.Kind.STORE
+        storage = kind; gitStorageSelect(ctx, kind)
+    }
     // #1855 P1 the clone dialog lives on the Cloud-Store page (the registry's clone path): switch to it when a request arrives.
     LaunchedEffect(cloneRequest) { if (cloneRequest != null && storage != GitStorage.Kind.STORE) { storage = GitStorage.Kind.STORE; gitStorageSelect(ctx, GitStorage.Kind.STORE) } }
     val storageView = if (storage == GitStorage.Kind.STORE) null else rememberGitStorageView(storage, storageRefresh)
     // #1452 the coordinator scans, caches and counts duplicates in the selected environment only.
     LaunchedEffect(storage) { git.setEnvironment(storage) }
-    val storageRepos = (storageView as? GitStorage.Listing.Repos)?.managed()
-    val usbTick by com.diegonmarcos.superapp.usbdrive.StorageVolumes.tick.collectAsState()
+    // a volume git has no storage of its own for (a fleet app's home): its scanned folders stand in.
+    val storageRepos = if (volume != null && volume.kind == null) GitStorage.Listing.Repos("", volume.repos).managed() else (storageView as? GitStorage.Listing.Repos)?.managed()
+    val storeRepos by git.repos.collectAsState()
+    // All sources: the clones of the other volumes join the store's.
+    val extraRepos = remember(volumes, excluded, source, storeRepos) {
+        if (volume != null) emptyList() else {
+            val held = storeRepos.map { it.path }.toSet()
+            GitStorage.Listing.Repos("", volumes.filter { it.kind != GitStorage.Kind.STORE && it.id !in excluded }.flatMap { it.repos }.filter { it.absolutePath !in held }).managed()
+        }
+    }
     val cloneTargets = remember(usbTick, storageRefresh) { gitCloneTargets(ctx) }
     val access = remember(storage, usbTick, storageRefresh) { gitStorageAccess(ctx, storage) }
     // #1356 the selector lives in the Git page's top menu (GitTopBar's storage slot); the empty states draw it above themselves.
-    val storageMenu: @Composable () -> Unit = { GitStorageMenu(storage, { k -> storage = k; gitStorageSelect(ctx, k) }) }
+    val storageMenu: @Composable () -> Unit = { GitStorageMenu(storage, { k -> storage = k; gitStorageSelect(ctx, k); source = GitSources.idOf(k, volumes) }) }
+    val pages = listOf(NavPage(GitBlocks.ALL, blocks.allSources, "folder")) + volumes.map { NavPage(it.id, if (it.mounted) it.label else it.label + " · off", it.icon) }
+    val accountPages = listOf(NavPage(GitBlocks.ALL, blocks.allAccounts, "person")) +
+        accounts.map { (id, label) -> NavPage(id, label, blocks.accounts.firstOrNull { it.id == id }?.icon ?: Declarations.gitHosts.firstOrNull { it.id == id }?.icon ?: "code") } +
+        declared.filter { it.id == GitBlocks.PUBLIC_PAGE } + NavPage("add", "+ " + blocks.addLabel, "person")
     Column(modifier.fillMaxSize()) {
         // #1356 no title row: the Git page opens on its sub-page strip (ui.sections[git].title_row = false);
         // the terminal shortcut it carried is the Termux tile of Home > Apps (data/drive-apps.json).
         // #868 the strip is libs:bottomnav's PageTabs over ui.sections[git].pages.
-        NavBarTopSecondRow(pages = pages, selectedId = current, onSelect = { current = it.id }, modifier = Modifier.padding(horizontal = DriveMetrics.gap).testTag(DriveTags.SYNC_STRIP), underTopChrome = false, compact = true)
+        NavBarTopSecondRow(pages = pages, selectedId = source, onSelect = { selectSource(it.id) }, modifier = Modifier.padding(horizontal = DriveMetrics.gap).testTag(DriveTags.SYNC_STRIP + "_sources"), underTopChrome = false, compact = true)
+        NavBarTopSecondRow(pages = accountPages, selectedId = current, onSelect = { if (it.id == "add") adding = true else current = it.id }, modifier = Modifier.padding(horizontal = DriveMetrics.gap).testTag(DriveTags.SYNC_STRIP), underTopChrome = false, compact = true)
+        Text(
+            listOf(blocks.title, pages.firstOrNull { it.id == source }?.label ?: blocks.allSources, accountPages.firstOrNull { it.id == current }?.label.orEmpty()).joinToString(" / "),
+            Modifier.padding(horizontal = DriveMetrics.sectionInset).testTag("git_title"), style = androidx.compose.material3.MaterialTheme.typography.titleSmall, maxLines = 1,
+        )
         // #1356 a mounted volume git cannot write yet: all-files access is missing, so ask this volume's SAF grant.
         if (access == GitStorage.Access.NEEDS_GRANT) GitStorageGrantBanner(storage)
         when {
@@ -115,18 +155,39 @@ fun GitPageScreen(
                 Row(Modifier.fillMaxWidth().padding(horizontal = DriveMetrics.sectionInset), horizontalArrangement = Arrangement.End) { storageMenu() }
                 GitStorageEmpty(storage, storageView, Modifier.weight(1f)) { storageRefresh++ }
             }
-            else -> AnimatedContent(targetState = current, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "git_page", modifier = Modifier.weight(1f)) { id ->
-                val key = if (storageRepos == null) "" else "/" + storage.id
+            else -> AnimatedContent(targetState = current, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "git_page", modifier = Modifier.weight(1f)) { selected ->
+                val key = (if (storageRepos == null) "" else "/" + storage.id) + "/" + source + "/" + selected
+                val id = if (selected == GitBlocks.PUBLIC_PAGE) GitBlocks.PUBLIC_PAGE else "me"
+                val toggle: (String) -> Unit = { s -> excluded = if (s in excluded) excluded - s else excluded + s; sourcePrefs.edit().putStringSet("excluded", excluded).apply() }
                 when (id) {
                     "me" -> GitReposScreen(git, actions, nextRun, view = GitView.ME, prefs = prefs, storageRepos = storageRepos, storageKey = key,
                         storageMenu = storageMenu, cloneTargets = cloneTargets, selectedStorage = storage, onStorageChanged = { storageRefresh++ },
-                        clonePrefill = cloneRequest, onClonePrefillHandled = onCloneHandled)
+                        clonePrefill = cloneRequest, onClonePrefillHandled = onCloneHandled,
+                        account = selected, source = source, volumes = volumes, excluded = excluded, onToggleSource = toggle, extraRepos = extraRepos, onAccounts = { accounts = it })
                     "cloud" -> GitReposScreen(git, actions, nextRun, view = GitView.CLOUD, prefs = prefs, storageRepos = storageRepos, storageKey = key,
-                        storageMenu = storageMenu, cloneTargets = cloneTargets, selectedStorage = storage, onStorageChanged = { storageRefresh++ })
+                        storageMenu = storageMenu, cloneTargets = cloneTargets, selectedStorage = storage, onStorageChanged = { storageRefresh++ },
+                        source = source, volumes = volumes, excluded = excluded, onToggleSource = toggle, extraRepos = extraRepos)
                     else -> EmptyState(IconCatalog.vectorOrDefault(Declarations.iconDefault), stringResource(R.string.chrome_unknown_tab), "")
                 }
             }
         }
+        if (adding) androidx.compose.material3.AlertDialog(
+            onDismissRequest = { adding = false },
+            title = { Text(blocks.addLabel) },
+            text = {
+                Column {
+                    blocks.add.forEach { way ->
+                        Pill(way.label, {
+                            adding = false
+                            // SSH keys and tokens are entered in Cloud Account (then taken on Configs ▸ Git); web sign-ins open at their provider.
+                            val why = if (way.provider.isBlank()) CloudCredentials.openAccount(ctx) else AccountClient.openSignIn(ctx, way.provider)
+                            why?.let { say(it) }
+                        }, modifier = Modifier.testTag("git_add_" + way.id))
+                    }
+                }
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { adding = false }) { Text(stringResource(R.string.chrome_cancel)) } },
+        )
         SnackbarHost(snackbar)
     }
 }

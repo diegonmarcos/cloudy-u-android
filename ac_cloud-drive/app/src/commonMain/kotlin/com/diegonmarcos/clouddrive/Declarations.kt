@@ -108,6 +108,8 @@ object Declarations {
     data class GitFilterOptionDecl(
         val id: String, val label: String, val quick: Boolean = false, val kinds: List<String> = emptyList(),
         val cloned: Boolean? = null, val lfs: Boolean? = null, val private: Boolean? = null, val hub: Boolean? = null, val archived: Boolean? = null, val level: String = "",
+        /** #2521 the Family filter's predicates (built from name_families, never declared as options). */
+        val prefix: String = "", val notPrefixes: List<String> = emptyList(),
     )
     data class GitFilterDecl(val id: String, val label: String, val options: List<GitFilterOptionDecl>, val layout: String = "chips", val default: String = "all") {
         fun option(id: String): GitFilterOptionDecl? = options.firstOrNull { it.id == id }
@@ -246,6 +248,8 @@ object Declarations {
         val unlisted: GitUnlistedDecl = GitUnlistedDecl(),
         /** #1256 the filter row. */
         val filters: List<GitFilterDecl> = emptyList(),
+        /** #2521 the page block (ui.sync.git.page), read by the APK's GitBlocks. */
+        val page: JsonObject = JsonObject(emptyMap()),
         /** #1315 the top bar (ui.sync.git.top_bar). */
         val topBar: GitTopBarDecl = GitTopBarDecl(),
         /** #1258 Activity Logs (was History): how many entries its view lists. */
@@ -742,6 +746,7 @@ object Declarations {
                 }
                 if (id.isBlank() || opts.isEmpty()) null else GitFilterDecl(id, f.str("label", id), opts, f.str("layout", "chips"), f.str("default", "all").takeIf { d -> opts.any { it.id == d } } ?: opts.first().id)
             },
+            page = o["page"] as? JsonObject ?: JsonObject(emptyMap()),
             topBar = (o["top_bar"] as? JsonObject)?.let { t ->
                 GitTopBarDecl(
                     objects(t["groups"]).mapNotNull { g ->
