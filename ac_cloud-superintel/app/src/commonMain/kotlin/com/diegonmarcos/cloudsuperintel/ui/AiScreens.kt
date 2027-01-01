@@ -37,6 +37,7 @@ import com.diegonmarcos.cloudsuperintel.ApiAccounts
 import com.diegonmarcos.cloudsuperintel.ApiRow
 import com.diegonmarcos.cloudsuperintel.Apis
 import com.diegonmarcos.cloudsuperintel.Cost
+import com.diegonmarcos.cloudsuperintel.McpDirectory
 import com.diegonmarcos.cloudsuperintel.AiSources
 import com.diegonmarcos.cloudsuperintel.kgGroups
 import com.diegonmarcos.cloudsuperintel.ioDispatcher
@@ -95,12 +96,15 @@ object AiTags {
 
 /** One page of the Context section, the API page or the Cost window: its screen is the declared kind (assets/ai/pages.json), its data the declared asset. */
 @Composable
-fun AiPage(spec: AiPageSpec, onCost: (() -> Unit)? = null) {
+fun AiPage(spec: AiPageSpec, onCost: (() -> Unit)? = null, onOpen: (String) -> Unit = {}) {
     val src = rememberAiSources()
     val served by produceState(0, src) { src.changes().collect { value += 1 } }
     KitHost {
         Box(Modifier.fillMaxSize().testTag(AiTags.PAGE)) {
-            when (spec.kind) {
+            // #2523 the Context > MCPs pages: their own kinds, and `rows` / `kg` pages that name the directory too
+            if (spec.kind == KIND_ROUTER || spec.kind == KIND_PUBLIC_TOOLS || spec.kind == KIND_PUBLIC_KGS || spec.kind == KIND_MINE || spec.asset == McpDirectory.ASSET) {
+                McpPage(spec, src, served, onOpen)
+            } else when (spec.kind) {
                 // #1939 the accounts are declared in app data (public, references only) and are listed even while the private rows are not served.
                 AiData.KIND_APIS -> ApisPage(
                     remember(spec.asset, served) { src.asset(spec.asset) },

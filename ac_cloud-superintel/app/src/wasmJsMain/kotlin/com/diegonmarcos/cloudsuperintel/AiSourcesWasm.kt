@@ -30,6 +30,16 @@ private object WebAiSources : AiSources {
     override fun usage(cfg: CostConfig, bearer: String) = null to WebBaked.notice("phone")
 
     override fun open(url: String) = jsOpen(url)
+
+    // #2523 the router's probe, signed with the bearer the person gave this page; null where the browser cannot reach it
+    override suspend fun routerProbe(): String? {
+        val bearer = AiWeb.bearer().ifBlank { return null }
+        val reply = runCatching { FleetPlatform.current.http.send(FleetRequest(WebBaked.routerUrl + "/probe", bearer = bearer, anonymous = true, timeoutMs = 60000)) }.getOrNull()
+        return reply?.body
+    }
+
+    /** The private pages are the phone's. */
+    override fun unlocked() = false
 }
 
 @JsFun("(u) => { window.open(u, '_blank', 'noopener'); }")

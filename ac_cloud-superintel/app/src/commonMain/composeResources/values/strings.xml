@@ -280,4 +280,20 @@
     <string name="tools_step_not_run">not run: SuperIntel has no on-device runtime, open Cloud Tools to run it</string>
     <string name="tools_opens">These pages act on Cloud Tools' runtime and sensors, and open there.</string>
     <string name="tools_missing">These pages open in Cloud Tools, which is not installed. Install it from Cloud Store.</string>
+    <!-- #2523 Context > MCPs -->
+    <string name="mcp_connected">%1$d connected</string>
+    <string name="mcp_not_connected">%1$d not connected</string>
+    <string name="mcp_denied">%1$d denied</string>
+    <string name="mcp_checking">Asking the router…</string>
+    <string name="mcp_no_answer">The router did not answer: status unknown.</string>
+    <string name="mcp_routes_to">Routes to</string>
+    <string name="mcp_status">Status</string>
+    <string name="mcp_auth">Auth: %1$s</string>
+    <string name="mcp_filter">Filter categories, companies, services</string>
+    <string name="mcp_no_match">No match</string>
+    <string name="mcp_category_count">%1$d/%2$d connected · %3$d services</string>
+    <string name="mcp_upstreams">Upstream MCPs</string>
+    <string name="mcp_services">Services</string>
+    <string name="mcp_kg_homes">Knowledge graph homes of the composer</string>
+    <string name="mcp_locked">Private. These show once this phone is signed in to your account.</string>
 </resources>

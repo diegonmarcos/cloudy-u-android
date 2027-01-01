@@ -1,0 +1,122 @@
+{
+ "schemaVersion": 1,
+ "_doc": "#1499 / #1854 The data behind the Context pages and the Cost window, by page id (build.json::ui sections models, context; `cost` is the top-right Cost window, not a nav page): the kind picks the screen (rows = grouped dense rows, apis = the API accounts and keys, cost = Claude and OpenRouter side by side, kg = the composer's KG homes read from libs:ai's design: the Cloudy MCP KGs page; #2523 router_mcp, public_tools, public_kgs, mine and any page naming ai/directory.json draw the MCPs pages over that dataset). A `rows` page lists `sources`: an asset and the group titles (regexes, full match) it takes from it, so one derived asset can be split over several pages and every group is shown on exactly one (test-superintel-parity.sh proves it). test-superintel-ais.sh holds the ids in step with build.json::ui, both ways.",
+ "pages": {
+  "apis": {
+   "kind": "apis",
+   "asset": "ai/apis.json",
+   "accounts": "ai/api-accounts.json"
+  },
+  "plugins": {
+   "kind": "rows",
+   "sources": [
+    {
+     "asset": "ai/plugins.json",
+     "groups": [
+      "Skills plugins",
+      "Performance plugins",
+      "Registry plugins \\(SOT\\)",
+      "Enabled plugins \\(SOT\\)",
+      "c3-infra plugin"
+     ]
+    },
+    {
+     "asset": "ai/dotfiles.json",
+     "groups": [
+      ".* · Plugins"
+     ]
+    }
+   ]
+  },
+  "mcp_kg": {
+   "kind": "kg",
+   "asset": "ai/directory.json"
+  },
+  "mcp": {
+   "kind": "rows",
+   "asset": "ai/directory.json",
+   "sources": [
+    {
+     "asset": "ai/mcp.json",
+     "groups": [
+      ".*"
+     ]
+    }
+   ]
+  },
+  "hooks": {
+   "kind": "rows",
+   "sources": [
+    {
+     "asset": "ai/plugins.json",
+     "groups": [
+      "Hooks"
+     ]
+    },
+    {
+     "asset": "ai/dotfiles.json",
+     "groups": [
+      ".* · Hooks",
+      ".* · Permissions",
+      ".* · Env names"
+     ]
+    }
+   ]
+  },
+  "skills": {
+   "kind": "rows",
+   "sources": [
+    {
+     "asset": "ai/plugins.json",
+     "groups": [
+      "Skills",
+      "Rules"
+     ]
+    },
+    {
+     "asset": "ai/dotfiles.json",
+     "groups": [
+      ".* · Models"
+     ]
+    }
+   ]
+  },
+  "cost": {
+   "kind": "cost",
+   "asset": "ai/cost.json"
+  },
+  "mcp_router": {
+   "kind": "router_mcp",
+   "asset": "ai/directory.json"
+  },
+  "public_tools": {
+   "kind": "public_tools",
+   "asset": "ai/directory.json"
+  },
+  "public_kgs": {
+   "kind": "public_kgs",
+   "asset": "ai/directory.json"
+  },
+  "me_kgs": {
+   "kind": "mine",
+   "asset": "ai/directory.json"
+  },
+  "profiles": {
+   "kind": "rows",
+   "sources": [
+    {
+     "asset": "ai/directory.json",
+     "groups": [
+      "Orchestrator"
+     ]
+    },
+    {
+     "asset": "ai/plugins.json",
+     "groups": [
+      "Agents"
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -277,7 +277,8 @@
       "mcp",
       "plugins",
       "agents",
-      "api-accounts"
+      "api-accounts",
+      "directory"
     ],
     "com.diegonmarcos.cloudsearch": [
       "composer",

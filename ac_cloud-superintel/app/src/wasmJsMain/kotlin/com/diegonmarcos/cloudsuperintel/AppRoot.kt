@@ -46,11 +46,12 @@ internal object WebBaked {
     val phonePages: Set<String> by lazy { unavailable.getValue("phone_pages").jsonArray.map { it.jsonPrimitive.content }.toSet() }
 
     val gatewayUrl: String by lazy { Json.parseToJsonElement(doc("web_ai")).jsonObject.getValue("gateway_url").jsonPrimitive.content }
+    val routerUrl: String by lazy { Json.parseToJsonElement(doc("web_ai")).jsonObject.getValue("router_url").jsonPrimitive.content }
 
     /** The packed public assets (build.json::web.docs "asset:<path>"); a private declaration is not among them, so its page says not served. */
     fun assets(): Map<String, ByteArray> = ASSETS.associateWith { doc("asset:$it").encodeToByteArray() }
     private val ASSETS = listOf(
-        Agents.ASSET, ApiAccounts.ASSET, "ai/dotfiles.json", "ai/mcp.json", "ai/plugins.json", "ai/pages.json",
+        Agents.ASSET, ApiAccounts.ASSET, "ai/dotfiles.json", "ai/mcp.json", "ai/plugins.json", "ai/pages.json", McpDirectory.ASSET,
         "ai/ai-design.json", "ai/ai-tasks.json", "ai/ai-catalogue.json", "ai/model-tabs.json", "ai/models-snapshot.json",
     )
 
@@ -74,7 +75,7 @@ fun AppRoot(platform: AppPlatform, start: String?) {
         var section by rememberSaveable { mutableStateOf(nav.section(asked.getOrNull(0))?.id ?: nav.default()?.id ?: Decl.SECTION_SI) }
         var page by rememberSaveable { mutableStateOf(asked.getOrNull(1)) }
         val sec = nav.section(section)
-        val pageId = page?.takeIf { p -> sec?.path(p)?.isNotEmpty() == true }?.let { p -> sec?.page(p)?.leaf()?.id } ?: sec?.pages?.firstOrNull()?.leaf()?.id
+        val pageId = sec?.shownPage(page, WebBaked.aiPages.keys)
         val topId = sec?.path(pageId)?.firstOrNull()?.id ?: pageId
         fun open(sectionId: String, to: String?) { section = sectionId; page = to }
         Box(Modifier.fillMaxSize().themeBackground(dark = true)) {
@@ -90,9 +91,10 @@ fun AppRoot(platform: AppPlatform, start: String?) {
                 dark = true,
             ) {
                 NavBarBottomHost(entries = nav.islandEntries(), selectedId = section, onSelect = { open(it.id, null) }) {
-                    val body: @Composable () -> Unit = { Box(Modifier.fillMaxSize()) { WebPage(section, pageId, sec?.page(pageId)?.label) } }
+                    val body: @Composable () -> Unit = { Box(Modifier.fillMaxSize()) { WebPage(section, pageId, sec?.page(pageId)?.label) { open(section, it) } } }
                     if (sec != null && sec.pages.isNotEmpty()) {
-                        NavSectionLayout(sec, topId, onSelect = { open(sec.id, it.id) }, modifier = Modifier.fillMaxSize(), content = body)
+                        // a tap on the tab already on (a CGC chat under Cloudy MCP KGs) goes back to that tab's page
+                        NavSectionLayout(sec, topId, onSelect = { if (it.id != topId) open(sec.id, it.id) }, onReselect = { open(sec.id, it.id) }, modifier = Modifier.fillMaxSize(), content = body)
                     } else body()
                 }
             }
@@ -101,12 +103,12 @@ fun AppRoot(platform: AppPlatform, start: String?) {
 }
 
 @Composable
-private fun WebPage(section: String, pageId: String?, label: String?) {
+private fun WebPage(section: String, pageId: String?, label: String?, onOpen: (String) -> Unit) {
     if (section == Decl.SECTION_TOPICS && pageId == Decl.PAGE_TOPICS) {
         // no chat source is connected in the page yet: the shared screen with nothing loaded, saying why
         TopicsScreen(TopicsData(TopicsDecl.EMPTY, dm = null, groups = emptyList(), note = WebBaked.notice("topics")), onSend = { _, _ -> }, modifier = Modifier.fillMaxSize())
     } else if (WebBaked.aiPages[pageId] != null) {
-        AiWebPage(WebBaked.aiPages.getValue(pageId!!))
+        AiWebPage(WebBaked.aiPages.getValue(pageId!!), onOpen)
     } else {
         KitUnavailable(label, WebBaked.notice(if (pageId in WebBaked.phonePages) "phone" else "not_yet"), Modifier.fillMaxSize())
     }
@@ -114,12 +116,12 @@ private fun WebPage(section: String, pageId: String?, label: String?) {
 
 /** A declared AI page; the bearer row signs the gateway's status read on the API page, and its Cost button opens the Cost window. */
 @Composable
-private fun AiWebPage(spec: AiPageSpec) {
+private fun AiWebPage(spec: AiPageSpec, onOpen: (String) -> Unit) {
     var cost by remember { mutableStateOf(false) }
     val costPage = WebBaked.aiPages["cost"]
     Column(Modifier.fillMaxSize()) {
-        if (spec.kind == AiData.KIND_APIS) AiWebAccess()
-        AiPage(spec, onCost = costPage?.let { { cost = true } })
+        if (spec.kind == AiData.KIND_APIS || spec.asset == McpDirectory.ASSET) AiWebAccess()
+        AiPage(spec, onCost = costPage?.let { { cost = true } }, onOpen = onOpen)
     }
     if (cost && costPage != null) SiWindow(stringResource(Res.string.win_cost), stringResource(Res.string.win_cost_sub), WindowTags.COST, { cost = false }) { AiPage(costPage) }
 }

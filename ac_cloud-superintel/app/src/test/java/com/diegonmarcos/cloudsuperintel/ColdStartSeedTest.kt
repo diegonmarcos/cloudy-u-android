@@ -10,7 +10,7 @@ class ColdStartSeedTest {
     private fun seed(n: String) = File("src/main/assets/${AiData.SEED_DIR}$n.json").readText()
 
     @Test fun seedIsByteIdenticalToTheServedDataset() {
-        for (n in listOf("pages", "mcp", "plugins")) assertEquals(n, Data.asset("$n.json"), seed(n))
+        for (n in listOf("pages", "mcp", "plugins", "directory")) assertEquals(n, Data.asset("$n.json"), seed(n))
     }
 
     /** #1477 the agent list and the API accounts are served too; their seeds stay at the asset paths libs:ai and the pages always read. */

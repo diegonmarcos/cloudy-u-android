@@ -1,0 +1,280 @@
+{
+ "_doc": "#2523 the Context section and its data pages exactly as declared before the two-row MCPs | Agents redesign (frozen; never edit)",
+ "section": {
+  "id": "context",
+  "label": "Context",
+  "icon": "smart_toy",
+  "pages": [
+   {
+    "id": "plugins",
+    "label": "Plugins",
+    "icon": "build",
+    "pages": []
+   },
+   {
+    "id": "mcp_kg",
+    "label": "MCP-KG",
+    "icon": "hub",
+    "pages": []
+   },
+   {
+    "id": "mcp",
+    "label": "MCP-Tools",
+    "icon": "hub",
+    "pages": []
+   },
+   {
+    "id": "hooks",
+    "label": "Hooks",
+    "icon": "bolt",
+    "pages": []
+   },
+   {
+    "id": "skills",
+    "label": "Skills",
+    "icon": "description",
+    "pages": []
+   },
+   {
+    "id": "cgcs",
+    "label": "CGCs",
+    "icon": "hub",
+    "nav_mode": "horizontal_two_rows",
+    "pages": [
+     {
+      "id": "math",
+      "label": "Math",
+      "icon": "calculate",
+      "pages": []
+     },
+     {
+      "id": "physics",
+      "label": "Physics",
+      "icon": "timeline",
+      "pages": []
+     },
+     {
+      "id": "chemistry",
+      "label": "Chemistry",
+      "icon": "layers",
+      "pages": []
+     },
+     {
+      "id": "energy",
+      "label": "Energy",
+      "icon": "bolt",
+      "pages": []
+     },
+     {
+      "id": "manufacturing",
+      "label": "Manufacturing",
+      "icon": "build",
+      "pages": []
+     },
+     {
+      "id": "robotics",
+      "label": "Robotics",
+      "icon": "smart_toy",
+      "pages": []
+     },
+     {
+      "id": "cto",
+      "label": "CTO",
+      "icon": "code",
+      "pages": []
+     },
+     {
+      "id": "biology",
+      "label": "Biology",
+      "icon": "bloodtype",
+      "pages": []
+     },
+     {
+      "id": "neuroscience",
+      "label": "Neuroscience",
+      "icon": "psychology",
+      "pages": []
+     },
+     {
+      "id": "lawyer",
+      "label": "Lawyer",
+      "icon": "account_balance",
+      "pages": []
+     },
+     {
+      "id": "assets",
+      "label": "Asset Manager",
+      "icon": "trending_up",
+      "pages": []
+     },
+     {
+      "id": "wiki",
+      "label": "Wiki AI",
+      "icon": "menu_book",
+      "pages": []
+     }
+    ],
+    "groups": [
+     {
+      "id": "deep_science",
+      "label": "Deep Science",
+      "icon": "insights",
+      "pages": [
+       "math",
+       "physics",
+       "chemistry"
+      ]
+     },
+     {
+      "id": "engineers",
+      "label": "Engineers",
+      "icon": "build",
+      "pages": [
+       "energy",
+       "manufacturing",
+       "robotics"
+      ]
+     },
+     {
+      "id": "production",
+      "label": "Production",
+      "icon": "code",
+      "pages": [
+       "cto"
+      ]
+     },
+     {
+      "id": "medicine",
+      "label": "Medicine",
+      "icon": "monitor_heart",
+      "pages": [
+       "biology",
+       "neuroscience"
+      ]
+     },
+     {
+      "id": "business",
+      "label": "Business",
+      "icon": "payments",
+      "pages": [
+       "lawyer",
+       "assets"
+      ]
+     },
+     {
+      "id": "general",
+      "label": "General",
+      "icon": "menu_book",
+      "pages": [
+       "wiki"
+      ]
+     }
+    ]
+   }
+  ],
+  "groups": [
+   {
+    "id": "plugins",
+    "label": "Plugins",
+    "icon": "build",
+    "pages": [
+     "plugins"
+    ]
+   },
+   {
+    "id": "mcp_kg_tools",
+    "label": "MCP, Hooks, Skills",
+    "icon": "hub",
+    "pages": [
+     "mcp_kg",
+     "mcp",
+     "hooks",
+     "skills"
+    ]
+   },
+   {
+    "id": "cgcs",
+    "label": "CGCs",
+    "icon": "hub",
+    "pages": [
+     "cgcs"
+    ]
+   }
+  ]
+ },
+ "pages": {
+  "plugins": {
+   "kind": "rows",
+   "sources": [
+    {
+     "asset": "ai/plugins.json",
+     "groups": [
+      "Skills plugins",
+      "Performance plugins",
+      "Registry plugins \\(SOT\\)",
+      "Enabled plugins \\(SOT\\)",
+      "c3-infra plugin"
+     ]
+    },
+    {
+     "asset": "ai/dotfiles.json",
+     "groups": [
+      ".* · Plugins"
+     ]
+    }
+   ]
+  },
+  "mcp_kg": {
+   "kind": "kg"
+  },
+  "mcp": {
+   "kind": "rows",
+   "sources": [
+    {
+     "asset": "ai/mcp.json",
+     "groups": [
+      ".*"
+     ]
+    }
+   ]
+  },
+  "hooks": {
+   "kind": "rows",
+   "sources": [
+    {
+     "asset": "ai/plugins.json",
+     "groups": [
+      "Hooks"
+     ]
+    },
+    {
+     "asset": "ai/dotfiles.json",
+     "groups": [
+      ".* · Hooks",
+      ".* · Permissions",
+      ".* · Env names"
+     ]
+    }
+   ]
+  },
+  "skills": {
+   "kind": "rows",
+   "sources": [
+    {
+     "asset": "ai/plugins.json",
+     "groups": [
+      "Skills",
+      "Rules",
+      "Agents"
+     ]
+    },
+    {
+     "asset": "ai/dotfiles.json",
+     "groups": [
+      ".* · Models"
+     ]
+    }
+   ]
+  }
+ }
+}

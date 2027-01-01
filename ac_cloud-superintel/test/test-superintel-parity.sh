@@ -44,16 +44,16 @@ OLD_TO_NEW = {
     "tools_models":  ("models", "tools_models", "Models"),
     "tools_pickers": ("models", "tools_pickers", "Agents"),
     "tools_tasks":   ("models", "tools_tasks", "Tasks"),
-    "tools_mcp":     ("context", "mcp", "MCP-Tools"),
+    "tools_mcp":     ("context", "mcp", "Cloudy MCP Tools"),
     "apis":          ("models", "apis", "API"),
-    "mcp":           ("context", "mcp", "MCP-Tools"),
+    "mcp":           ("context", "mcp", "Cloudy MCP Tools"),
     "plugins":       ("context", "plugins", "Plugins"),
 }
 for old, (sec, page, label) in OLD_TO_NEW.items():
     if page not in pages(sec): bad.append("P1 old page %s has no home: %s/%s is not declared" % (old, sec, page))
     elif labels(sec)[pages(sec).index(page)] != label: bad.append("P1 old page %s: %s/%s must be labelled %s" % (old, sec, page, label))
 if sections.get("models", {}).get("label") != "Models" or sections.get("context", {}).get("label") != "Context": bad.append("P1 the sections must be labelled Models and Context")
-if "tools_mcp" in pages("models"): bad.append("P1 the MCP page must have left Models (it is Context > MCP-Tools)")
+if "tools_mcp" in pages("models"): bad.append("P1 the MCP page must have left Models (it is Context > Cloudy MCP Tools)")
 if "cost" in sections or "cost" in bj["ui"]["bottom_nav"]: bad.append("P1 Cost must leave the bottom nav (it is the top-right window)")
 for gone in ("tools", "ais"):
     if gone in sections or gone in bj["ui"]["bottom_nav"]: bad.append("P1 section %s was renamed, it must not stay" % gone)
@@ -62,7 +62,7 @@ dot_pages = [k for k, v in pj.items() if v["kind"] == "rows" and any(s["asset"] 
 if sorted(dot_pages) != ["hooks", "plugins", "skills"]: bad.append("P1 the former Dotfiles groups must be split over Plugins, Hooks and Skills, got %s" % sorted(dot_pages))
 
 # P2 every group of the derived assets is on exactly one page
-def groups(asset): return [g for g in json.loads(read(os.path.join(fl if asset in ("mcp.json", "plugins.json") else ai, asset)))["groups"]]
+def groups(asset): return [g for g in json.loads(read(os.path.join(fl if asset in ("mcp.json", "plugins.json", "directory.json") else ai, asset)))["groups"]]
 shown = {}
 for key, v in pj.items():
     if v["kind"] != "rows": continue
@@ -140,11 +140,11 @@ lp = read(os.path.join(lib, "../commonMain/kotlin/com/diegonmarcos/superapp/ai/A
 if "tabExtra?.invoke(tab" not in lp: bad.append("P5 the catalogue does not draw the host's per-Core block")
 
 # P6 MCP-KG = the composer's KG homes, read from the shared design (no baked copy), so the page and the chips cannot drift
-if pj.get("mcp_kg") != {"kind": "kg"}: bad.append("P6 MCP-KG must be the kg page (the composer's KG homes)")
+if pj.get("mcp_kg") != {"kind": "kg", "asset": "ai/directory.json"}: bad.append("P6 MCP-KG must be the kg page (the composer's KG homes)")
 if os.path.exists(os.path.join(ai, "mcp-kg.json")) or os.path.exists(os.path.join(fl, "mcp-kg.json")): bad.append("P6 mcp-kg.json is a baked copy of the design: the page reads libs:ai's design")
 for need in ("fun AiData.kgGroups(buckets: List<AiMcpBucket>, tabs: List<AiKgTab>)", "b.known.map", "it.kind != \"mcp\""):
     if need not in aidata: bad.append("P6 AiData.kgGroups lost %s" % need)
-if "AiData.kgGroups(it.mcpBuckets, it.kgStoreTabs)" not in screens: bad.append("P6 the kg page does not read the composer's buckets and KG-Store tabs")
+if "AiData.kgGroups(it.mcpBuckets, it.kgStoreTabs)" not in code(os.path.join(cm, "ui/McpPages.kt")): bad.append("P6 the kg page does not read the composer's buckets and KG-Store tabs")
 if not design["mcp"]["buckets"] or not all(b["known"] for b in design["mcp"]["buckets"]): bad.append("P6 the design's KG buckets must each list their known servers")
 
 for b in bad: print("FAIL " + b)
@@ -179,7 +179,7 @@ PYP="import json;p='$FL/pages.json';d=json.load(open(p));"
 mutant "Cost returns to the bar"     "python3 -c \"${PYJ}d['ui']['bottom_nav'].append('cost');d['ui']['sections'].append({'id':'cost','label':'Cost','icon':'payments','pages':[]});json.dump(d,open(p,'w'))\"" "P1 Cost must leave the bottom nav"
 mutant "MCP stays in Models"         "python3 -c \"${PYJ}[s['pages'].append({'id':'tools_mcp','label':'MCP','icon':'hub','pages':[]}) for s in d['ui']['sections'] if s['id']=='models'];json.dump(d,open(p,'w'))\"" "P1 the MCP page must have left Models"
 mutant "API page is lost"            "python3 -c \"${PYJ}[s.update(pages=[x for x in s['pages'] if x['id']!='apis']) for s in d['ui']['sections'] if s['id']=='models'];json.dump(d,open(p,'w'))\"" "P1 old page apis has no home"
-mutant "a Context page is renamed"   "sed -i 's/\"MCP-Tools\"/\"MCP\"/' build.json" "P1 old page mcp: context/mcp must be labelled MCP-Tools"
+mutant "a Context page is renamed"   "sed -i 's/\"Cloudy MCP Tools\"/\"MCP\"/' build.json" "P1 old page mcp: context/mcp must be labelled Cloudy MCP Tools"
 mutant "a dotfiles group is orphaned" "python3 -c \"${PYP}d['pages']['hooks']['sources'][1]['groups'].remove('.* · Permissions');json.dump(d,open(p,'w'))\"" "P2 group 'settings.project.json · Permissions' of dotfiles.json is on 0 Context pages"
 mutant "a group is shown twice"      "python3 -c \"${PYP}d['pages']['skills']['sources'][0]['groups'].append('Hooks');json.dump(d,open(p,'w'))\"" "P2 group 'Hooks' of plugins.json is on 2 Context pages"
 mutant "MCP-Tools drops a group"     "python3 -c \"${PYP}d['pages']['mcp']['sources'][0]['groups']=['Default.*'];json.dump(d,open(p,'w'))\"" "P2 MCP-Tools must be the whole"

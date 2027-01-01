@@ -60,8 +60,9 @@ def data(name): return json.loads(read(os.path.join(app, "../data/fleet/app/com.
 personas = data("personas.json")["personas"]
 if ids_of("si") != [p["id"] for p in personas if not p.get("group")]: bad.append("B1 the SI pages are not exactly the router persona of personas.json")
 ctx_pages = [p for s in bj["ui"]["sections"] if s["id"] == "context" for p in s["pages"]]
-if ctx_pages[-1]["id"] != "cgcs": bad.append("B1 CGCs must be the last child page of Context, after Skills")
-cgcs = ctx_pages[-1]
+kgs = [q for p in ctx_pages if p["id"] == "mcp_kg" for q in p.get("pages", []) if q["id"] == "cgcs"]
+if len(kgs) != 1: bad.append("B1 CGCs must be the page under Context > Cloudy MCP KGs (#2523)")
+cgcs = kgs[0] if kgs else {"pages": []}
 if [p["id"] for p in cgcs["pages"]] != [p["id"] for p in personas if p.get("group")]: bad.append("B1 the CGCs pages are not exactly the grouped personas of personas.json")
 if "cgcs" in [s["id"] for s in bj["ui"]["sections"]]: bad.append("B1 CGCs is still a section of its own")
 if cgcs.get("nav_mode") != "horizontal_two_rows": bad.append("B1 the CGCs section is not horizontal_two_rows")

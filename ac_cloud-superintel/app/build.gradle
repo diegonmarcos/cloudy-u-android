@@ -81,6 +81,11 @@ def c3Router = buildJson.api_providers?.providers?.find { it.id == 'c3-ml-router
 def c3RouterService = (c3Router?.service ?: '') as String
 if (!c3RouterService || !fleetMeshUrl(c3RouterService) || !fleetUrl(c3RouterService))
     throw new GradleException("build.json::api_providers c3-ml-router.service '${c3RouterService}' is not a fleet catalogue service with a mesh and a public address (#2503)")
+// #2523 the fleet MCP router's public door (Context > MCPs reads its /probe): the host is the fleet declaration's, build.json::mcp_router says which
+def routerHost = fleetUrl((buildJson.mcp_router?.host_service ?: '') as String)
+if (!routerHost || !buildJson.mcp_router?.path)
+    throw new GradleException("build.json::mcp_router needs a host_service with a public address in the fleet catalogue and a path (#2523)")
+def routerUrl = new URI(routerHost).resolve(buildJson.mcp_router.path as String).toString()
 def sectionData = [topics: buildJson.topics, models: [api_providers: buildJson.api_providers]]
 def uiSectionsB64    = b64(buildJson.ui.sections.collect { sectionData.containsKey(it.id) ? it + [data: sectionData[it.id]] : it })
 def uiBottomNav      = buildJson.ui.bottom_nav.join(',')
@@ -123,6 +128,7 @@ android {
         buildConfigField "String", "WAKE_PUBLIC_URL",    "\"${fleetUrl(wakeService)}\""   // #2092/#2103 its c3-pvt public route (the fleet bearer; the edge withholds it from ntfy)
         buildConfigField "String", "UI_BOTTOM_NAV",      "\"${uiBottomNav}\""
         buildConfigField "String", "UI_DEFAULT_SECTION", "\"${uiDefaultSection}\""
+        buildConfigField "String", "MCP_ROUTER_URL",     "\"${routerUrl}\""   // #2523 the MCP router's public door
         buildConfigField "String", "AI_GATEWAY_URL",     "\"${aiGatewayUrl}\""
         buildConfigField "String", "EMBED_API_URL",      "\"${fleetMeshUrl('embeddings-api')}\""
         // #2217 the C3 ML Routing gateway's mesh base URL (Models > Specialists read its /v1/experts), same declaration.
@@ -280,7 +286,7 @@ if (findProperty('fleet.wasm') == 'true') {
     def fleetServices = new groovy.json.JsonSlurper().parse(file('../../aa_cloud-superapp/data/fleet-endpoints.json')).fleet_endpoints.services
     def webGateway = fleetServices.find { it.id == buildJson.web.ai.gateway_service }?.browser_url
     if (!webGateway) throw new GradleException("build.json::web.ai.gateway_service has no public route in fleet-endpoints.json")
-    ext.fleetWebDocs.web_ai = groovy.json.JsonOutput.toJson([gateway_url: webGateway])
+    ext.fleetWebDocs.web_ai = groovy.json.JsonOutput.toJson([gateway_url: webGateway, router_url: routerUrl])
     // web.size_budget_mb: no source map, and the declarations and the fallback font ship gzip-packed outside the wasm
     tasks.matching { it.name.endsWith('Webpack') }.configureEach { sourceMaps = false }
     ext.fleetWebPacked = true

@@ -27,7 +27,7 @@ bj = json.loads(read(os.path.join(app, "build.json")))
 ai = os.path.join(app, "app/src/main/assets/ai")
 fl = os.path.join(app, "../data/fleet/app/com.diegonmarcos.cloudsuperintel")   # #1562 pages, mcp and plugins are served datasets (never APK assets)
 fx = os.path.join(app, "test/fixtures")   # #1566 apis.json and cost.json are fleet-private served datasets (fleet/superintel-apis, fleet/superintel-cost): only these synthetic sample fixtures live here, never an APK asset
-SERVED = ("pages.json", "mcp.json", "plugins.json")
+SERVED = ("pages.json", "mcp.json", "plugins.json", "directory.json")
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsuperintel")
 cm = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel")   # #2490 the shared half
 def sec(i): return next(s for s in bj["ui"]["sections"] if s["id"] == i)
@@ -35,15 +35,15 @@ def sec(i): return next(s for s in bj["ui"]["sections"] if s["id"] == i)
 # A1
 if bj["ui"]["bottom_nav"] != ["topics", "si", "models", "context"]: bad.append("A1 the bottom nav must be Topics, SI, Models, Context")
 if [p["id"] for p in sec("models")["pages"]] != ["tools_pickers", "tools_models", "tools_tasks", "specialists_lite", "specialists_tiny", "apis", "router"]: bad.append("A1 Models must have Agents, Models, Tasks, Specialists Lite, Specialists Tiny, API, Router in that order")  # #2217
-if [p["id"] for p in sec("context")["pages"]] != ["plugins", "mcp_kg", "mcp", "hooks", "skills", "cgcs"]: bad.append("A1 Context must have Plugins, MCP-KG, MCP-Tools, Hooks, Skills, CGCs in that order")
+if [p["id"] for p in sec("context")["pages"]] != ["mcp_router", "public_tools", "public_kgs", "mcp", "mcp_kg", "me_kgs", "profiles", "plugins", "skills", "hooks"]: bad.append("A1 Context must have the MCPs row then the Agents row (#2523)")
 if any(s["id"] == "cost" for s in bj["ui"]["sections"]): bad.append("A1 Cost is the top-right window, not a section: the Cost section must be gone")
 pages = json.loads(read(os.path.join(fl, "pages.json")))["pages"]
-declared = [p["id"] for p in sec("context")["pages"] if p["id"] != "cgcs"] + ["apis", "cost"]   # #2083 CGCs is the personas' container page, not a data page
+declared = [p["id"] for p in sec("context")["pages"]] + ["apis", "cost"]
 if sorted(pages) != sorted(declared): bad.append("A1 pages.json ids %s are not the declared Context pages, API and the Cost window %s" % (sorted(pages), sorted(declared)))
 for k, v in pages.items():
-    if v["kind"] not in ("rows", "apis", "cost", "kg"): bad.append("A1 page %r has an unknown kind" % k)
-    assets = [s["asset"] for s in v.get("sources", [])] if v["kind"] == "rows" else [v.get("asset", "")] if v["kind"] != "kg" else []
-    if v["kind"] != "kg" and (not assets or not all(assets)): bad.append("A1 page %r declares no asset" % k)
+    if v["kind"] not in ("rows", "apis", "cost", "kg", "router_mcp", "public_tools", "public_kgs", "mine"): bad.append("A1 page %r has an unknown kind" % k)
+    assets = [s["asset"] for s in v.get("sources", [])] if v["kind"] == "rows" else [v.get("asset", "")]
+    if not assets or not all(assets): bad.append("A1 page %r declares no asset" % k)
     for a_ in assets:
         if not os.path.exists(os.path.join(fl, os.path.basename(a_)) if os.path.basename(a_) in SERVED else os.path.join(fx, os.path.basename(a_)) if os.path.basename(a_) in ("apis.json", "cost.json") else os.path.join(app, "app/src/main/assets", a_)): bad.append("A1 page %r asset %s is missing" % (k, a_))
 

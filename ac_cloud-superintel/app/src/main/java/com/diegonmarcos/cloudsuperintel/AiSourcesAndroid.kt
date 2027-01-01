@@ -6,7 +6,10 @@ import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import com.diegonmarcos.cloudsuperintel.specialists.DeviceSpecialists
 import com.diegonmarcos.superapp.ai.AiDesign
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -19,6 +22,21 @@ private class AndroidAiSources(private val ctx: Context) : AiSources {
     override fun privateSource(authority: String, method: String) = PrivateSource.account(ctx, authority, method)
     override suspend fun healthAgents() = Agents.healthAgents(withContext(Dispatchers.IO) { Agents.fetchHealth(ctx) })
     override fun usage(cfg: CostConfig, bearer: String) = Cost.fetch(cfg, bearer)
+    // #2523 the router's public door (the fleet bearer, checked at the edge). A probe that found a fault answers 503 with the report.
+    override suspend fun routerProbe(): String? = withContext(Dispatchers.IO) {
+        val bearer = DeviceSpecialists.bearer(ctx) ?: return@withContext null
+        runCatching {
+            val c = URL(BuildConfig.MCP_ROUTER_URL + "/probe").openConnection() as HttpURLConnection
+            try {
+                c.connectTimeout = 5000; c.readTimeout = 60000
+                c.instanceFollowRedirects = false
+                c.setRequestProperty("Accept", "application/json")
+                com.diegonmarcos.superapp.aiengine.AiRoute.publicHeaders(bearer).forEach { (k, v) -> c.setRequestProperty(k, v) }
+                (if (c.responseCode == 200) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() }
+            } finally { c.disconnect() }
+        }.getOrNull()
+    }
+    override fun unlocked() = DeviceSpecialists.bearer(ctx) != null
     override fun open(url: String) {
         runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }

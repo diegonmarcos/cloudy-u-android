@@ -116,6 +116,10 @@
    "sha256": "024c0a997494bf0f7f91f6cac4a306d16bf98e0bbeb64874b7360d423a5c88a4",
    "size": 1297
   },
+  "app/com.diegonmarcos.cloudsuperintel/directory": {
+   "sha256": "2f099eef54f71b160aca3eb55cc3774cdb96940e2392011e909b8221a30dbe95",
+   "size": 23585
+  },
   "app/com.diegonmarcos.cloudsuperintel/mcp": {
    "sha256": "3a81bade415943eda885108db19458a25a54fe1aabbc24794e9d5afc180795de",
    "size": 4844
@@ -125,8 +129,8 @@
    "size": 3215
   },
   "app/com.diegonmarcos.cloudsuperintel/pages": {
-   "sha256": "537627a12fbddf86a36acaa99daac14cc4a81f2b61ac829e2b73b3fa97e8d090",
-   "size": 1995
+   "sha256": "55a03ae189709a0c0c66c125152399d1578fac33456dd48109ea57155e813fea",
+   "size": 2731
   },
   "app/com.diegonmarcos.cloudsuperintel/personas": {
    "sha256": "f94602dcc5dab870ba362c1f34774aa85c5dea3ed09fb735ac805a19f7edc07b",

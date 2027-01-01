@@ -10,7 +10,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * #2083 CGCs moved from the bottom bar to the last child page of Context. Rule 16 (never simplify): the move removes no page, group,
+ * #2083 CGCs moved from the bottom bar into Context (#2523: under Cloudy MCP KGs). Rule 16 (never simplify): the move removes no page, group,
  * persona or field. The snapshot is the section as it was declared before the move; the page must equal it field for field, and
  * [CgcLayout] must rebuild from the page the same two-row section the app drew before.
  */
@@ -47,12 +47,11 @@ class CgcsParityTest {
         assertTrue(planted { it.getJSONArray("pages").getJSONObject(2).put("extra", 1) }.isNotEmpty())
     }
 
-    @Test fun cgcsIsAfterSkillsInContextAndNoSectionOrBarItem() {
-        val ctx = Data.pages("context")
-        assertEquals("skills", ctx[ctx.size - 2]); assertEquals("cgcs", ctx.last())
+    @Test fun cgcsIsUnderCloudyMcpKgsAndNoSectionOrBarItem() {
+        assertFalse("cgcs is one level down", "cgcs" in Data.pages("context"))
         val sections = Data.buildJson().getJSONObject("ui").getJSONArray("sections").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("id") } }
         assertFalse("cgcs" in sections); assertFalse("cgcs" in Data.bottomNav())
-        assertTrue("the Context groups hold cgcs (guard N10)", Data.groups("context").any { "cgcs" in it.third })
+        assertTrue("the MCPs row holds the tab above it (guard N10)", Data.groups("context").any { it.second == "MCPs" && "mcp_kg" in it.third })
     }
 
     /** The app's section for the page: six rows in two-row mode, every persona reachable from its group. */

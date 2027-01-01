@@ -55,6 +55,7 @@
       "asset:ai/mcp.json": "app/src/main/assets/si/seed/mcp.json",
       "asset:ai/plugins.json": "app/src/main/assets/si/seed/plugins.json",
       "asset:ai/pages.json": "app/src/main/assets/si/seed/pages.json",
+      "asset:ai/directory.json": "app/src/main/assets/si/seed/directory.json",
       "asset:ai/ai-design.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-design.json",
       "asset:ai/ai-tasks.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-tasks.json",
       "asset:ai/ai-catalogue.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-catalogue.json",
@@ -468,29 +469,191 @@
         "id": "context",
         "label": "Context",
         "icon": "smart_toy",
+        "nav_mode": "horizontal_two_rows",
         "pages": [
           {
-            "id": "plugins",
-            "label": "Plugins",
+            "id": "mcp_router",
+            "label": "Cloudy Router",
+            "icon": "hub",
+            "pages": []
+          },
+          {
+            "id": "public_tools",
+            "label": "Public MCP Tools",
             "icon": "build",
             "pages": []
           },
           {
-            "id": "mcp_kg",
-            "label": "MCP-KG",
-            "icon": "hub",
+            "id": "public_kgs",
+            "label": "Public MCP KGs",
+            "icon": "menu_book",
             "pages": []
           },
           {
             "id": "mcp",
-            "label": "MCP-Tools",
+            "label": "Cloudy MCP Tools",
             "icon": "hub",
             "pages": []
           },
           {
-            "id": "hooks",
-            "label": "Hooks",
-            "icon": "bolt",
+            "id": "mcp_kg",
+            "label": "Cloudy MCP KGs",
+            "icon": "hub",
+            "pages": [
+              {
+                "id": "cgcs",
+                "label": "CGCs",
+                "icon": "hub",
+                "nav_mode": "horizontal_two_rows",
+                "pages": [
+                  {
+                    "id": "math",
+                    "label": "Math",
+                    "icon": "calculate",
+                    "pages": []
+                  },
+                  {
+                    "id": "physics",
+                    "label": "Physics",
+                    "icon": "timeline",
+                    "pages": []
+                  },
+                  {
+                    "id": "chemistry",
+                    "label": "Chemistry",
+                    "icon": "layers",
+                    "pages": []
+                  },
+                  {
+                    "id": "energy",
+                    "label": "Energy",
+                    "icon": "bolt",
+                    "pages": []
+                  },
+                  {
+                    "id": "manufacturing",
+                    "label": "Manufacturing",
+                    "icon": "build",
+                    "pages": []
+                  },
+                  {
+                    "id": "robotics",
+                    "label": "Robotics",
+                    "icon": "smart_toy",
+                    "pages": []
+                  },
+                  {
+                    "id": "cto",
+                    "label": "CTO",
+                    "icon": "code",
+                    "pages": []
+                  },
+                  {
+                    "id": "biology",
+                    "label": "Biology",
+                    "icon": "bloodtype",
+                    "pages": []
+                  },
+                  {
+                    "id": "neuroscience",
+                    "label": "Neuroscience",
+                    "icon": "psychology",
+                    "pages": []
+                  },
+                  {
+                    "id": "lawyer",
+                    "label": "Lawyer",
+                    "icon": "account_balance",
+                    "pages": []
+                  },
+                  {
+                    "id": "assets",
+                    "label": "Asset Manager",
+                    "icon": "trending_up",
+                    "pages": []
+                  },
+                  {
+                    "id": "wiki",
+                    "label": "Wiki AI",
+                    "icon": "menu_book",
+                    "pages": []
+                  }
+                ],
+                "groups": [
+                  {
+                    "id": "deep_science",
+                    "label": "Deep Science",
+                    "icon": "insights",
+                    "pages": [
+                      "math",
+                      "physics",
+                      "chemistry"
+                    ]
+                  },
+                  {
+                    "id": "engineers",
+                    "label": "Engineers",
+                    "icon": "build",
+                    "pages": [
+                      "energy",
+                      "manufacturing",
+                      "robotics"
+                    ]
+                  },
+                  {
+                    "id": "production",
+                    "label": "Production",
+                    "icon": "code",
+                    "pages": [
+                      "cto"
+                    ]
+                  },
+                  {
+                    "id": "medicine",
+                    "label": "Medicine",
+                    "icon": "monitor_heart",
+                    "pages": [
+                      "biology",
+                      "neuroscience"
+                    ]
+                  },
+                  {
+                    "id": "business",
+                    "label": "Business",
+                    "icon": "payments",
+                    "pages": [
+                      "lawyer",
+                      "assets"
+                    ]
+                  },
+                  {
+                    "id": "general",
+                    "label": "General",
+                    "icon": "menu_book",
+                    "pages": [
+                      "wiki"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "me_kgs",
+            "label": "Me MCP KGs",
+            "icon": "psychology",
+            "pages": []
+          },
+          {
+            "id": "profiles",
+            "label": "Profiles",
+            "icon": "smart_toy",
+            "pages": []
+          },
+          {
+            "id": "plugins",
+            "label": "Plugins",
+            "icon": "build",
             "pages": []
           },
           {
@@ -500,168 +663,35 @@
             "pages": []
           },
           {
-            "id": "cgcs",
-            "label": "CGCs",
-            "icon": "hub",
-            "nav_mode": "horizontal_two_rows",
-            "pages": [
-              {
-                "id": "math",
-                "label": "Math",
-                "icon": "calculate",
-                "pages": []
-              },
-              {
-                "id": "physics",
-                "label": "Physics",
-                "icon": "timeline",
-                "pages": []
-              },
-              {
-                "id": "chemistry",
-                "label": "Chemistry",
-                "icon": "layers",
-                "pages": []
-              },
-              {
-                "id": "energy",
-                "label": "Energy",
-                "icon": "bolt",
-                "pages": []
-              },
-              {
-                "id": "manufacturing",
-                "label": "Manufacturing",
-                "icon": "build",
-                "pages": []
-              },
-              {
-                "id": "robotics",
-                "label": "Robotics",
-                "icon": "smart_toy",
-                "pages": []
-              },
-              {
-                "id": "cto",
-                "label": "CTO",
-                "icon": "code",
-                "pages": []
-              },
-              {
-                "id": "biology",
-                "label": "Biology",
-                "icon": "bloodtype",
-                "pages": []
-              },
-              {
-                "id": "neuroscience",
-                "label": "Neuroscience",
-                "icon": "psychology",
-                "pages": []
-              },
-              {
-                "id": "lawyer",
-                "label": "Lawyer",
-                "icon": "account_balance",
-                "pages": []
-              },
-              {
-                "id": "assets",
-                "label": "Asset Manager",
-                "icon": "trending_up",
-                "pages": []
-              },
-              {
-                "id": "wiki",
-                "label": "Wiki AI",
-                "icon": "menu_book",
-                "pages": []
-              }
-            ],
-            "groups": [
-              {
-                "id": "deep_science",
-                "label": "Deep Science",
-                "icon": "insights",
-                "pages": [
-                  "math",
-                  "physics",
-                  "chemistry"
-                ]
-              },
-              {
-                "id": "engineers",
-                "label": "Engineers",
-                "icon": "build",
-                "pages": [
-                  "energy",
-                  "manufacturing",
-                  "robotics"
-                ]
-              },
-              {
-                "id": "production",
-                "label": "Production",
-                "icon": "code",
-                "pages": [
-                  "cto"
-                ]
-              },
-              {
-                "id": "medicine",
-                "label": "Medicine",
-                "icon": "monitor_heart",
-                "pages": [
-                  "biology",
-                  "neuroscience"
-                ]
-              },
-              {
-                "id": "business",
-                "label": "Business",
-                "icon": "payments",
-                "pages": [
-                  "lawyer",
-                  "assets"
-                ]
-              },
-              {
-                "id": "general",
-                "label": "General",
-                "icon": "menu_book",
-                "pages": [
-                  "wiki"
-                ]
-              }
-            ]
+            "id": "hooks",
+            "label": "Hooks",
+            "icon": "bolt",
+            "pages": []
           }
         ],
         "groups": [
           {
-            "id": "plugins",
-            "label": "Plugins",
-            "icon": "build",
-            "pages": [
-              "plugins"
-            ]
-          },
-          {
-            "id": "mcp_kg_tools",
-            "label": "MCP, Hooks, Skills",
+            "id": "mcps",
+            "label": "MCPs",
             "icon": "hub",
             "pages": [
-              "mcp_kg",
+              "mcp_router",
+              "public_tools",
+              "public_kgs",
               "mcp",
-              "hooks",
-              "skills"
+              "mcp_kg",
+              "me_kgs"
             ]
           },
           {
-            "id": "cgcs",
-            "label": "CGCs",
-            "icon": "hub",
+            "id": "agents",
+            "label": "Agents",
+            "icon": "smart_toy",
             "pages": [
-              "cgcs"
+              "profiles",
+              "plugins",
+              "skills",
+              "hooks"
             ]
           }
         ]
@@ -1057,6 +1087,11 @@
         ]
       }
     ]
+  },
+  "mcp_router": {
+    "_doc": "#2523 The fleet MCP router (Context > MCPs reads its /probe for the status dots). `host_service` is the fleet catalogue service whose public host serves it; `path` is the router's route there. The call carries the fleet bearer, checked at the edge.",
+    "host_service": "c3-ml-routing-api",
+    "path": "/cloudy-all-mcp"
   },
   "configs_pages": {
     "_doc": "Configs > General and Configs > About (libs:ui-nav-bars fleetconfigs, rule 1_cicd/src/data/configs-pages.json, #1352 v2). general.sections: the anchors of the one General page, in order (perms, battery, storage, notifications, ui, language are required; app opens this app's own Configs; update is added after perms by default). about: the hand-written part of the extensive About: tagline, description, features, screens, guide, privacy, backends (ids of ac_cloud-account/build.json::fleet_endpoints, resolved to mesh URLs at build time), related fleet apps, credits for a fork. Permissions, data stores, crash/analytics libs, name, icon, version, build sha and date, repo, licence, origin, crash sink, debug API and changelog are derived, never typed here.",

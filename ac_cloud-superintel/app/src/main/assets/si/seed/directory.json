@@ -1,0 +1,947 @@
+{
+ "schemaVersion": 1,
+ "_doc": "#2523 The Context > MCPs pages: the owner's public MCP directory (9 deduplicated categories, 'Build with Google' excluded), the public knowledge graphs by CGC domain, the fleet MCP servers and KGs, and the orchestrator profile. `via` names the router backend an entry is reached through: the dot is read live from the router, never stored here. Names and descriptions only, no secret, no address.",
+ "groups": [
+  {
+   "title": "Orchestrator",
+   "rows": [
+    {
+     "title": "orchestrator",
+     "caption": "The main session: writes tickets, dispatches lean workers, verifies",
+     "end": "main"
+    }
+   ]
+  }
+ ],
+ "router": {
+  "name": "cloudy-all-mcp",
+  "note": "The one MCP agents connect to. It routes each call (search, describe, call) to the right upstream, adds that upstream's login, and reports its live status.",
+  "tools": [
+   "search_tools",
+   "describe_tool",
+   "call_tool",
+   "list_servers"
+  ],
+  "auth": "Per-upstream credentials from the vault, never in the client."
+ },
+ "denied": {
+  "GitHub": "rule 14"
+ },
+ "areas": [
+  {
+   "page": "public_tools",
+   "icon": "🌐",
+   "label": "Public MCP Tools"
+  },
+  {
+   "page": "public_kgs",
+   "icon": "📚",
+   "label": "Public MCP KGs"
+  },
+  {
+   "page": "mcp",
+   "icon": "🛠",
+   "label": "Cloudy MCP Tools"
+  },
+  {
+   "page": "mcp_kg",
+   "icon": "🧠",
+   "label": "Cloudy MCP KGs"
+  },
+  {
+   "page": "me_kgs",
+   "icon": "🔒",
+   "label": "Me MCP KGs"
+  }
+ ],
+ "categories": [
+  {
+   "name": "Google Workspace",
+   "icon": "📁",
+   "services": [
+    "Email & Messaging",
+    "Calendar & Scheduling",
+    "Document Authoring & Sync",
+    "Cloud Drive & File Storage",
+    "Spreadsheets & Tabular Data",
+    "Slide Decks & Presentations"
+   ],
+   "companies": [
+    {
+     "name": "Gmail",
+     "icon": "✉️",
+     "desc": "Search, read, draft, and send emails directly from agent workflows.",
+     "via": "google-workspace-mcp"
+    },
+    {
+     "name": "Google Calendar",
+     "icon": "📅",
+     "desc": "Inspect schedules, create events, and coordinate availability.",
+     "via": "google-workspace-mcp"
+    },
+    {
+     "name": "Google Docs",
+     "icon": "📝",
+     "desc": "Read, draft, edit, and sync documents with local markdown.",
+     "via": "google-workspace-mcp"
+    },
+    {
+     "name": "Google Drive",
+     "icon": "📁",
+     "desc": "Search, organize, and manage files and folders in Drive.",
+     "via": "google-workspace-mcp"
+    },
+    {
+     "name": "Google Sheets",
+     "icon": "📗",
+     "desc": "Read/write cell data, create/format spreadsheets, and export.",
+     "via": "google-workspace-mcp"
+    },
+    {
+     "name": "Google Slides",
+     "icon": "📽️",
+     "desc": "Presentation inspection, layout generation, and structural updates.",
+     "via": "google-workspace-mcp"
+    }
+   ]
+  },
+  {
+   "name": "Science, Data & Research",
+   "icon": "🔬",
+   "services": [
+    "Academic Literature & Citations",
+    "Clinical Trials & FDA Records",
+    "Molecular & Chemistry Analysis",
+    "Genomics & Sequencing Data",
+    "Protein & Structural Biology",
+    "Data Pipelines & Web Extraction"
+   ],
+   "companies": [
+    {
+     "name": "Chemistry",
+     "icon": "🧪",
+     "desc": "RDKit, ChEMBL, and PubChem molecular analysis and lookups."
+    },
+    {
+     "name": "Genomics",
+     "icon": "🧬",
+     "desc": "AlphaGenome and genetics databases for sequence insights."
+    },
+    {
+     "name": "Science Overview",
+     "icon": "🔬",
+     "desc": "General scientific workflow discovery and domain routing."
+    },
+    {
+     "name": "Scientific Literature",
+     "icon": "📄",
+     "desc": "Search academic papers, clinical trials, and FDA records."
+    },
+    {
+     "name": "Structural Biology",
+     "icon": "🧫",
+     "desc": "Protein structure modeling, folding, and structural analysis."
+    },
+    {
+     "name": "Consensus",
+     "icon": "🎓",
+     "desc": "Peer-reviewed academic paper search and evidence synthesis."
+    },
+    {
+     "name": "Scite",
+     "icon": "📑",
+     "desc": "Smart citation analysis showing supporting or contrasting studies."
+    },
+    {
+     "name": "SciSpace",
+     "icon": "🔭",
+     "desc": "Literature review, paper Q&A, and research discovery."
+    },
+    {
+     "name": "10x Genomics",
+     "icon": "🧬",
+     "desc": "Single-cell genomics and life sciences cloud datasets."
+    },
+    {
+     "name": "Windsor.ai",
+     "icon": "📊",
+     "desc": "Marketing attribution and multi-channel data pipelines."
+    },
+    {
+     "name": "TinyFish",
+     "icon": "🐟",
+     "desc": "Automated web data extraction and structured pipelines."
+    }
+   ]
+  },
+  {
+   "name": "Developer Tools & Cloud",
+   "icon": "🛠️",
+   "services": [
+    "Source Control & Code Review",
+    "Cloud Hosting & Edge Deployment",
+    "Logs, Metrics & APM Tracing",
+    "Incident Response & On-Call",
+    "Error Tracking & Debugging",
+    "Auth & Identity Management",
+    "Threat Intel & Endpoint Security",
+    "Code Quality & Secrets Scanning",
+    "SQL, NoSQL & Graph Databases",
+    "LLM Evaluation & Product Analytics",
+    "Web Search, Crawling & Extraction",
+    "Automated Cloud Testing",
+    "3D, Game & Barcode SDKs"
+   ],
+   "companies": [
+    {
+     "name": "Arize AX",
+     "icon": "🧭",
+     "desc": "LLM projects, traces, datasets, evaluations, and prompt optimization."
+    },
+    {
+     "name": "Better Stack",
+     "icon": "🚨",
+     "desc": "Incident investigation, on-call checks, logs, metrics, and uptime."
+    },
+    {
+     "name": "Clerk",
+     "icon": "🔐",
+     "desc": "Authentication, user management, organizations, billing, and webhooks."
+    },
+    {
+     "name": "CrowdStrike",
+     "icon": "🦅",
+     "desc": "Falcon platform threat intelligence and vulnerability triage."
+    },
+    {
+     "name": "Datadog",
+     "icon": "🐶",
+     "desc": "Production logs, APM traces, monitors, and incident debugging."
+    },
+    {
+     "name": "Grafana Cloud",
+     "icon": "📉",
+     "desc": "Metrics, logs, traces, profiles, dashboards, and alerts."
+    },
+    {
+     "name": "incident.io",
+     "icon": "🚒",
+     "desc": "Incident response, on-call schedules, escalations, and runbooks."
+    },
+    {
+     "name": "Keenable SELECT",
+     "icon": "🔎",
+     "desc": "Live web search returning clean, structured tables."
+    },
+    {
+     "name": "Neo4j",
+     "icon": "🕸️",
+     "desc": "Cypher queries, graph data models, GraphRAG, and Aura instances."
+    },
+    {
+     "name": "Ping Identity",
+     "icon": "🪪",
+     "desc": "PingOne environment configuration and identity monitoring."
+    },
+    {
+     "name": "Scandit SDK",
+     "icon": "📷",
+     "desc": "Barcode scanning, ID capture, and smart label capture."
+    },
+    {
+     "name": "SentinelOne",
+     "icon": "🛡️",
+     "desc": "Singularity Console alerts, PowerQueries, and Purple AI."
+    },
+    {
+     "name": "SonarQube",
+     "icon": "🧹",
+     "desc": "Code quality checks, secrets scanning, and security verification."
+    },
+    {
+     "name": "Tavily",
+     "icon": "🌐",
+     "desc": "AI web search, content extraction, site crawling, and deep research."
+    },
+    {
+     "name": "TestMu AI",
+     "icon": "🧪",
+     "desc": "Browser, mobile, and AI agent cloud testing via Kane/Rook CLI."
+    },
+    {
+     "name": "Unity",
+     "icon": "🎮",
+     "desc": "Real-time 3D and game development workflows."
+    },
+    {
+     "name": "Cloudflare",
+     "icon": "☁️",
+     "desc": "Workers, KV/R2/D1 storage, and Workers AI via API & MCP."
+    },
+    {
+     "name": "Spacefast",
+     "icon": "⚡",
+     "desc": "Instant publishing for websites, dashboards, reports, and tools."
+    },
+    {
+     "name": "Vercel",
+     "icon": "▲",
+     "desc": "Next.js, AI SDK, preview deployments, and cloud services."
+    },
+    {
+     "name": "GitHub",
+     "icon": "🐙",
+     "desc": "Read files, inspect repos, PRs, issues, and commit history."
+    },
+    {
+     "name": "Supabase",
+     "icon": "⚡",
+     "desc": "Manage databases, auth, storage, run SQL, and apply migrations."
+    },
+    {
+     "name": "Sentry",
+     "icon": "🐛",
+     "desc": "Search, query, and debug production errors and stack traces."
+    },
+    {
+     "name": "PostHog",
+     "icon": "🦔",
+     "desc": "Product analytics, feature flags, funnels, and telemetry."
+    },
+    {
+     "name": "Firecrawl / Exa",
+     "icon": "🔥",
+     "desc": "Web scraping, semantic search, and structured extraction."
+    },
+    {
+     "name": "Lovable",
+     "icon": "💜",
+     "desc": "Full-stack app building and rapid prototyping workflows."
+    }
+   ]
+  },
+  {
+   "name": "Productivity & Project Management",
+   "icon": "✅",
+   "services": [
+    "Issue & Sprint Tracking",
+    "Task & Kanban Boards",
+    "Wikis & Knowledge Bases",
+    "Relational Databases & Trackers",
+    "Cloud File Management",
+    "E-Signatures & Document Workflows",
+    "Meeting Prep & Action Items",
+    "Presentation Generation"
+   ],
+   "companies": [
+    {
+     "name": "Atlassian",
+     "icon": "🔷",
+     "desc": "Teamwork Graph CLI for Jira, Confluence, and Bitbucket."
+    },
+    {
+     "name": "ClickUp",
+     "icon": "✅",
+     "desc": "Task management, time tracking, and team status updates."
+    },
+    {
+     "name": "Docusign",
+     "icon": "✍️",
+     "desc": "Authentication, template-based signing, and envelope status."
+    },
+    {
+     "name": "Dropbox",
+     "icon": "📦",
+     "desc": "Search and organize files/folders and inspect metadata."
+    },
+    {
+     "name": "Granola",
+     "icon": "🥣",
+     "desc": "Pull meeting history, key decisions, and action items."
+    },
+    {
+     "name": "Linear",
+     "icon": "📐",
+     "desc": "Issue tracking, sprint cycles, roadmaps, and project triage."
+    },
+    {
+     "name": "monday.com",
+     "icon": "🗓️",
+     "desc": "AI workspaces and boards via official MCP server."
+    },
+    {
+     "name": "Notion",
+     "icon": "📓",
+     "desc": "Research, documentation, meeting prep, specs, and trackers."
+    },
+    {
+     "name": "PandaDoc",
+     "icon": "🐼",
+     "desc": "Document workflows, proposals, and e-signatures."
+    },
+    {
+     "name": "Trello",
+     "icon": "📋",
+     "desc": "Kanban boards, lists, cards, and lightweight task tracking."
+    },
+    {
+     "name": "Google Calendar",
+     "icon": "📅",
+     "desc": "View shared calendars, schedule/move events, and RSVP to invites.",
+     "via": "google-workspace-mcp"
+    },
+    {
+     "name": "Google Workspace",
+     "icon": "📁",
+     "desc": "Search, read, upload, and live-edit Drive, Docs, Sheets, and Slides."
+    },
+    {
+     "name": "Asana",
+     "icon": "🎯",
+     "desc": "Coordinate tasks, projects, portfolios, and team goals."
+    },
+    {
+     "name": "Airtable",
+     "icon": "📊",
+     "desc": "Query, create, and update structured relational bases."
+    },
+    {
+     "name": "Box / Dropbox",
+     "icon": "📦",
+     "desc": "Search, upload, organize folders, and run AI Q&A on files."
+    },
+    {
+     "name": "Todoist",
+     "icon": "☑️",
+     "desc": "Personal task capture, scheduling, and priority lists."
+    },
+    {
+     "name": "Gamma",
+     "icon": "🖼️",
+     "desc": "Generate and iterate on presentations and visual docs."
+    }
+   ]
+  },
+  {
+   "name": "Design, Creative & Media",
+   "icon": "🎨",
+   "services": [
+    "UI/UX Design & Prototyping",
+    "Brand Templates & Visual Assets",
+    "Design Pattern Libraries",
+    "Video Editing & Creator Analytics",
+    "Voice & Audio Generation",
+    "3D Model & Texture Generation"
+   ],
+   "companies": [
+    {
+     "name": "Canva",
+     "icon": "🎨",
+     "desc": "Visual design generation, layout review, resizing, and Brand Kit."
+    },
+    {
+     "name": "Figma",
+     "icon": "🖌️",
+     "desc": "Generate code from Figma files and write native content back."
+    },
+    {
+     "name": "invideo",
+     "icon": "🎬",
+     "desc": "Video editing, trimming, grading, and mixing on a timeline."
+    },
+    {
+     "name": "Mobbin",
+     "icon": "📱",
+     "desc": "Mobile and web UI/UX design pattern reference library."
+    },
+    {
+     "name": "ElevenLabs",
+     "icon": "🔊",
+     "desc": "Voice synthesis, cloning, and studio audio generation."
+    },
+    {
+     "name": "Meshy",
+     "icon": "🧊",
+     "desc": "3D model, texture, and asset generation pipelines."
+    },
+    {
+     "name": "Ableton Knowledge",
+     "icon": "🎹",
+     "desc": "Music production and Ableton Live reference tooling."
+    },
+    {
+     "name": "vidIQ",
+     "icon": "📺",
+     "desc": "YouTube creator analytics, titles, and audience insights."
+    }
+   ]
+  },
+  {
+   "name": "Business, Finance & Legal",
+   "icon": "💼",
+   "services": [
+    "Payments, Billing & Subscriptions",
+    "Accounting, Books & Taxes",
+    "Payroll, HR & Compensation Data",
+    "Contracts & E-Signatures",
+    "Legal Case Management",
+    "Data Warehousing & SQL Analytics",
+    "Workflow Automation",
+    "Financial & Market Intelligence",
+    "SEO, CRM & Helpdesk Ops"
+   ],
+   "companies": [
+    {
+     "name": "Bigin by Zoho",
+     "icon": "💼",
+     "desc": "Pipeline-centric CRM built for small and growing teams."
+    },
+    {
+     "name": "Databricks",
+     "icon": "🧱",
+     "desc": "Genie queries, SQL warehouses, notebooks, and Unity Catalog."
+    },
+    {
+     "name": "Fin",
+     "icon": "💬",
+     "desc": "AI customer service agent insights and support automation."
+    },
+    {
+     "name": "Levels.fyi",
+     "icon": "💰",
+     "desc": "Verified salary data, company leveling, and compensation ranges."
+    },
+    {
+     "name": "Semrush",
+     "icon": "📣",
+     "desc": "SEO research, keyword analytics, and competitive visibility."
+    },
+    {
+     "name": "Stripe",
+     "icon": "💳",
+     "desc": "Customers, payments, subscriptions, docs, and debugging."
+    },
+    {
+     "name": "Wispr Flow",
+     "icon": "🎙️",
+     "desc": "Voice-to-text dictation and workflow capture."
+    },
+    {
+     "name": "Zapier",
+     "icon": "⚡",
+     "desc": "Trigger and automate workflows across thousands of apps."
+    },
+    {
+     "name": "Zoho Books",
+     "icon": "📒",
+     "desc": "Accounting, invoices, expenses, and financial reporting."
+    },
+    {
+     "name": "Zoho CRM",
+     "icon": "🤝",
+     "desc": "Leads, deals, accounts, and sales pipeline automation."
+    },
+    {
+     "name": "Zoho Desk",
+     "icon": "🎧",
+     "desc": "Customer support tickets, SLAs, and helpdesk operations."
+    },
+    {
+     "name": "Zoho Projects",
+     "icon": "🗂️",
+     "desc": "Milestones, task lists, timesheets, and project tracking."
+    },
+    {
+     "name": "Intuit QuickBooks",
+     "icon": "📗",
+     "desc": "Accounting, TurboTax/Credit Karma insights, and bookkeeping."
+    },
+    {
+     "name": "Gusto",
+     "icon": "🧾",
+     "desc": "Payroll, benefits, onboarding, and HR administration."
+    },
+    {
+     "name": "DocuSign",
+     "icon": "✍️",
+     "desc": "Contracts, templates, and e-signature envelope tracking."
+    },
+    {
+     "name": "S&P Global",
+     "icon": "🏛️",
+     "desc": "Financial data, equity research, and market intelligence."
+    },
+    {
+     "name": "8am MyCase",
+     "icon": "⚖️",
+     "desc": "Legal practice management, cases, and client billing."
+    }
+   ]
+  },
+  {
+   "name": "Communication & Email",
+   "icon": "💬",
+   "services": [
+    "Email Triage & Drafting",
+    "Team Chat & Channels",
+    "Video Conferencing & Calls",
+    "Meeting Transcription & Notes",
+    "Shared Canvases & Intranet"
+   ],
+   "companies": [
+    {
+     "name": "Gmail",
+     "icon": "✉️",
+     "desc": "Search threads, draft/send/reply, manage labels, and inspect attachments.",
+     "via": "google-workspace-mcp"
+    },
+    {
+     "name": "Slack",
+     "icon": "💬",
+     "desc": "Search channels/threads, send messages, and update canvases."
+    },
+    {
+     "name": "Microsoft 365",
+     "icon": "🪟",
+     "desc": "Outlook mail & calendar, Teams chats/meetings, OneDrive, and SharePoint."
+    },
+    {
+     "name": "Zoom / Fireflies",
+     "icon": "📹",
+     "desc": "Search past meetings, pull transcripts/summaries, and schedule calls."
+    },
+    {
+     "name": "Granola",
+     "icon": "🥣",
+     "desc": "Access structured meeting notes, decisions, and follow-ups."
+    },
+    {
+     "name": "Superhuman Mail",
+     "icon": "⚡",
+     "desc": "High-speed email triage, search, and drafting workflows."
+    }
+   ]
+  },
+  {
+   "name": "Sales, Marketing & Support",
+   "icon": "📈",
+   "services": [
+    "CRM & Sales Pipeline",
+    "Customer Support & Ticketing",
+    "Revenue & Call Intelligence",
+    "E-Commerce & Store Management",
+    "Email, SMS & Social Marketing",
+    "Media Monitoring & PR"
+   ],
+   "companies": [
+    {
+     "name": "HubSpot",
+     "icon": "🧲",
+     "desc": "Manage CRM records, deals, tickets, emails, and campaigns."
+    },
+    {
+     "name": "Salesforce",
+     "icon": "☁️",
+     "desc": "Pipeline queries, case summaries, and CRM draft updates."
+    },
+    {
+     "name": "Intercom",
+     "icon": "💬",
+     "desc": "Read support conversations for customer insights and trends."
+    },
+    {
+     "name": "Gong",
+     "icon": "🔔",
+     "desc": "Revenue and sales call intelligence and deal insights."
+    },
+    {
+     "name": "Shopify",
+     "icon": "🛍️",
+     "desc": "Storefront management, orders, catalog, and commerce ops."
+    },
+    {
+     "name": "Klaviyo",
+     "icon": "📩",
+     "desc": "Email/SMS marketing automation and customer segmentation."
+    },
+    {
+     "name": "Metricool",
+     "icon": "📱",
+     "desc": "Social media scheduling, analytics, and performance tracking."
+    },
+    {
+     "name": "Meltwater",
+     "icon": "📡",
+     "desc": "Media monitoring, PR intelligence, and brand sentiment."
+    }
+   ]
+  },
+  {
+   "name": "Everyday Life & Consumer",
+   "icon": "🌍",
+   "services": [
+    "Ride-Hailing & Food Delivery",
+    "Grocery Ordering",
+    "Flights, Hotels & Travel Booking",
+    "Tours, Trails & Local Experiences",
+    "Restaurant Reservations",
+    "Music, Audiobooks & Live Tickets",
+    "Local Home Services"
+   ],
+   "companies": [
+    {
+     "name": "Uber / Eats",
+     "icon": "🚗",
+     "desc": "Ride booking, food delivery, and order status updates."
+    },
+    {
+     "name": "Instacart",
+     "icon": "🥕",
+     "desc": "Grocery shopping lists and local delivery ordering."
+    },
+    {
+     "name": "Booking.com",
+     "icon": "🏨",
+     "desc": "Hotel search, stays, and travel itinerary planning."
+    },
+    {
+     "name": "Expedia",
+     "icon": "✈️",
+     "desc": "Flights, hotels, bundles, and trip comparison."
+    },
+    {
+     "name": "Tripadvisor",
+     "icon": "🦉",
+     "desc": "Traveler reviews, restaurants, and destination guides."
+    },
+    {
+     "name": "Viator",
+     "icon": "🎟️",
+     "desc": "Tours, activities, and local travel experiences."
+    },
+    {
+     "name": "Resy",
+     "icon": "🍽️",
+     "desc": "Restaurant discovery and table reservations."
+    },
+    {
+     "name": "AllTrails",
+     "icon": "🥾",
+     "desc": "Hiking routes, trail conditions, and outdoor discovery."
+    },
+    {
+     "name": "Spotify",
+     "icon": "🎵",
+     "desc": "Music search, playlists, and listening recommendations."
+    },
+    {
+     "name": "Audible",
+     "icon": "🎧",
+     "desc": "Audiobooks, podcasts, and library discovery."
+    },
+    {
+     "name": "StubHub",
+     "icon": "🎫",
+     "desc": "Concerts, sports, and live event tickets."
+    },
+    {
+     "name": "Taskrabbit",
+     "icon": "🔧",
+     "desc": "Local home services, assembly, and errand booking."
+    }
+   ]
+  }
+ ],
+ "public_kgs": {
+  "math": [
+   {
+    "name": "OEIS",
+    "desc": "Integer sequences"
+   },
+   {
+    "name": "zbMATH Open",
+    "desc": "Math papers and theorems"
+   }
+  ],
+  "physics": [
+   {
+    "name": "NIST / CODATA",
+    "desc": "Physical constants and data"
+   },
+   {
+    "name": "NASA ADS",
+    "desc": "Astrophysics literature"
+   }
+  ],
+  "chemistry": [
+   {
+    "name": "PubChem",
+    "desc": "Compounds and bioassays"
+   },
+   {
+    "name": "ChEMBL",
+    "desc": "Bioactive molecules"
+   }
+  ],
+  "energy": [
+   {
+    "name": "OpenEI",
+    "desc": "Energy datasets and rates"
+   },
+   {
+    "name": "IEA",
+    "desc": "World energy statistics"
+   }
+  ],
+  "manufacturing": [
+   {
+    "name": "ECLASS / UNSPSC",
+    "desc": "Product classification graphs"
+   }
+  ],
+  "robotics": [
+   {
+    "name": "ROS Index",
+    "desc": "Packages, robots, dependencies"
+   }
+  ],
+  "cto": [
+   {
+    "name": "deps.dev",
+    "desc": "Open-source dependency graph"
+   },
+   {
+    "name": "Neo4j Aura public",
+    "desc": "GraphRAG datasets"
+   }
+  ],
+  "biology": [
+   {
+    "name": "UniProt",
+    "desc": "Proteins and functions"
+   },
+   {
+    "name": "Reactome",
+    "desc": "Pathways"
+   }
+  ],
+  "neuroscience": [
+   {
+    "name": "Allen Brain Atlas",
+    "desc": "Brain maps and cells"
+   },
+   {
+    "name": "UMLS / MeSH",
+    "desc": "Medical vocabularies"
+   }
+  ],
+  "lawyer": [
+   {
+    "name": "EUR-Lex",
+    "desc": "EU law, linked data"
+   },
+   {
+    "name": "CourtListener",
+    "desc": "Case law"
+   }
+  ],
+  "assets": [
+   {
+    "name": "GLEIF LEI",
+    "desc": "Legal-entity graph"
+   },
+   {
+    "name": "SEC EDGAR",
+    "desc": "Filings and companies"
+   }
+  ],
+  "wiki": [
+   {
+    "name": "Wikidata",
+    "desc": "Entities, SPARQL"
+   },
+   {
+    "name": "DBpedia",
+    "desc": "Structured Wikipedia"
+   },
+   {
+    "name": "OpenStreetMap",
+    "desc": "Places and relations"
+   },
+   {
+    "name": "OpenAlex",
+    "desc": "Works, authors, citations"
+   }
+  ]
+ },
+ "cloudy_tools": [
+  {
+   "name": "cloudy-all-mcp",
+   "desc": "The router itself: search, describe, call",
+   "via": "cloudy-all-mcp"
+  },
+  {
+   "name": "cloudy-c3-mcp",
+   "desc": "c3 control plane: health, observability, devops, finops, security, peers, browser (was cloud-infra-mcp)",
+   "via": "cloudy-c3-mcp"
+  },
+  {
+   "name": "cloudy-android-mcp",
+   "desc": "Phone tools: superapp, crashes, shell (was cloud-superapp-mcp)",
+   "via": "cloudy-android-mcp"
+  },
+  {
+   "name": "cloudy-apps-communication-mcp",
+   "desc": "Mail and Mattermost (was cloud-mail-mcp)",
+   "via": "cloudy-apps-communication-mcp"
+  },
+  {
+   "name": "cloudy-apps-drive-mcp",
+   "desc": "Drive: repos, files, photos, sync (was cloud-drive-mcp)",
+   "via": "cloudy-apps-drive-mcp"
+  },
+  {
+   "name": "google-workspace-mcp",
+   "desc": "Gmail, Drive, Docs, Sheets, Calendar and more",
+   "via": "google-workspace-mcp"
+  },
+  {
+   "name": "google-personal-mcp",
+   "desc": "Personal Gmail accounts",
+   "via": "google-personal-mcp"
+  },
+  {
+   "name": "c3-stores",
+   "desc": "Per-host state of the fleet's pull agents",
+   "via": "c3-stores"
+  },
+  {
+   "name": "services",
+   "desc": "Legacy per-service tools until re-homed",
+   "via": "services"
+  }
+ ],
+ "cloudy_kgs": [
+  {
+   "name": "cloudy-cgc-pub-mcp",
+   "desc": "Public code graph: every public repo, code search, knowledge (was cloud-cgc-pub-mcp)",
+   "via": "cloudy-cgc-pub-mcp"
+  }
+ ],
+ "me": [
+  {
+   "name": "cloud-me-cgc-pvt-mcp",
+   "desc": "Your private repos: code search and graph (was cloud-cgc-pvt-mcp)",
+   "via": "cloud-me-cgc-pvt-mcp"
+  },
+  {
+   "name": "Agents Memory",
+   "desc": "am-api: index, recall, entries"
+  },
+  {
+   "name": "Product Backlog",
+   "desc": "Tickets, through the c3 backlog tools",
+   "via": "cloudy-c3-mcp"
+  }
+ ]
+}

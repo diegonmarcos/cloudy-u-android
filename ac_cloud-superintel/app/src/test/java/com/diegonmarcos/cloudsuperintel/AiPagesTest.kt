@@ -19,18 +19,17 @@ class AiPagesTest {
         assertEquals("Models", Data.sectionLabel("models"))
     }
 
-    /** #1854 AIs became Context: Plugins | MCP-KG, MCP-Tools, Hooks, Skills; Cost left the bar for the top-right window. */
-    @Test fun contextSubPagesArePluginsMcpKgMcpToolsHooksSkills() {
-        assertEquals(listOf("plugins", "mcp_kg", "mcp", "hooks", "skills", "cgcs"), Data.pages("context"))   // #2083 CGCs is the last child page
-        assertEquals(listOf("Plugins", "MCP-KG", "MCP-Tools", "Hooks", "Skills", "CGCs"), Data.labels("context"))
+    /** #1854 AIs became Context; #2523 two rows, MCPs | Agents; Cost left the bar for the top-right window. */
+    @Test fun contextSubPagesAreTheMcpsRowThenTheAgentsRow() {
+        assertEquals(listOf("mcp_router", "public_tools", "public_kgs", "mcp", "mcp_kg", "me_kgs", "profiles", "plugins", "skills", "hooks"), Data.pages("context"))
         assertEquals("Context", Data.sectionLabel("context"))
         assertTrue("cost is not a bottom nav section", "cost" !in Data.bottomNav())
     }
 
     @Test fun everyDeclaredPageHasDataAndEveryDataPageIsDeclared() {
         // The data pages are the Context pages and the API page, plus the `cost` page the top-right Cost window draws.
-        assertEquals((Data.pages("context") - "cgcs" + "apis" + "cost").toSet(), pages.keys)   // #2083 cgcs is the personas' container page, not a data page
-        pages.values.forEach { assertTrue(it.kind in setOf(AiData.KIND_ROWS, AiData.KIND_APIS, AiData.KIND_COST, AiData.KIND_KG)) }
+        assertEquals((Data.pages("context") + "apis" + "cost").toSet(), pages.keys)
+        pages.values.forEach { assertTrue(it.kind in setOf(AiData.KIND_ROWS, AiData.KIND_APIS, AiData.KIND_COST, AiData.KIND_KG, "router_mcp", "public_tools", "public_kgs", "mine")) }
         pages.values.filter { it.kind == AiData.KIND_APIS || it.kind == AiData.KIND_COST }.forEach { assertTrue(Data.ai(it.asset.removePrefix("ai/")).isNotBlank()) }
         pages.values.filter { it.kind == AiData.KIND_ROWS }.forEach { p ->
             assertTrue(p.sources.isNotEmpty())
@@ -120,7 +119,7 @@ class AiPagesTest {
 
 /** #1562 pages, mcp and plugins are served datasets of Cloud Store: no APK asset, read through FleetData, listed in the manifest, schemaVersion set. */
 class AiServedDatasetsTest {
-    private val names = listOf("pages", "mcp", "plugins")
+    private val names = listOf("pages", "mcp", "plugins", "directory")
     private fun read(p: String) = java.io.File(p).readText()
 
     @Test fun noAssetIsLeftInTheApk() = names.forEach {

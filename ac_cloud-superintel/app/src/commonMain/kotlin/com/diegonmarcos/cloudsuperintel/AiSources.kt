@@ -20,6 +20,10 @@ internal interface AiSources {
     /** One read of the usage table. Blocking. */
     fun usage(cfg: CostConfig, bearer: String): Pair<AiUsageModel.Snapshot?, String>
     fun open(url: String)
+    /** #2523 The body of the router's GET /probe (the deployed health of every backend), null while it does not answer. */
+    suspend fun routerProbe(): String?
+    /** #2523 Whether this device is signed in to the owner's account: the private pages show only then. */
+    fun unlocked(): Boolean
 }
 
 @Composable

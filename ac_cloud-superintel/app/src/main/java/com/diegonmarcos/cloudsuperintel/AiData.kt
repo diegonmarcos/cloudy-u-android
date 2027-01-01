@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.merge
 
 /* The Android half of [AiData]: where each page's data is read from (Cloud Store, the APK, the SuperApp's account door). */
 
-private val SERVED = mapOf("ai/mcp.json" to "mcp", "ai/plugins.json" to "plugins", Agents.ASSET to Agents.DATASET, ApiAccounts.ASSET to ApiAccounts.DATASET)
+private val SERVED = mapOf("ai/mcp.json" to "mcp", "ai/plugins.json" to "plugins", Agents.ASSET to Agents.DATASET, ApiAccounts.ASSET to ApiAccounts.DATASET, McpDirectory.ASSET to McpDirectory.DATASET)
 /**
  * #1477 (runtime-data guard D1) the agent list and the API accounts (#1939) are served tier-3 datasets too; their cold-start seeds stay
  * at the asset paths they always had (libs:ai AiAgents.load reads agents/agents.json directly), byte copies pinned by ColdStartSeedTest.
@@ -25,8 +25,10 @@ fun AiData.asset(ctx: Context, name: String): String =
     PRIVATE[name]?.let { ds -> runCatching { FleetData.get(ctx, ds) { t -> t } }.getOrNull().orEmpty() } ?: SERVED[name]?.let { ds -> FleetData.get(ctx, ds, own = true) { t -> t } ?: seed(ctx, ds) } ?: ctx.assets.open(name).bufferedReader().use { it.readText() }
 
 /** The served page declaration now (the cold-start seed while not served), and again whenever Cloud Store syncs it. */
-fun AiData.readPages(ctx: Context): Map<String, AiPageSpec> = FleetData.get(ctx, PAGES, own = true) { pages(it) } ?: runCatching { pages(seed(ctx, PAGES)) }.getOrDefault(emptyMap())
-fun AiData.observePages(ctx: Context): Flow<Map<String, AiPageSpec>?> = FleetData.observe(ctx, PAGES, own = true) { runCatching { pages(it) }.getOrNull() }
+// #2523 under the served one lies the seed, so a page added by an update is not blank while the served copy is still the older one.
+private fun AiData.seedPages(ctx: Context): Map<String, AiPageSpec> = runCatching { pages(seed(ctx, PAGES)) }.getOrDefault(emptyMap())
+fun AiData.readPages(ctx: Context): Map<String, AiPageSpec> = seedPages(ctx) + FleetData.get(ctx, PAGES, own = true) { pages(it) }.orEmpty()
+fun AiData.observePages(ctx: Context): Flow<Map<String, AiPageSpec>?> = FleetData.observe(ctx, PAGES, own = true) { runCatching { seedPages(ctx) + pages(it) }.getOrNull() }
 
 /** Fires whenever one of the served row datasets (mcp, plugins) changes, so a rows page redraws. */
 fun AiData.observeRows(ctx: Context): Flow<Unit> = merge(*(SERVED.values.map { ds -> FleetData.observe(ctx, ds, own = true) { it }.map { } } + PRIVATE.values.map { ds -> FleetData.observe(ctx, ds) { it }.map { } }).toTypedArray())

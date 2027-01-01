@@ -10,7 +10,7 @@ object Data {
     /** An asset of assets/ai (the AIs and Cost pages' data, #1499). */
     fun ai(name: String): String = File(if (name in SERVED_AI) "../../data/fleet/app/com.diegonmarcos.cloudsuperintel/$name" else if (name in FIXTURE_AI) "../test/fixtures/$name" else "src/main/assets/ai/$name").readText()   // #1562 pages, mcp and plugins are served datasets
     private val FIXTURE_AI = setOf("apis.json", "cost.json")   // #1566 fleet-private served datasets: synthetic sample fixtures, no APK asset
-    private val SERVED_AI = setOf("pages.json", "mcp.json", "plugins.json")
+    private val SERVED_AI = setOf("pages.json", "mcp.json", "plugins.json", "directory.json")
     fun buildJson(): JSONObject = JSONObject(File("../build.json").readText())
 
     /** The page ids build.json::ui declares for one section. */
@@ -38,8 +38,10 @@ object Data {
         return (0 until secs.length()).map { secs.getJSONObject(it) }.first { it.getString("id") == id }
     }
 
-    /** #2083 the CGCs page of Context (a container page: its `pages` are the personas, its `groups` and `nav_mode` the two rows). */
-    fun cgcsPage(): JSONObject = section("context").getJSONArray("pages").let { a -> (0 until a.length()).map { a.getJSONObject(it) }.first { it.getString("id") == "cgcs" } }
+    /** #2083 the CGCs page of Context, under Cloudy MCP KGs since #2523 (a container page: its `pages` are the personas, its `groups` and `nav_mode` the two rows). */
+    fun cgcsPage(): JSONObject = child(child(section("context"), "mcp_kg"), "cgcs")
+
+    private fun child(o: JSONObject, id: String): JSONObject = o.getJSONArray("pages").let { a -> (0 until a.length()).map { a.getJSONObject(it) }.first { it.getString("id") == id } }
 
     /** The ui.sections array text, as the app bakes it into BuildConfig.UI_SECTIONS_B64. */
     fun sectionsJson(): String = buildJson().getJSONObject("ui").getJSONArray("sections").toString()

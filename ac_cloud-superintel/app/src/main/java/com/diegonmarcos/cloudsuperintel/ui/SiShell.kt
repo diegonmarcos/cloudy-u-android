@@ -42,6 +42,7 @@ import com.diegonmarcos.cloudsuperintel.AppConfig
 import com.diegonmarcos.cloudsuperintel.SiColors
 import org.jetbrains.compose.resources.StringResource
 import com.diegonmarcos.cloudsuperintel.SiAi
+import com.diegonmarcos.cloudsuperintel.shownPage
 import com.diegonmarcos.cloudsuperintel.TopicsDecl
 import com.diegonmarcos.cloudsuperintel.baked
 import android.content.Intent
@@ -184,9 +185,10 @@ fun SiShell() {
         if (s.id == Decl.SECTION_CONFIGS) s.copy(pages = com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions.withTail(s.pages)) else s
     }
     // #2083 a page may be a container (Context > CGCs holds the persona chats): the page shown is its leaf, the top strip marks its top tab.
-    val pageId = page?.takeIf { p -> sec?.path(p)?.isNotEmpty() == true }?.let { p -> sec?.page(p)?.leaf()?.id } ?: sec?.pages?.firstOrNull()?.leaf()?.id
+    // #2523 a page with its own data is shown as itself (Cloudy MCP KGs holds the CGC experts).
+    val pageId = sec?.shownPage(page, aiPages.keys)
     val topId = sec?.path(pageId)?.firstOrNull()?.id ?: pageId
-    val inCgcs = sec?.id == Decl.SECTION_CONTEXT && topId == CgcLayout.PAGE
+    val inCgcs = sec?.id == Decl.SECTION_CONTEXT && sec.path(pageId).any { it.id == CgcLayout.PAGE }
     val inNotebook = sec?.id == Decl.SECTION_TOPICS && topId == Decl.PAGE_NOTEBOOK
     val theme = siAiTheme()
     // The chat the drawer, the Models page and the sessions follow: the open persona's, else the router's.
@@ -289,7 +291,7 @@ fun SiShell() {
                                         )
                                     }
                                 }
-                            } else if (pageId != null && aiPages[pageId] != null) AiPage(aiPages.getValue(pageId), onCost = { costFromLink = true }) else when (pageId) {
+                            } else if (pageId != null && aiPages[pageId] != null) AiPage(aiPages.getValue(pageId), onCost = { costFromLink = true }, onOpen = { open(Decl.SECTION_CONTEXT, it) }) else when (pageId) {
                                 // The Models section: the agent and model pickers, the model catalogue by Core (each Core with the full OpenRouter
                                 // metadata table, refreshed daily), the task catalogue and the API accounts: the tools the chat composer opens.
                                 Decl.PAGE_TOOLS_MODELS -> ModelsPage(chat, theme, onClose = { open(Decl.SECTION_SI, forumPersona) }, modifier = Modifier.fillMaxSize())
@@ -309,7 +311,8 @@ fun SiShell() {
                 }
                 // The section's child pages in the mode it declares or the user chose in Configs (one row, two rows, side menu).
                 if (sec != null && sec.pages.isNotEmpty()) {
-                    NavSectionLayout(sec, topId, onSelect = { open(sec.id, it.id) }, modifier = Modifier.fillMaxSize().testTag(SiTags.SECOND_ROW), content = pageBody)
+                    // #2523 a tap on the tab already on (a CGC chat under Cloudy MCP KGs) goes back to that tab's page.
+                    NavSectionLayout(sec, topId, onSelect = { if (it.id != topId) open(sec.id, it.id) }, onReselect = { open(sec.id, it.id) }, modifier = Modifier.fillMaxSize().testTag(SiTags.SECOND_ROW), content = pageBody)
                 } else pageBody()
             }
         }
