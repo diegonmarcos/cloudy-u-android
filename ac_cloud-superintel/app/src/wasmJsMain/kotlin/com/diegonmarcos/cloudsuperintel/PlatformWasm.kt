@@ -103,7 +103,7 @@ internal actual fun decodeImage(bytes: ByteArray, max: Int): ImageBitmap? = runC
 
 @Composable
 internal actual fun PlatformMediaPlayer(file: ChatFile, bytes: ByteArray, audio: Boolean, failed: String) =
-    KitUnavailable(file.name, WebBaked.notice("media"))
+    com.diegonmarcos.cloudsuperintel.ui.KitHost { KitUnavailable(file.name, WebBaked.notice("media")) }
 
 /** The device link's QR code is drawn on the phone only. */
 internal actual fun qrImage(text: String): ImageBitmap? = null
