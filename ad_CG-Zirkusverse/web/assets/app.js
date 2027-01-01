@@ -15,6 +15,7 @@
 
   /* the children of a section: a tab's projects, or Settings' declared parents */
   function children(Z, s) {
+    if (s.url) return [{ id: s.id, label: s.label, icon: s.icon, href: file(s.id) }];
     var f = family(Z, s.id);
     if (f) return f.ids.map(function (id) { var p = project(Z, id); return { id: id, label: p.name, icon: s.icon, href: projectHref(id) }; });
     return (s.pages || []).map(function (p) { return { id: p.id, label: p.label, icon: p.icon, before: p.before, href: file(s.id) + '#' + p.id }; });
@@ -105,6 +106,33 @@
     return out;
   }
 
+  /* #2522 a public website, shown inside the app */
+  function embed(Z, id) {
+    var s = section(Z, id);
+    return '<div class="embed"><iframe data-embed="' + esc(id) + '" src="' + esc(s.url) + '" title="' + esc(s.label) + '" allow="autoplay; fullscreen; gamepad"></iframe><p class="note" data-offline hidden>Offline: a page opened before shows its saved copy.</p></div>';
+  }
+
+  /* the strip of a bottom-bar entry that holds further sections (Games: Web Games, Game Prod) */
+  function strip(Z, id) {
+    var s = section(Z, id), top = s && (s.tab ? section(Z, s.tab) : s);
+    if (!top || !top.also) return '';
+    return '<nav class="tabs" role="tablist">' + [top.id].concat(top.also).map(function (x) {
+      return '<a role="tab" data-section="' + esc(x) + '" href="' + file(x) + '" aria-selected="' + (x === id) + '">' + esc(section(Z, x).label) + '</a>';
+    }).join('') + '</nav>';
+  }
+
+  /* one page: its section, its leaf, the strip under the first row, the body and the bottom-bar entry that is lit */
+  function render(Z, icons, env, page, query, hash) {
+    var sectionId = page, leaf = null, body = '', tabs = '';
+    if (page === 'project') { leaf = query; var p = project(Z, leaf); sectionId = p ? p.tab : 'home'; body = projectPage(Z, icons, leaf); }
+    else if (page === 'settings') { var st = settings(Z, icons, env, hash); leaf = st.sub; tabs = st.strip; body = st.body; }
+    else if (page === 'ai') { sectionId = 'home'; body = ai(Z, icons, env); }
+    else if (page === 'home') body = home(Z, icons);
+    else { body = section(Z, page).url ? embed(Z, page) : tab(Z, icons, page); tabs = strip(Z, page); }
+    var s = section(Z, sectionId);
+    return { section: sectionId, leaf: leaf, strip: tabs, body: body, lit: page === 'settings' || page === 'ai' ? null : (s && s.tab) || sectionId };
+  }
+
   /* on the web build an intent: link resolves nowhere, so the page says so instead of drawing a dead button */
   function nativeRow(Z, icons, env, label, action, pkg, extra) {
     if (!env.android) return '<div class="kit"><span class="ico">' + icons.description + '</span><span class="txt"><b>' + esc(label) + '</b><small>Opens on the Android app.</small></span></div>';
@@ -136,7 +164,7 @@
     return '<div class="card"><h3>AI</h3>' + nativeRow(Z, icons, env, a.label, a.action, a.package) + '</div>';
   }
 
-  var api = { file: file, crumbs: crumbs, children: children, firstRow: firstRow, island: island, home: home, tab: tab, projectPage: projectPage, settings: settings, ai: ai, markdown: markdown };
+  var api = { file: file, crumbs: crumbs, children: children, firstRow: firstRow, island: island, home: home, tab: tab, projectPage: projectPage, settings: settings, ai: ai, render: render, markdown: markdown };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (!root.document) return;
 
@@ -157,20 +185,26 @@
     var size = parseFloat(getComputedStyle(labels[0]).fontSize);
     while (size > floor && labels.some(function (b) { return b.offsetWidth > b.parentNode.clientWidth - 6; })) set(size -= 0.5);
   }
+  /* the embedded site ends where the island begins */
+  function frame() {
+    var box = doc.querySelector('.embed');
+    if (box) box.style.bottom = (root.innerHeight - doc.getElementById('island').getBoundingClientRect().top + 4) + 'px';
+  }
+  function offline() {
+    var n = doc.querySelector('[data-offline]');
+    if (n) n.hidden = root.navigator.onLine;
+  }
   function draw() {
     var Z = root.ZIRKUS, icons = root.ZICONS, page = doc.body.getAttribute('data-page');
     var env = { tauri: !!root.__TAURI__, android: !!root.__TAURI__ || /Android/i.test(root.navigator.userAgent) };
-    var sectionId = page, leaf = null, bodyHtml = '', strip = '';
-    if (page === 'project') { leaf = new URLSearchParams(root.location.search).get('p'); var p = project(Z, leaf); sectionId = p ? p.tab : 'home'; bodyHtml = projectPage(Z, icons, leaf); }
-    else if (page === 'settings') { var st = settings(Z, icons, env, root.location.hash.slice(1)); leaf = st.sub; strip = st.strip; bodyHtml = st.body; }
-    else if (page === 'ai') { sectionId = 'home'; bodyHtml = ai(Z, icons, env); }
-    else if (page === 'home') bodyHtml = home(Z, icons);
-    else bodyHtml = tab(Z, icons, page);
-    doc.body.className = strip ? 'has-tabs' : '';
-    doc.getElementById('top').innerHTML = firstRow(Z, icons, sectionId, leaf) + strip;
-    doc.getElementById('main').innerHTML = bodyHtml;
-    doc.getElementById('island').innerHTML = island(Z, icons, page === 'settings' || page === 'ai' ? null : sectionId);
+    var r = render(Z, icons, env, page, new URLSearchParams(root.location.search).get('p'), root.location.hash.slice(1));
+    doc.body.className = r.strip ? 'has-tabs' : '';
+    doc.getElementById('top').innerHTML = firstRow(Z, icons, r.section, r.leaf) + r.strip;
+    doc.getElementById('main').innerHTML = r.body;
+    doc.getElementById('island').innerHTML = island(Z, icons, r.lit);
     fit();
+    frame();
+    offline();
   }
   doc.addEventListener('click', function (e) {
     var menu = doc.getElementById('menu');
@@ -180,6 +214,20 @@
     if (a && /^(https?|intent):/.test(a.getAttribute('href'))) { e.preventDefault(); open(a.getAttribute('href')); }
   });
   root.addEventListener('hashchange', draw);
-  root.addEventListener('resize', fit);
+  root.addEventListener('resize', function () { fit(); frame(); });
+  root.addEventListener('online', offline);
+  root.addEventListener('offline', offline);
+  /* on the phone, Home loads each site once out of sight, so its offline copy exists before it is first opened */
+  root.addEventListener('load', function () {
+    var Z = root.ZIRKUS;
+    if (!root.__TAURI__ || !Z.nav.prefetch_embeds || doc.body.getAttribute('data-page') !== 'home') return;
+    Z.nav.sections.forEach(function (s) {
+      if (!s.url) return;
+      var f = doc.createElement('iframe');
+      f.hidden = true;
+      f.src = s.url;
+      doc.body.appendChild(f);
+    });
+  });
   doc.addEventListener('DOMContentLoaded', draw);
 })(typeof window !== 'undefined' ? window : globalThis);
