@@ -123,7 +123,7 @@ object VaultSource {
 
     /** The repo folder inside what was picked: `<picked>/<repoDir>`, or the picked folder itself when it IS the repo. */
     fun repoRoot(picked: Tree, repoDir: String): Tree? =
-        picked.child(repoDir)?.takeIf { it.isDir() } ?: picked.takeIf { it.name == repoDir || (it.child(".git") != null && it.child("Shared") != null) }
+        picked.child(repoDir)?.takeIf { it.isDir() } ?: picked.takeIf { it.name == repoDir || (it.child(".git") != null && (it.child("Secrets") ?: it.child("Shared")) != null) }
 
     /** The commit a repo folder is at, from its own `.git` (no git binary): HEAD, then the loose ref, then packed-refs. */
     fun commitOf(repo: Tree): String {
@@ -178,7 +178,7 @@ object VaultSource {
     /** Read [path] from the picked folder. [label] names the folder in the SourceHead (a name, never a secret). */
     fun readFrom(picked: Tree, decl: Decl, path: String, label: String, now: String): Read {
         val repo = repoRoot(picked, decl.repoDir) ?: return Read.Fail("the picked folder has no ${decl.repoDir} folder in it (pick the folder that holds the repos, or the repo itself)")
-        val bytes = walk(repo, path)?.read() ?: return Read.Fail("${decl.repoDir} has no readable file at $path")
+        val bytes = (walk(repo, path) ?: ForgeClient.renamed(path)?.let { walk(repo, it) })?.read() ?: return Read.Fail("${decl.repoDir} has no readable file at $path")
         return Read.Ok(bytes, SourceHead(decl.kind, "$label/${decl.repoDir}", commitOf(repo), syncedAt(repo), now, ownerOf(repo)))
     }
 

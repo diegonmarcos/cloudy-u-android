@@ -3,7 +3,7 @@
 # against a fake vault laid out both ways. MIN is the number of build.sh moved so far: it only goes up, wave by wave.
 set -u
 ROOT="${1:-$(cd "$(dirname "$0")/../../../.." && pwd)}"
-MIN=10
+MIN=14
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 STUB='
   _decl() { case "$1" in *vault_ssh_key*) ;; *keystore*) echo Shared/k/release.jks;; *) echo Shared/k/s.yaml;; esac; }
@@ -24,13 +24,18 @@ for f in "$ROOT"/*/build.sh "$ROOT"/*/*/build.sh; do
     got="$(run '_resolve_signing >/dev/null; echo "$ANDROID_KEYSTORE_FILE"')"
     [ "$got" = "$T/v/$d/k/release.jks" ] || fail "$name: signing, vault laid out as $d/ resolved '${got:-nothing}'"
     fn "$f" _resolve_ssh_key > "$T/fn.sh"
-    if [ -s "$T/fn.sh" ]; then
+    # a resolver that returns before touching the vault (c3-webserver) has nothing to prove
+    if [ -s "$T/fn.sh" ] && ! grep -qx '  return 0' "$T/fn.sh"; then
       got="$(run '_resolve_ssh_key >/dev/null && echo "$CLOUD_SSH_KEY_B64"')"
       [ "$got" = "$(printf x | base64)" ] || fail "$name: ssh key, vault laid out as $d/ gave '${got:-nothing}'"
     fi
   done
   # every other vault read in the file that has a Shared/ declaration is rewritten too
   grep -q 'sec="$vault/$sec_rel"' "$f" && ! grep -q 'sec_rel="${sec_rel/#Shared' "$f" && fail "$name: a vault secret is read under Shared/ only"
+done
+# gradle's own vault reads (libs:auth's Google secret) pick the folder too, never a fixed Shared/
+for g in "$ROOT"/ab_cloud-libs-shared/libs/*/build.gradle; do
+  grep -q '{vaultDir}/Shared/' "$g" && fail "${g#"$ROOT"/}: reads the vault under Shared/ only"
 done
 [ "$n" -ge "$MIN" ] || fail "$n build.sh read both vault layouts, expected at least $MIN"
 [ "$bad" = 0 ] && echo "ok   vault-secrets-signing: $n build.sh resolve the vault under Shared/ and Secrets/" || exit 1
