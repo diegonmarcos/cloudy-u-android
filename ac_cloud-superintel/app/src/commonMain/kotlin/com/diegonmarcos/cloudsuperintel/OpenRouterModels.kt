@@ -16,6 +16,9 @@ data class OrModel(
     val modality: String, val tokenizer: String,
     val maxCompletionTokens: Long?, val isModerated: Boolean?,
     val supportedParameters: List<String>, val created: Long, val description: String,
+    /** #2524 the LLM tables' columns: the pinned slug, the weights, the cache-read price and the two modality sides. */
+    val canonicalSlug: String = "", val openWeight: Boolean? = null, val priceCacheRead: String? = null,
+    val modalitiesIn: List<String> = emptyList(), val modalitiesOut: List<String> = emptyList(),
 )
 
 /** One row of a Core's table: the model, and whether OpenRouter's live list carried it (false = only the baked snapshot's fields). */
@@ -64,6 +67,10 @@ object OpenRouterModels {
                 supportedParameters = m.optJSONArray("supported_parameters")?.strings().orEmpty(),
                 created = m.optLong("created"),
                 description = m.optString("description"),
+                canonicalSlug = m.optString("canonical_slug"),
+                openWeight = m.takeIf { it.has("is_open_weight") && !it.isNull("is_open_weight") }?.optBoolean("is_open_weight"),
+                priceCacheRead = price("input_cache_read"),
+                modalitiesIn = a?.optJSONArray("input_modalities")?.strings().orEmpty(), modalitiesOut = a?.optJSONArray("output_modalities")?.strings().orEmpty(),
             )
         }
     }

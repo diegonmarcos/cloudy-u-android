@@ -13,9 +13,9 @@ class AiPagesTest {
     }
 
     /** #1854 Tools became Models: Agents (the Agent and Model pickers), Models, Tasks | API (moved from AIs); the MCP page left for Context. */
-    @Test fun modelsSectionHasAgentsModelsTasksApi() {
-        assertEquals(listOf("tools_pickers", "tools_models", "tools_tasks", "specialists_lite", "specialists_tiny", "apis", "router"), Data.pages("models"))
-        assertEquals(listOf("Agents", "Models", "Tasks", "Specialists Lite", "Specialists Tiny", "API", "Router"), Data.labels("models"))   // #2217 the Specialists pages follow Tasks
+    @Test fun modelsSectionHasRoutersLlmAndNotLlm() {
+        assertEquals(listOf("router", "apis", "llm_frontier", "llm_text", "llm_search", "llm_audio", "llm_image", "llm_video", "llm_small", "specialists_lite", "specialists_tiny", "tools_tasks"), Data.pages("models"))
+        assertEquals(listOf("Cloudy AI Router", "OpenRouter API", "Frontier", "Text", "Search", "Audio & Speech", "Image", "Video", "Small", "Lite", "Tiny", "Tasks"), Data.labels("models"))   // #2524 three rows: Routers, LLM, Not LLM
         assertEquals("Models", Data.sectionLabel("models"))
     }
 

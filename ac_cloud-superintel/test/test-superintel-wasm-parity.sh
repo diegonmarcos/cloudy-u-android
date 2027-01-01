@@ -43,6 +43,9 @@ def resources(files):
 
 def parity(files):
     every = "\n".join(files.values())
+    # #2524 a page id of before that is no Kotlin literal any more is declared data: build.json's page_aliases names where it leads.
+    bj = json.load(open(os.path.join(APP, "build.json"), encoding="utf-8"))
+    every += "\n" + "\n".join(k for s in bj["ui"]["sections"] for k in s.get("page_aliases", {}))
     strings = {}
     for p, s in files.items():
         if p.endswith("/values/strings.xml"):   # res/values (what Android reads) and composeResources/values (the shared screens)

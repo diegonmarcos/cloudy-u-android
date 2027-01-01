@@ -36,7 +36,7 @@ def code(p):
 bj = json.loads(read(os.path.join(app, "build.json")))
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsuperintel")
 cm = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel")   # #2490 the shared half
-decl, shell, ai, main = (code(os.path.join(kt, f)) for f in (os.path.join(cm, "Decl.kt"), "ui/SiShell.kt", os.path.join(cm, "SiAi.kt"), "MainActivity.kt"))
+decl, shell, ai, main = (code(os.path.join(kt, f)) for f in (os.path.join(cm, "Decl.kt"), os.path.join(cm, "ui/SiShell.kt"), os.path.join(cm, "SiAi.kt"), "MainActivity.kt"))
 ai += code(os.path.join(kt, "SiAiAndroid.kt"))   # #2490 the chats are commonMain, the gateway address is the platform's
 script = code(os.path.join(app, "app/build." + "gradle"))
 manifest = read(os.path.join(app, "app/src/main/AndroidManifest.xml"))
@@ -87,7 +87,7 @@ leak = [os.path.relpath(p, app) for p in seen if re.search(rb"(t\.me/c/|-100)\d{
 if leak: bad.append("B10 a private Telegram group id is in the public tree: %s" % ", ".join(sorted(leak)))
 if "t.me/" in shell: bad.append("B10 the Telegram link is data, not Kotlin")
 if not [p for p in bj.get("api_providers", {}).get("providers", []) if p.get("id") == "c3-ml-router" and p.get("service") and p.get("auth") and p.get("endpoints") and p.get("routes")]: bad.append("B10 the C3 ML Router is not declared in api_providers")
-if "RouterPage(" not in shell: bad.append("B10 Models > Router is not drawn")
+if "RouterHubPage(" not in shell or "RouterPage(" not in code(os.path.join(cm, "ui/ModelHubPages.kt")): bad.append("B10 Models > Router is not drawn")
 
 # B2
 for need in ("NavBarTopFirstRowScaffold(", "NavSectionLayout(", "NavBarBottomHost(", "themeBackground(", "rememberAccountLauncher()", "titleHierarchy("):
@@ -105,8 +105,8 @@ if re.search(r"\b(LazyColumn|BasicTextField|OutlinedTextField)\b", shell): bad.a
 # B8 the AI tooling #1563 had dropped must stay (rule 16: never remove): the Models section (was Tools, #1854) on the bottom nav, the sessions rail and the
 # composer's tooling on the SI tab. A regression here is red, so the chat can never again replace the AI tools with a bare composer.
 if "models" not in bj["ui"]["bottom_nav"]: bad.append("B8 the Models section left the bottom nav")
-if [p["id"] for s in bj["ui"]["sections"] if s["id"] == "models" for p in s["pages"]] != ["tools_pickers", "tools_models", "tools_tasks", "specialists_lite", "specialists_tiny", "apis", "router"]: bad.append("B8 Models must have Agents, Models, Tasks, Specialists Lite, Specialists Tiny, API, Router")  # #2217 the two Specialists pages come right after Tasks
-if "ModelsPage(" not in shell or "AiModelCatalogue(" not in code(os.path.join(cm, "ui/ModelsPage.kt")): bad.append("B8 the Models page is not the model catalogue with the OpenRouter table")
+if [p["id"] for s in bj["ui"]["sections"] if s["id"] == "models" for p in s["pages"]] != ["router", "apis", "llm_frontier", "llm_text", "llm_search", "llm_audio", "llm_image", "llm_video", "llm_small", "specialists_lite", "specialists_tiny", "tools_tasks"]: bad.append("B8 Models must have the Routers, LLM and Not LLM pages")  # #2524
+if "RouterHubPage(" not in shell or "ModelsPage(" not in code(os.path.join(cm, "ui/ModelHubPages.kt")) or "AiModelCatalogue(" not in code(os.path.join(cm, "ui/ModelsPage.kt")): bad.append("B8 the Models page is not the model catalogue with the OpenRouter table")
 if "windows = windows" not in shell or "siWindows(" not in shell: bad.append("B8 SiShell does not give the composer's top bar the Cost, Context and Files windows")
 for need in ("AiTaskCatalogue(", "AiSettingsPickers(", "AiAttachHost(", "ForumSessions(", "ForumTools(", "sessions = ForumSessions", "tools = ForumTools"):
     if need not in shell: bad.append("B8 SiShell lacks %s (the SI tab lost its sessions rail or AI tooling)" % need)
@@ -201,10 +201,10 @@ mutant() {   # mutant <name> <shell edit run in the copy> <needle expected in th
 KT=app/src/main/java/com/diegonmarcos/cloudsuperintel
 CM=app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel
 mutant "page dropped from Decl"        "sed -i '/PAGE_MODELS/d' $CM/Decl.kt"                                  "B1 page 'models' is declared"
-mutant "shell loses the section layout" "sed -i 's/NavSectionLayout(/Foo(/' $KT/ui/SiShell.kt"                 "B2 SiShell does not call NavSectionLayout("
-mutant "drawer loses the sessions"     "sed -i 's/AiSessionsPanel(/Foo(/' $KT/ui/SiShell.kt"                  "B3 SiShell lacks AiSessionsPanel("
-mutant "markdown off"                  "sed -i 's/markdown = true/markdown = false/' $KT/ui/SiShell.kt"        "B3 SiShell lacks markdown = true"
-mutant "the Code section is not drawn" "sed -i 's/Decl.SECTION_CODE -> CodePage(/Decl.SECTION_CODE -> Nothing(/' app/src/main/java/com/diegonmarcos/cloudsuperintel/ui/SiShell.kt" "B1 the Code section is declared but the shell draws none"
+mutant "shell loses the section layout" "sed -i 's/NavSectionLayout(/Foo(/' app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/ui/SiShell.kt"                 "B2 SiShell does not call NavSectionLayout("
+mutant "drawer loses the sessions"     "sed -i 's/AiSessionsPanel(/Foo(/' app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/ui/SiShell.kt"                  "B3 SiShell lacks AiSessionsPanel("
+mutant "markdown off"                  "sed -i 's/markdown = true/markdown = false/' app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/ui/SiShell.kt"        "B3 SiShell lacks markdown = true"
+mutant "the Code section is not drawn" "sed -i 's/Decl.SECTION_CODE -> CodePage(/Decl.SECTION_CODE -> Nothing(/' app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/ui/SiShell.kt" "B1 the Code section is declared but the shell draws none"
 mutant "bottom nav loses Topics"        "python3 -c \"import json;p='build.json';d=json.load(open(p));d['ui']['bottom_nav']=['notebook','si','topics'];json.dump(d,open(p,'w'))\"" "B1 the bottom nav must be"
 mutant "a Settings page is lost"        "python3 -c \"import json;p='build.json';d=json.load(open(p));[s['pages'].pop(0) for s in d['ui']['sections'] if s['id']=='configs'];json.dump(d,open(p,'w'))\"" "B10 Configs must be"
 mutant "Telegram link dropped"          "sed -i 's#fleet/superintel-telegram#x#' build.json"                   "B10 Topics > Telegram declares no"
@@ -225,12 +225,12 @@ mutant "token read creeps in"          "echo 'val x = revealAiKey' >> app/src/co
 mutant "gateway not baked"             "sed -i 's/AI_GATEWAY_URL/NOPE/g' $SCRIPT"                              "B4 the app's build script does not bake"
 mutant "account not visible"           "sed -i 's/com.diegonmarcos.cloudaccount/x.y/' app/src/main/AndroidManifest.xml" "B5 the manifest cannot see Cloud Account"
 mutant "Models leaves the bottom nav"   "python3 -c \"import json;p='build.json';d=json.load(open(p));d['ui']['bottom_nav'].remove('models');json.dump(d,open(p,'w'))\"" "B8 the Models section left the bottom nav"
-mutant "the Models page loses its table" "sed -i 's/ModelsPage(/ModelsPageX(/' $KT/ui/SiShell.kt" "B8 the Models page is not the model catalogue"
-mutant "the windows are unwired"        "sed -i 's/windows = windows/windows = null/' $KT/ui/SiShell.kt" "B8 SiShell does not give the composer's top bar"
+mutant "the Models page loses its table" "sed -i 's/ModelsPage(/ModelsPageX(/' $CM/ui/ModelHubPages.kt" "B8 the Models page is not the model catalogue"
+mutant "the windows are unwired"        "sed -i 's/windows = windows/windows = null/' app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/ui/SiShell.kt" "B8 SiShell does not give the composer's top bar"
 mutant "the model chip shows a model"   "sed -i 's/fixedLabel = twoRows/fixedLabel = false/' ../ab_cloud-libs-shared/libs/ai/src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt" "B9 the first-row model chip must always"
 mutant "Weby Apps is dropped"           "sed -i 's/\"weby_apps\",//' ../data/fleet/app/com.diegonmarcos.cloudsuperintel/composer.json" "B8 composer.json lost the weby_apps control"
-mutant "the sessions rail is dropped"  "sed -i 's/sessions = ForumSessions/sessions = null \/\/ ForumSessions/' $KT/ui/SiShell.kt" "B8 SiShell lacks sessions = ForumSessions"
-mutant "the composer tooling is dropped" "sed -i 's/tools = ForumTools/tools = null \/\/ ForumTools/' $KT/ui/SiShell.kt" "B8 SiShell lacks tools = ForumTools"
+mutant "the sessions rail is dropped"  "sed -i 's/sessions = ForumSessions/sessions = null \/\/ ForumSessions/' app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/ui/SiShell.kt" "B8 SiShell lacks sessions = ForumSessions"
+mutant "the composer tooling is dropped" "sed -i 's/tools = ForumTools/tools = null \/\/ ForumTools/' app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/ui/SiShell.kt" "B8 SiShell lacks tools = ForumTools"
 mutant "the composer loses MCP"        "sed -i 's/\"kg_store\",//' ../data/fleet/app/com.diegonmarcos.cloudsuperintel/composer.json" "B8 composer.json lost the kg_store control"
 mutant "Principles is not renamed"     "sed -i 's/Cloudy Principals/Principles/' ../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-design.json" "B9 Principles must be"
 mutant "the rail climbs to the top"    "sed -i 's/SessionTopBar(topic, sessions/SessionTopBarX(topic, sessions/' ../ab_cloud-libs-shared/libs/ai/src/commonMain/kotlin/com/diegonmarcos/superapp/ai/AiForumChat.kt" "B9 order must be top bar"

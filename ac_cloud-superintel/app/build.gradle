@@ -86,7 +86,10 @@ def routerHost = fleetUrl((buildJson.mcp_router?.host_service ?: '') as String)
 if (!routerHost || !buildJson.mcp_router?.path)
     throw new GradleException("build.json::mcp_router needs a host_service with a public address in the fleet catalogue and a path (#2523)")
 def routerUrl = new URI(routerHost).resolve(buildJson.mcp_router.path as String).toString()
-def sectionData = [topics: buildJson.topics, models: [api_providers: buildJson.api_providers]]
+// #2524 Models > Tasks lists Cloud Tools' quick tasks: that app's declaration, never a copy (only the fields shown)
+def quickTasks = new groovy.json.JsonSlurper().parse(file('../../ac_cloud-tools-small-llms/build.json')).tools.tasks.collect { it.subMap(['id', 'label', 'blurb', 'worker', 'max_tokens']) }
+def modelsData = [api_providers: buildJson.api_providers, quick_tasks: quickTasks]
+def sectionData = [topics: buildJson.topics, models: modelsData]
 def uiSectionsB64    = b64(buildJson.ui.sections.collect { sectionData.containsKey(it.id) ? it + [data: sectionData[it.id]] : it })
 def uiBottomNav      = buildJson.ui.bottom_nav.join(',')
 def uiDefaultSection = (buildJson.ui.default_section ?: buildJson.ui.bottom_nav[0]).toString()
@@ -211,6 +214,9 @@ dependencies {
     commonMainImplementation project(':libs:chat')   // #2490 commonMain reads JSON through libs:chat's facade (org.json itself on Android)
     commonMainImplementation project(':libs:ai')   // #2490 SiAi, the key source and the chat's windows are shared
     commonMainImplementation project(':libs:bottomnav')   // #2490 Decl and CgcLayout are shared
+    commonMainImplementation project(':libs:ui-nav-bars')   // #2490 SiShell is shared
+    commonMainImplementation project(':libs:theme-background')
+    commonMainImplementation 'org.jetbrains.compose.material:material-icons-extended:1.7.3'
     commonMainImplementation project(':libs:ui-kit')   // #2490 the AIs and Cost pages draw the Store's dense row
     commonMainImplementation project(':libs:ai-usage')   // #2490 the Cost page's model
     commonMainImplementation project(':libs:fleet-data-client')   // #2490 the Specialists' row model (MlCatalog)
@@ -280,13 +286,14 @@ tasks.withType(Test).configureEach {
 // ── #2490 the web build (-Pfleet.wasm=true): app/src/wasmJsMain over the same src/commonMain as the APK; published by the Ship's WASM job ──
 if (findProperty('fleet.wasm') == 'true') {
     // no chat or feed declaration in the page: of the sections' `data` only the model APIs (Models > Router) go in
-    ext.fleetWebDocs = [ui_sections: b64(buildJson.ui.sections.collect { it.id == 'models' ? it + [data: [api_providers: buildJson.api_providers]] : it }), ui_bottom_nav: uiBottomNav, ui_default_section: uiDefaultSection,
+    ext.fleetWebDocs = [ui_sections: b64(buildJson.ui.sections.collect { it.id == 'models' ? it + [data: modelsData] : it }), ui_bottom_nav: uiBottomNav, ui_default_section: uiDefaultSection,
                         web_unavailable: groovy.json.JsonOutput.toJson(buildJson.web.unavailable)]
     // the gateway's address is its public leg in the fleet declaration: no mesh address reaches the page
     def fleetServices = new groovy.json.JsonSlurper().parse(file('../../aa_cloud-superapp/data/fleet-endpoints.json')).fleet_endpoints.services
     def webGateway = fleetServices.find { it.id == buildJson.web.ai.gateway_service }?.browser_url
     if (!webGateway) throw new GradleException("build.json::web.ai.gateway_service has no public route in fleet-endpoints.json")
-    ext.fleetWebDocs.web_ai = groovy.json.JsonOutput.toJson([gateway_url: webGateway, router_url: routerUrl, routing_url: fleetUrl(c3RouterService)])
+    ext.fleetWebDocs.web_ai = groovy.json.JsonOutput.toJson([gateway_url: webGateway, router_url: routerUrl, routing_url: fleetUrl(c3RouterService),
+                                                    version: fleetVersionName(buildJson.android.version_name), sha: shortSha])
     // web.size_budget_mb: no source map, and the declarations and the fallback font ship gzip-packed outside the wasm
     tasks.matching { it.name.endsWith('Webpack') }.configureEach { sourceMaps = false }
     ext.fleetWebPacked = true

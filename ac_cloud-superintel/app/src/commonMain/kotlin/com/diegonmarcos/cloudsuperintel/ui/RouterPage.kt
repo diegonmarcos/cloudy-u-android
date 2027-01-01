@@ -47,7 +47,7 @@ object RouterTags {
 /** #2503 Models > Router: every declared model API, its live state, what it routes and its endpoints. */
 @OptIn(ExperimentalEncodingApi::class)
 @Composable
-fun RouterPage(modifier: Modifier = Modifier) {
+fun RouterPage(modifier: Modifier = Modifier, header: @Composable () -> Unit = {}) {
     val ctx = siContext()
     val providers = remember { RouterDecl.fromSections(Base64.Default.decode(bakedSectionsB64).decodeToString()) }
     var round by remember { mutableIntStateOf(0) }
@@ -58,6 +58,7 @@ fun RouterPage(modifier: Modifier = Modifier) {
     val ink = MaterialTheme.colorScheme.onSurface
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp).testTag(RouterTags.PAGE), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        header()
         providers.forEach { p ->
             Text(p.label, style = MaterialTheme.typography.titleLarge, color = ink)
             Text(p.service, style = MaterialTheme.typography.bodySmall, color = dim)

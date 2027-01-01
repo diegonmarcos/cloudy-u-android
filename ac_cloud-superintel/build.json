@@ -46,7 +46,7 @@
     "gh_asset": "Cloud-SuperIntel.wasm.zip",
     "portal_slug": "cloud-superintel",
     "size_budget_mb": 20,
-    "inputs": ["../ab_cloud-libs-shared/libs/ai/src/main/assets", "../aa_cloud-superapp/data/fleet-endpoints.json", "../aa_cloud-superapp/data/constellation-fleet.json", "../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json"],
+    "inputs": ["../ab_cloud-libs-shared/libs/ai/src/main/assets", "../aa_cloud-superapp/data/fleet-endpoints.json", "../aa_cloud-superapp/data/constellation-fleet.json", "../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "../ac_cloud-tools-small-llms/build.json"],
     "ai": {"gateway_service": "ai-gateway", "_doc": "The gateway's public browser_url in the fleet declaration; the page holds no key, the person gives it the fleet bearer."},
     "docs": {
       "tools-models": "../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json",
@@ -67,7 +67,7 @@
     "unavailable": {
       "not_yet": "This page is not in the web build yet. It works in the Cloud SuperIntel app on Android.",
       "phone": "This needs the phone: open it in the Cloud SuperIntel app on Android.",
-      "phone_pages": ["perms", "update", "health", "storage", "backup", "export", "cache", "logcat", "xray", "remote", "notifications", "specialists_lite", "specialists_tiny"],
+      "phone_pages": ["general", "perms", "update", "health", "storage", "backup", "export", "cache", "logcat", "xray", "remote", "notifications", "specialists_lite", "specialists_tiny"],
       "topics": "The web build is not signed in to a chat source yet: Topics works in the Cloud SuperIntel app on Android.",
       "media": "Video and audio play in the Cloud SuperIntel app on Android."
     }
@@ -319,7 +319,7 @@
     }
   },
   "ui": {
-    "_doc": "#868 THE nav declaration (libs:bottomnav NavDecl) of Cloud SuperIntel: four sections on the bottom nav, Topics, SI, Models and Context (#2503: Notebook is a Topics page, Local | Telegram | Notebook; the app's own Configs section is `configs`, drawn as Settings > Apps Configs; Models > Router shows the declared C3 ML Router, data in `api_providers`) (#2083: CGCs moved from the bar into Context, and Topics took its slot; #1854: Tools became Models, AIs became Context, and Cost left the bar: it is the top-right Cost window), and Configs behind the first row. Notebook (Notebooks, Sources, Chat, Studio) is the Topics page with its own one-row strip; SI is the router chat alone (one page, so no second row); Topics is the Telegram-style chat list (folder tabs, then a group's topic rail; data in `topics`); CGCs is the last child page of Context (after Skills), a container page that keeps the former section's two-row grouping: its `nav_mode` is `horizontal_two_rows` and its `groups` are the six rows (libs:ui-nav-bars NavSectionLayout over the page's own pages, the app builds that section from this page; the user may switch it to one row or the side menu in Configs), field for field the old section (test/fixtures/cgcs-parity.json, test-superintel-cgcs-parity.sh and CgcsParityTest hold it): one persona chat per entry of assets/si/personas.json that has a `group`, in six groups (Deep Science: Math, Physics, Chemistry; Engineers: Energy, Manufacturing, Robotics; Production: CTO; Medicine: Biology, Neuroscience; Business: Lawyer, Asset Manager; General: Wiki AI). The SI and CGCs page ids ARE the personas' ids and the CGC groups ARE personas.json's `group` values (test-superintel-app.sh and PersonasTest hold them in step, both ways). Configs has Models, Backend | General, Perms, About. Every icon is a libs:ui-icons name. The Profile icon at the top right of the first row opens extapp:cloud-account; the sessions drawer is the hamburger's. Models = Agents (the Agent and Model pickers; id tools_pickers), Models (the model catalogue by Core, each Core with the full OpenRouter metadata table; id tools_models), Tasks, API (the API accounts and keys, moved from AIs; id apis). Context = Plugins, MCP-KG (the KG MCP servers), MCP-Tools (the former MCP list, every server; id mcp), Hooks, Skills: the Context pages are data, their page ids are keys of assets/ai/pages.json (test-superintel-ais.sh and test-superintel-parity.sh hold them in step), each page selects groups of the derived assets (mcp, dotfiles, plugins from the cloudy-u-linux SOT by tools/derive-ai-data.py; mcp-kg is the composer's KG buckets), and every row of the former pages is shown on exactly one of them. The Cost window (top-right icon of the SI first row) draws the pages.json `cost` page, the usage table the Cloud SuperApp's Notify AI badge reads (Claude and OpenRouter side by side). The SI tab's left rail is the user's chat sessions and its composer carries the AI tooling ((+) attach, Task, Specialist, Agent, Model, Effort, Mode, Plugins | Cloudy Apps, Weby Apps | Repos, Skills | Hooks, More; image in and out inline).",
+    "_doc": "#868 THE nav declaration (libs:bottomnav NavDecl) of Cloud SuperIntel: four sections on the bottom nav, Topics, SI, Models and Context (#2503: Notebook is a Topics page, Local | Telegram | Notebook; the app's own Configs section is `configs`, drawn as Settings > Apps Configs; Models > Cloudy AI Router shows the declared C3 ML Router, data in `api_providers`) (#2083: CGCs moved from the bar into Context, and Topics took its slot; #1854: Tools became Models, AIs became Context, and Cost left the bar: it is the top-right Cost window), and Configs behind the first row. Notebook (Notebooks, Sources, Chat, Studio) is the Topics page with its own one-row strip; SI is the router chat alone (one page, so no second row); Topics is the Telegram-style chat list (folder tabs, then a group's topic rail; data in `topics`); CGCs is the last child page of Context (after Skills), a container page that keeps the former section's two-row grouping: its `nav_mode` is `horizontal_two_rows` and its `groups` are the six rows (libs:ui-nav-bars NavSectionLayout over the page's own pages, the app builds that section from this page; the user may switch it to one row or the side menu in Configs), field for field the old section (test/fixtures/cgcs-parity.json, test-superintel-cgcs-parity.sh and CgcsParityTest hold it): one persona chat per entry of assets/si/personas.json that has a `group`, in six groups (Deep Science: Math, Physics, Chemistry; Engineers: Energy, Manufacturing, Robotics; Production: CTO; Medicine: Biology, Neuroscience; Business: Lawyer, Asset Manager; General: Wiki AI). The SI and CGCs page ids ARE the personas' ids and the CGC groups ARE personas.json's `group` values (test-superintel-app.sh and PersonasTest hold them in step, both ways). Configs has Models, Backend | General, Perms, About. Every icon is a libs:ui-icons name. The Profile icon at the top right of the first row opens extapp:cloud-account; the sessions drawer is the hamburger's. Models (#2524) = three rows: Cloudy AI Router (Overview | Costs | Activity; Agents and the old model catalogue open from Overview) | OpenRouter API; LLM Frontier, Text, Search, Audio & Speech, Image, Video; NOT LLM Small, Lite, Tiny, Tasks. Context = Plugins, MCP-KG (the KG MCP servers), MCP-Tools (the former MCP list, every server; id mcp), Hooks, Skills: the Context pages are data, their page ids are keys of assets/ai/pages.json (test-superintel-ais.sh and test-superintel-parity.sh hold them in step), each page selects groups of the derived assets (mcp, dotfiles, plugins from the cloudy-u-linux SOT by tools/derive-ai-data.py; mcp-kg is the composer's KG buckets), and every row of the former pages is shown on exactly one of them. The Cost window (top-right icon of the SI first row) draws the pages.json `cost` page, the usage table the Cloud SuperApp's Notify AI badge reads (Claude and OpenRouter side by side). The SI tab's left rail is the user's chat sessions and its composer carries the AI tooling ((+) attach, Task, Specialist, Agent, Model, Effort, Mode, Plugins | Cloudy Apps, Weby Apps | Repos, Skills | Hooks, More; image in and out inline).",
     "bottom_nav": [
       "topics",
       "si",
@@ -348,17 +348,80 @@
         "id": "models",
         "label": "Models",
         "icon": "memory",
+        "nav_mode": "horizontal_two_rows",
+        "_doc_pages": "#2524 three rows: ROUTERS, LLM (page id llm_<model-tabs tab>), NOT LLM. page_aliases: an id of before the change, as the page that holds it now.",
+        "page_views": {
+          "tools_pickers": "agents"
+        },
+        "page_aliases": {
+          "tools_pickers": "router",
+          "tools_models": "llm_frontier"
+        },
         "pages": [
           {
-            "id": "tools_pickers",
-            "label": "Agents",
-            "icon": "smart_toy",
+            "id": "router",
+            "label": "Cloudy AI Router",
+            "icon": "route",
             "pages": []
           },
           {
-            "id": "tools_models",
-            "label": "Models",
-            "icon": "psychology",
+            "id": "apis",
+            "label": "OpenRouter API",
+            "icon": "api",
+            "pages": []
+          },
+          {
+            "id": "llm_frontier",
+            "label": "Frontier",
+            "icon": "star",
+            "pages": []
+          },
+          {
+            "id": "llm_text",
+            "label": "Text",
+            "icon": "edit_note",
+            "pages": []
+          },
+          {
+            "id": "llm_search",
+            "label": "Search",
+            "icon": "search",
+            "pages": []
+          },
+          {
+            "id": "llm_audio",
+            "label": "Audio & Speech",
+            "icon": "mic",
+            "pages": []
+          },
+          {
+            "id": "llm_image",
+            "label": "Image",
+            "icon": "palette",
+            "pages": []
+          },
+          {
+            "id": "llm_video",
+            "label": "Video",
+            "icon": "video",
+            "pages": []
+          },
+          {
+            "id": "llm_small",
+            "label": "Small",
+            "icon": "bolt",
+            "pages": []
+          },
+          {
+            "id": "specialists_lite",
+            "label": "Lite",
+            "icon": "memory",
+            "pages": []
+          },
+          {
+            "id": "specialists_tiny",
+            "label": "Tiny",
+            "icon": "memory",
             "pages": []
           },
           {
@@ -366,52 +429,40 @@
             "label": "Tasks",
             "icon": "edit_note",
             "pages": []
-          },
-          {
-            "id": "specialists_lite",
-            "label": "Specialists Lite",
-            "icon": "memory",
-            "pages": []
-          },
-          {
-            "id": "specialists_tiny",
-            "label": "Specialists Tiny",
-            "icon": "memory",
-            "pages": []
-          },
-          {
-            "id": "apis",
-            "label": "API",
-            "icon": "api",
-            "pages": []
-          },
-          {
-            "id": "router",
-            "label": "Router",
-            "icon": "route",
-            "pages": []
           }
         ],
         "groups": [
           {
-            "id": "agents_models_tasks",
-            "label": "Agents, Models, Tasks, Specialists",
-            "icon": "memory",
+            "id": "routers",
+            "label": "ROUTERS",
+            "icon": "route",
             "pages": [
-              "tools_pickers",
-              "tools_models",
-              "tools_tasks",
-              "specialists_lite",
-              "specialists_tiny"
+              "router",
+              "apis"
             ]
           },
           {
-            "id": "api",
-            "label": "API",
-            "icon": "api",
+            "id": "llm",
+            "label": "LLM",
+            "icon": "psychology",
             "pages": [
-              "apis",
-              "router"
+              "llm_frontier",
+              "llm_text",
+              "llm_search",
+              "llm_audio",
+              "llm_image",
+              "llm_video"
+            ]
+          },
+          {
+            "id": "not_llm",
+            "label": "NOT LLM",
+            "icon": "memory",
+            "pages": [
+              "llm_small",
+              "specialists_lite",
+              "specialists_tiny",
+              "tools_tasks"
             ]
           }
         ]
@@ -1033,6 +1084,7 @@
     ]
   },
   "api_providers": {
+    "routing_rules": [{"id": "balanced", "text": "quality first, cost cap then cheaper fallback", "state": "declared, not enforced by the router yet"}, {"id": "cheap", "text": "cheapest model that passes the task", "state": "declared, not enforced by the router yet"}, {"id": "private", "text": "fleet or on-device only, never a public API", "state": "declared, not enforced by the router yet"}, {"id": "fallback order", "text": "next model of the rule when one fails or hits a limit", "state": "declared, not enforced by the router yet"}],
     "_doc": "#2503 the model APIs this app calls, shown under Models > Router with live status. `service` is a fleet catalogue name (ac_cloud-account/build.json::fleet_endpoints): the build bakes its mesh and public addresses, no host is written here. `endpoints` are the gateway's own routes (infra-ai_c3-ml-routing-api).",
     "providers": [
       {
