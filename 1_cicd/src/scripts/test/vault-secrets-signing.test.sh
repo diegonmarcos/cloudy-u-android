@@ -3,7 +3,7 @@
 # against a fake vault laid out both ways. MIN is the number of build.sh moved so far: it only goes up, wave by wave.
 set -u
 ROOT="${1:-$(cd "$(dirname "$0")/../../../.." && pwd)}"
-MIN=14
+MIN=19
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 STUB='
   _decl() { case "$1" in *vault_ssh_key*) ;; *keystore*) echo Shared/k/release.jks;; *) echo Shared/k/s.yaml;; esac; }

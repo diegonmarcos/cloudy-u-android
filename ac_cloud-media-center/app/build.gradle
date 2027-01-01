@@ -40,6 +40,7 @@ dependencies {
     commonMainImplementation 'io.coil-kt.coil3:coil-compose:3.3.0'
     commonMainImplementation 'io.coil-kt.coil3:coil-network-ktor3:3.3.0'
     implementation 'io.ktor:ktor-client-okhttp:3.2.3'
+    implementation project(':libs:crash')   // SafeEncryptedPrefs: the sync tokens
     implementation project(':libs:web-core')   // the one-time read of the old webview's storage
     testImplementation 'junit:junit:4.13.2'
 }

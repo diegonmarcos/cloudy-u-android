@@ -139,14 +139,14 @@ private fun videoCard(v: Video, durations: Boolean = true) = Card(
     url = youtubeUrl(v.id),
 )
 
-fun videoBlocks(data: VideosData, st: Query): List<Block> = data.playlists
+fun videoBlocks(data: VideosData, st: Query, durations: Boolean = true): List<Block> = data.playlists
     .filter { st.section.isEmpty() || it.name == st.section }
     .flatMap { list ->
         val videos = list.videos.filter { matches(st.q, it.title, list.name) }
         if (videos.isEmpty()) {
             emptyList()
         } else {
-            listOf(Block.Heading("${list.name} · ${plural(videos.size, "video")}"), Block.Cards(videos.map { videoCard(it) }, Shape.VIDEO))
+            listOf(Block.Heading("${list.name} · ${plural(videos.size, "video")}"), Block.Cards(videos.map { videoCard(it, durations) }, Shape.VIDEO))
         }
     }.ifEmpty { listOf(Block.Empty("No video matches.")) }
 
@@ -165,11 +165,11 @@ fun bookUrl(book: Book): String = if (book.isbn.isNotEmpty()) {
     "https://openlibrary.org/search?q=" + encodeComponent("${book.title} ${book.author}")
 }
 
-fun bookBlocks(data: BooksData, st: Query): List<Block> {
+fun bookBlocks(data: BooksData, st: Query, covers: Boolean = true): List<Block> {
     val books = data.books.filter { matches(st.q, it.title, it.author) }
     if (books.isEmpty()) return listOf(Block.Empty("No book matches."))
     val cards = books.map {
-        val cover = if (it.isbn.isEmpty()) null else "https://covers.openlibrary.org/b/isbn/${it.isbn}-M.jpg?default=false"
+        val cover = if (!covers || it.isbn.isEmpty()) null else "https://covers.openlibrary.org/b/isbn/${it.isbn}-M.jpg?default=false"
         Card(it.title, it.author, image = cover, color = it.spine, url = bookUrl(it))
     }
     return listOf(Block.Cards(cards, Shape.POSTER))

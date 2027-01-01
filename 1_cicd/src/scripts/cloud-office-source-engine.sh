@@ -212,8 +212,10 @@ _resolve_signing() {
     fi
     local vault keystore secrets
     vault="${VAULT_DIR:-$HOME/git/cloud-vault}"
-    keystore="$vault/$(_json '.signing.vault_keystore')"
-    secrets="$vault/$(_json '.signing.vault_secrets')"
+    keystore="$(_json '.signing.vault_keystore')"; secrets="$(_json '.signing.vault_secrets')"
+    # #2517 the vault's Shared/ is becoming Secrets/: read whichever the checkout has.
+    if [ -d "$vault/Secrets" ]; then keystore="${keystore/#Shared\//Secrets/}"; secrets="${secrets/#Shared\//Secrets/}"; fi
+    keystore="$vault/$keystore"; secrets="$vault/$secrets"
     [ -f "$keystore" ] || die "signing: the shared constellation keystore is missing at $keystore — no other key is allowed"
     command -v sops >/dev/null 2>&1 || die "signing: sops is not on PATH"
     ANDROID_KEYSTORE_FILE="$keystore"

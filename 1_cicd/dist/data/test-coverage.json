@@ -197,7 +197,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": false,
-      "unit_test_sources": 4,
+      "unit_test_sources": 5,
       "workflow": "ship-cloud-media-center.yml"
     },
     "ac_cloud-myterminal": {
