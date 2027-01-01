@@ -37,7 +37,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * #2515 the two universal ID cards of libs:vcard. They are public, and only with what the owner made public: the guard below reads
- * every string of `ids` and fails on anything shaped like a document number, a date, an MRZ, a picture or a typed phone.
+ * every string of `ids` and fails on anything shaped like a document number, a date, an MRZ, a picture or a typed phone. The one
+ * exception is each card's own universal ID number (DNI/NIE, CPF), once, on its front.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w411dp-h891dp")
@@ -72,8 +73,18 @@ class IdCard2515Test {
         }
     }
 
+    // the two numbers the owner made public: card to (label, shape)
+    private val public = mapOf("id-es" to ("DNI / NIE" to Regex("[XYZ]\\d{7}[A-Z]|\\d{8}[A-Z]")), "id-br" to ("CPF" to Regex("\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}")))
+
     private fun leaks(declared: String): List<String> {
-        val found = ArrayList<Pair<String, String>>().also { strings(JSONObject(declared).getJSONArray("ids"), "ids", it) }
+        val cards = JSONObject(declared).getJSONArray("ids")
+        for (i in 0 until cards.length()) {
+            val (label, shape) = public[cards.getJSONObject(i).getString("id")] ?: continue
+            val front = cards.getJSONObject(i).getJSONArray("front")
+            val at = (0 until front.length()).firstOrNull { front.getJSONObject(it).getString("label") == label && shape.matches(front.getJSONObject(it).getString("value")) }
+            if (at != null) front.remove(at)
+        }
+        val found = ArrayList<Pair<String, String>>().also { strings(cards, "ids", it) }
         return found.filterNot { (key, value) ->
             when (key) {
                 "frontMap", "backMap" -> value.matches(Regex("[MLZ0-9 .,-]+"))
@@ -89,13 +100,20 @@ class IdCard2515Test {
             val mutant = edit { it.id(0).getJSONArray("front").put(JSONObject().put("label", "x").put("value", secret)) }
             assertEquals(secret, listOf("value"), leaks(mutant))
         }
+        // a second number under the allowed label, and one card's number on the other card, are still leaks
+        for ((i, label, value) in listOf(Triple(0, "DNI / NIE", "X1234567L"), Triple(1, "CPF", "000.000.000-00"), Triple(0, "CPF", "000.000.000-00"))) {
+            val mutant = edit { it.id(i).getJSONArray("front").put(JSONObject().put("label", label).put("value", value)) }
+            assertEquals(label, listOf("value"), leaks(mutant))
+        }
     }
 
     @Test fun `the cards hold the fields of the approved mocks that are public, and no other`() {
         val es = card("id-es")
+        val dni = es.front().toMap().getValue("DNI / NIE")
+        assertTrue(public.getValue("id-es").second.matches(dni))
         assertEquals(
             listOf(
-                "Apellidos / Surname" to "COELHO MARCOS", "Nombre / Name" to "DIEGO", "Nacionalidad / Nationality" to "ESP", "Ciudadanía / Citizenship" to "Español de Origen",
+                "Apellidos / Surname" to "COELHO MARCOS", "DNI / NIE" to dni, "Nombre / Name" to "DIEGO", "Nacionalidad / Nationality" to "ESP", "Ciudadanía / Citizenship" to "Español de Origen",
                 "Servicio militar / Military" to "Teniente", "Idiomas / Languages" to "Português · Español · English",
             ),
             es.front(),
@@ -104,7 +122,9 @@ class IdCard2515Test {
         assertEquals(listOf("Email" to "me@diegonmarcos.com", "Teléfono" to "+00 000 000 000"), es.back()["CONTACTO"])
         assertEquals("Diego Coelho Marcos", es.name)
         val br = card("id-br")
-        assertEquals(listOf("Nome / Name" to "DIEGO NEPOMUCENO MARCOS", "Nacionalidade" to "BRASILEIRA", "Reservista" to "Tenente"), br.front())
+        val cpf = br.front().toMap().getValue("CPF")
+        assertTrue(public.getValue("id-br").second.matches(cpf))
+        assertEquals(listOf("Nome / Name" to "DIEGO NEPOMUCENO MARCOS", "CPF" to cpf, "Nacionalidade" to "BRASILEIRA", "Reservista" to "Tenente"), br.front())
         assertEquals(listOf("MILITAR", "CONTATO", "VISAS"), br.identity!!.back.map { it.title })
         // unserved: the phone draws no row, nothing stands in for it
         assertEquals(listOf("Email" to "me@diegonmarcos.com"), card("id-es", data = null).back()["CONTACTO"])
@@ -154,6 +174,7 @@ class IdCard2515Test {
         compose.setContent { Column(Modifier.verticalScroll(rememberScrollState())) { VCardView(card) } }
         compose.onNodeWithTag("idcard:flag:de", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("Español de Origen", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText(card.front().toMap().getValue("DNI / NIE"), useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("Português · Español · English", useUnmergedTree = true).assertIsDisplayed()   // the last field
         compose.onNodeWithTag("vcard:id-es:download-all", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("vcard:id-es:card").performClick()
