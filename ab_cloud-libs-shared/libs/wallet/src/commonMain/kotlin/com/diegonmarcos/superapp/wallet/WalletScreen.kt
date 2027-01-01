@@ -50,7 +50,7 @@ internal val AddCardSentinel = WalletStore.Card(
     accent  = 0xFF000000L,
 )
 
-/** The whole wallet: the deck, the lists, the bar. [start] opens one section or Events page of build.json::ui (a web address). */
+/** The whole wallet: the tabs, their filter strips and pages, the bar. [start] opens one section or page of build.json::ui (a web address). */
 @Composable
 fun WalletScreen(modeState: MutableState<WalletMode>, env: WalletEnv, host: WalletHost?, start: String? = null) {
     CompositionLocalProvider(LocalWalletEnv provides env, LocalWalletHost provides host) { WalletContent(modeState, env, host, start) }
@@ -68,10 +68,26 @@ private fun WalletContent(modeState: MutableState<WalletMode>, env: WalletEnv, h
     // ui.default_section.
     val nav = remember(host) { host?.nav ?: NavDecl.EMPTY }
     val startSub = remember(start) { TicketsSubTab.entries.firstOrNull { it.page == start } }
+    // #2528 an address is a section or one of its filter pages
+    val startSection = remember(start) { nav.sections.firstOrNull { s -> s.id == start || s.pages.any { it.id == start } }?.id ?: start }
     var tab   by remember {
         mutableStateOf(
-            if (startSub != null) WalletTab.Tickets else (start ?: nav.default()?.id)?.let(::walletTabOf) ?: WalletTab.Pay,
+            if (startSub != null) WalletTab.Tickets else (startSection ?: nav.default()?.id)?.let(::walletTabOf) ?: WalletTab.Wallet,
         )
+    }
+    var filters by remember { mutableStateOf(start?.let { id -> walletTabOf(startSection.orEmpty())?.let { mapOf(it to id) } }.orEmpty()) }
+    var side  by remember { mutableStateOf<WalletSide?>(null) }
+    var focus by remember { mutableStateOf<String?>(null) }
+    var note  by remember { mutableStateOf<String?>(null) }
+    /** The tab's chosen filter page, the section's first one until another is. */
+    fun pageOf(t: WalletTab) = filters[t]?.takeIf { f -> nav.section(t.section)?.pages.orEmpty().any { it.id == f } }
+        ?: nav.section(t.section)?.pages?.firstOrNull()?.id.orEmpty()
+    fun filterOf(t: WalletTab) = pageOf(t).substringAfter('_', "all")
+    fun show(next: WalletTab) {
+        tab = next
+        side = null
+        focus = null
+        note = null
     }
     var ticketsSub          by remember { mutableStateOf(startSub ?: TicketsSubTab.Events) }
     var ticketsShowArchive  by remember { mutableStateOf(false) }
@@ -82,12 +98,11 @@ private fun WalletContent(modeState: MutableState<WalletMode>, env: WalletEnv, h
     val refresh: () -> Unit = { cards = orderedCards(WalletStore.all(env)) }
 
     // ── Tab filtering ──────────────────────────────────────────────────────
-    val bankingKinds = setOf("credit", "debit", "virtual_debit")
     val passKinds    = setOf("transit", "gym")
 
-    val cardsForTab = remember(cards, tab, ticketsSub, ticketsShowArchive, bookingsShowArchive) {
+    val cardsForTab = remember(cards, tab, filters, ticketsSub, ticketsShowArchive, bookingsShowArchive) {
         when (tab) {
-            WalletTab.Pay   -> cards.filter { !it.isTicket && it.category.isEmpty() && it.kind in bankingKinds }
+            WalletTab.Pay   -> payCards(cards, filterOf(WalletTab.Pay))
             WalletTab.IDs     -> idCards(cards, CountryFilter.All)
             WalletTab.Tickets -> when (ticketsSub) {
                 TicketsSubTab.Events   -> cards.filter {
@@ -100,6 +115,7 @@ private fun WalletContent(modeState: MutableState<WalletMode>, env: WalletEnv, h
                 TicketsSubTab.Calendar -> cards.filter { it.isTicket }
             }
             WalletTab.Vcards  -> vcardCards(cards, CountryFilter.All)
+            WalletTab.Wallet,
             WalletTab.Home    -> emptyList()
             WalletTab.Config  -> emptyList()
         }
@@ -121,7 +137,7 @@ private fun WalletContent(modeState: MutableState<WalletMode>, env: WalletEnv, h
         if (target == null) {
             env.openMe()
         } else {
-            tab = target
+            show(target)
             mode = WalletMode.Idle
             if (target == WalletTab.Tickets) ticketsSub = walletSubTabOf(page)
         }
@@ -142,26 +158,29 @@ private fun WalletContent(modeState: MutableState<WalletMode>, env: WalletEnv, h
     androidx.compose.runtime.CompositionLocalProvider(com.diegonmarcos.superapp.bottomnav.LocalNavChromeCollapse provides collapse) {
     // #2499 a host's first row sits above everything the wallet draws; without one the wallet is as it was
     val frame: @Composable (@Composable () -> Unit) -> Unit = { content ->
-        if (host == null) content() else host.Frame(tab.section, { id -> walletTabOf(id)?.let { tab = it; mode = WalletMode.Idle } }, content)
+        if (host == null) content() else host.Frame(tab.section, { id -> walletTabOf(id)?.let { show(it); mode = WalletMode.Idle } }, content)
     }
     frame {
+    CompositionLocalProvider(LocalWalletSay provides { line: String? -> note = line }) {
     Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0B0414))) {
         Column(modifier = Modifier.fillMaxSize()) {
             if (!hideChrome) {
-                // Tickets inner sub-tab strip. The top-level tabs are the bottom nav below (#531).
-                if (tab == WalletTab.Tickets) {
-                    TicketsSubTabStrip(
-                        nav = nav,
-                        host = host,
-                        selected = ticketsSub,
-                        onSelect = { next ->
-                            if (next != ticketsSub) {
-                                ticketsSub = next
-                                ticketsShowArchive = false
-                                bookingsShowArchive = false
-                            }
-                        },
-                    )
+                // the filter strip, then "My <Tab>" and the tab's icons. The top-level tabs are the bottom nav below (#531).
+                WalletFilterStrip(nav, host, tab, if (tab == WalletTab.Tickets) ticketsSub.page else pageOf(tab)) { next ->
+                    side = null
+                    if (tab != WalletTab.Tickets) {
+                        filters = filters + (tab to next)
+                        mode = WalletMode.Idle
+                    } else if (walletSubTabOf(next) != ticketsSub) {
+                        ticketsSub = walletSubTabOf(next)
+                        ticketsShowArchive = false
+                        bookingsShowArchive = false
+                    }
+                }
+                if (walletSides(tab).isNotEmpty()) {
+                    com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility {
+                        WalletMyRow(tab, side) { side = it; mode = WalletMode.Idle }
+                    }
                 }
             }
             Box(modifier = Modifier.fillMaxWidth().weight(1f).nestedScroll(collapse)) {
@@ -187,8 +206,31 @@ private fun WalletContent(modeState: MutableState<WalletMode>, env: WalletEnv, h
                             )
                         }
                     }
-                    else -> when (tab) {
-                        WalletTab.Vcards -> WalletVcardsTab()
+                    else -> if (side != null) {
+                        WalletSidePage(
+                            side = side!!,
+                            tab = tab,
+                            cards = cards,
+                            onOpen = { mode = WalletMode.Full(it.id) },
+                            onDocument = { doc -> show(WalletTab.IDs); focus = doc.id; filters = filters - WalletTab.IDs },
+                            onAdd = { showAddSheet = true },
+                        )
+                    } else when (tab) {
+                        WalletTab.Vcards -> WalletVcardsTab(filterOf(WalletTab.Vcards), vcardCards(cards, CountryFilter.All)) { mode = WalletMode.Full(it.id) }
+                        WalletTab.Wallet -> WalletHomeTab(
+                            cards = cards,
+                            onOpen = { mode = WalletMode.Full(it.id) },
+                            onQuick = { quick ->
+                                if (quick.document.isEmpty()) {
+                                    show(WalletTab.Vcards)
+                                    filters = filters + (WalletTab.Vcards to "vcards_ids")
+                                } else {
+                                    show(WalletTab.IDs)
+                                    focus = quick.document
+                                    filters = filters - WalletTab.IDs
+                                }
+                            },
+                        )
                         WalletTab.Home -> host?.HomeGrid(
                             nav.sections.filter { it.id != WalletTab.Home.section },
                             onHomeTile,
@@ -240,33 +282,24 @@ private fun WalletContent(modeState: MutableState<WalletMode>, env: WalletEnv, h
                             }
                         }
 
-                        WalletTab.IDs -> WalletDocumentsTab(
-                            cards     = cardsForTab,
-                            vcards    = false,
-                            onCardTap = { mode = WalletMode.Full(it.id) },
-                        )
+                        WalletTab.IDs -> WalletIdsTab(filterOf(WalletTab.IDs), focus, cards) { mode = WalletMode.Full(it.id) }
 
-                        WalletTab.Pay -> WalletDeck(
+                        WalletTab.Pay -> WalletPayTab(
                             cards        = cardsForTab,
                             mode         = m,
                             onModeChange = { mode = it },
                             onAddTap     = { showAddSheet = true },
                             onOpenVcard  = onOpenVcard,
-                            showAddTile  = true,
                         )
                     }
                 }
-                // Bottom-right corner of the CONTENT, floating over the deck and above the bottom
-                // nav — the nav is for where you are going, this is for how the app behaves.
-                if (!hideChrome) {
-                    Box(modifier = Modifier.align(Alignment.BottomEnd)) {
-                        com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility {
-                            WalletConfigGear(active = tab == WalletTab.Config) {
-                                tab  = WalletTab.Config
-                                mode = WalletMode.Idle
-                            }
-                        }
-                    }
+                // what a copy, save or share answered; a tap dismisses it
+                note?.let {
+                    Text(
+                        it, color = Color.White, fontSize = 12.sp,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp).clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xF0262633)).clickable { note = null }.padding(horizontal = 14.dp, vertical = 8.dp),
+                    )
                 }
             }
             // #531/#533 the wallet's top-level tabs, on the fleet's one bottom nav, at the BOTTOM.
@@ -276,8 +309,8 @@ private fun WalletContent(modeState: MutableState<WalletMode>, env: WalletEnv, h
                     selected = tab,
                     collapsed = collapse.collapsed,
                     onSelect = { next ->
-                        if (next != tab) {
-                            tab  = next
+                        if (next != tab || side != null) {
+                            show(next)
                             mode = WalletMode.Idle
                             ticketsShowArchive = false
                             calShowArchive = false
@@ -297,6 +330,7 @@ private fun WalletContent(modeState: MutableState<WalletMode>, env: WalletEnv, h
                 },
             )
         }
+    }
     }
     }
     }

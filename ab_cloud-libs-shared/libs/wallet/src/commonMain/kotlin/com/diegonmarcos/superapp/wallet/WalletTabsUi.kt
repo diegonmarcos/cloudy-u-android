@@ -16,14 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import com.diegonmarcos.superapp.bottomnav.BottomNavIsland
+import com.diegonmarcos.superapp.navbarbottom.NavBarBottom
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.bottomnav.islandEntries
-import com.diegonmarcos.superapp.uiicons.UiIcons
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -41,6 +37,8 @@ import androidx.compose.ui.unit.sp
  *  (Tickets / Bookings / Passes / Cal). [section] is the tab's id in build.json::ui.sections (#868). */
 enum class WalletTab(val label: String, val section: String) {
     IDs("IDs", "ids"),
+    /** #2528 the raised centre item, where the wallet opens. */
+    Wallet("Wallet", "wallet"),
     /** Payment cards — the tab is called Pay because that is what you open it
      *  to do; the deck it holds is still the banking cards. */
     Pay("Pay", "pay"),
@@ -49,8 +47,7 @@ enum class WalletTab(val label: String, val section: String) {
     /** Same UI as IDs: the business and imported VCards and the Lnktree > Connect ones (#2489). */
     Vcards("VCards", "vcards"),
     Tickets("Events", "events"),
-    /** Still a destination, no longer a pill: it is the gear at the right end
-     *  of the strip. Kept in the enum because it is where [WalletFragment]
+    /** Still a destination, no longer a pill: it is Settings in the first row. Kept in the enum because it is where [WalletFragment]
      *  routes to render WalletSystemConfigTab — a mode, not a menu entry. */
     Config("Config", "config"),
 }
@@ -66,14 +63,11 @@ enum class TicketsSubTab(val label: String, val page: String) {
 // ─── Tab strips ───────────────────────────────────────────────────────────────
 
 /**
- * The wallet's bottom-nav items are build.json::ui.bottom_nav (#868): IDs · Pay · Home · VCards ·
- * Events (#2489), read through [NavDecl] ([WalletHost.nav]), never listed here.
+ * The wallet's bottom-nav items are build.json::ui.bottom_nav (#868): VCards · IDs · Wallet · Pay · Events (#2528), read through
+ * [NavDecl] ([WalletHost.nav]), never listed here.
  *
- * The strip that used to sit at the TOP is gone (#531): the wallet's top-level navigation is
- * the fleet's one bottom nav, libs:bottomnav's island, at the bottom like every other app.
- * [walletTabOf] maps an item to its destination; "me" has none, because it LEAVES this app for
- * cloud-me (a Home grid tile). Config has an item in ui.sections but none in ui.bottom_nav: it is
- * [WalletConfigGear], floating in the content's corner.
+ * [walletTabOf] maps an item to its destination; "me" has none, because it LEAVES this app for cloud-me (a Home grid tile). Home and
+ * Config are sections but not bar items: the first row opens them.
  */
 internal fun walletTabOf(sectionId: String): WalletTab? = WalletTab.entries.firstOrNull { it.section == sectionId }
 
@@ -82,7 +76,7 @@ internal fun walletSubTabOf(pageId: String): TicketsSubTab =
     TicketsSubTab.entries.firstOrNull { it.page == pageId } ?: TicketsSubTab.Events
 
 /**
- * [nav]'s bar on the shared island. A destination tap moves the pill. Config lights no item.
+ * [nav]'s bar on the fleet's NavBarBottom, which draws the declared centre item (Wallet) raised (#2528). Config lights no item.
  */
 @Composable
 internal fun WalletBottomNav(
@@ -93,60 +87,24 @@ internal fun WalletBottomNav(
     collapsed: Boolean = false,
 ) {
     val entries = nav.islandEntries()
-    // The island is the fleet's, in the fleet's colours: nothing about it is the wallet's to set.
-    // #2099 the island leaves with the rest of the chrome (the shared hide state) and gives its row to the content.
+    // The bar is the fleet's, in the fleet's colours: nothing about it is the wallet's to set.
+    // #2099 it leaves with the rest of the chrome (the shared hide state) and gives its row to the content.
     com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility(modifier) {
-        BottomNavIsland(
+        NavBarBottom(
             entries = entries,
             selectedId = nav.bottomSections().firstOrNull { walletTabOf(it.id) == selected }?.id,
             onSelect = { entry -> walletTabOf(entry.id)?.let(onSelect) },
+            dark = true,
             collapsed = collapsed,
         )
     }
 }
 
-/**
- * Config, as a gear in the bottom-right corner.
- *
- * It floats over the content rather than taking a row of its own: a wallet is
- * a stack of cards and one settings button does not deserve a permanent 44dp
- * band under them. The one control it could cover is [WalletArchiveToggle],
- * which reserves this corner for exactly that reason.
- */
+/** A tab's filter strip: its section's `pages`, drawn by the host ([WalletHost.PageStrip]) on the fleet's PageTabs. */
 @Composable
-internal fun WalletConfigGear(active: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .padding(end = 16.dp, bottom = 16.dp)
-            .clip(CircleShape)
-            .background(if (active) Color(0xFF7C3AED) else Color(0xE62A2140))
-            .clickable { onClick() }
-            .padding(11.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = UiIcons.vector("settings"),
-            contentDescription = "Config",
-            tint = Color.White,
-            modifier = Modifier.size(20.dp),
-        )
-    }
-}
-
-/** Inner sub-tab strip inside the Events section: that section's `pages`, drawn by the host
- *  ([WalletHost.PageStrip]) on the fleet's PageTabs. */
-@Composable
-internal fun TicketsSubTabStrip(
-    nav: NavDecl,
-    host: WalletHost?,
-    selected: TicketsSubTab,
-    onSelect: (TicketsSubTab) -> Unit,
-) {
-    host?.PageStrip(
-        pages = nav.section(WalletTab.Tickets.section)?.pages.orEmpty(),
-        selectedId = selected.page,
-        onSelect = { onSelect(walletSubTabOf(it.id)) },
-    )
+internal fun WalletFilterStrip(nav: NavDecl, host: WalletHost?, tab: WalletTab, selected: String, onSelect: (String) -> Unit) {
+    val pages = nav.section(tab.section)?.pages.orEmpty()
+    if (pages.isNotEmpty()) host?.PageStrip(pages = pages, selectedId = selected, onSelect = { onSelect(it.id) })
 }
 
 // ─── Archive toggle ───────────────────────────────────────────────────────────
@@ -163,10 +121,7 @@ internal fun WalletArchiveToggle(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            // end reserves WalletConfigGear's corner, which floats over this
-            // bar's right edge — a settings tap that lands on Archive instead
-            // is worse than an off-centre bar.
-            .padding(start = 16.dp, end = 68.dp, top = 10.dp, bottom = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         Box(
             modifier = Modifier

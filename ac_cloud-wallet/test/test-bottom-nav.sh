@@ -11,7 +11,7 @@ ok()  { PASS=$((PASS+1)); echo "  PASS: $1"; }
 bad() { FAIL=$((FAIL+1)); echo "  FAIL: $1"; }
 check() { if [ "$1" = "OK" ]; then ok "$2"; else bad "$2: $1"; fi; }
 
-echo "== T1: the top strip is gone and the island is drawn under the content =="
+echo "== T1: the top strip is gone and the bar is drawn under the content =="
 check "$(python3 - "$LIB/src/commonMain/kotlin/com/diegonmarcos/superapp/wallet" <<'PY'
 import os, re, sys
 src = {f: open(os.path.join(sys.argv[1], f)).read() for f in os.listdir(sys.argv[1]) if f.endswith('.kt')}
@@ -20,8 +20,8 @@ for f, t in src.items():
     if re.search(r'\bWalletTabStrip\b', t):
         p.append('%s still names WalletTabStrip - the top strip is back' % f)
 ui = src.get('WalletTabsUi.kt', '')
-if 'BottomNavIsland(' not in ui:
-    p.append('WalletBottomNav does not draw libs:bottomnav BottomNavIsland')
+if 'NavBarBottom(' not in ui:
+    p.append("WalletBottomNav does not draw the fleet's NavBarBottom (libs:ui-nav-bars)")
 frag = src.get('WalletScreen.kt', '')
 nav, content = frag.find('WalletBottomNav('), frag.find('Modifier.fillMaxWidth().weight(1f)')
 if nav < 0:
@@ -30,7 +30,7 @@ elif content < 0 or nav < content:
     p.append('WalletBottomNav is drawn BEFORE the content box - the tabs are at the top again')
 print('; '.join(p) or 'OK')
 PY
-)" "no WalletTabStrip; WalletBottomNav draws the shared island after (below) the content"
+)" "no WalletTabStrip; WalletBottomNav draws the fleet bar after (below) the content"
 
 echo "== T2: the shared module is linked by reference =="
 check "$(python3 - "$APP/build.json" "$LIB/build.gradle" <<'PY'
@@ -42,6 +42,8 @@ if d.get('modules', {}).get('libs:bottomnav', {}).get('dir') != '../ab_cloud-lib
     p.append('build.json modules.libs:bottomnav does not point at the ONE shared module')
 if "project(':libs:bottomnav')" not in g:
     p.append("libs:wallet does not link project(':libs:bottomnav')")
+if "project(':libs:ui-nav-bars')" not in g:
+    p.append("libs:wallet does not link project(':libs:ui-nav-bars')")
 print('; '.join(p) or 'OK')
 PY
 )" "libs:bottomnav declared in build.json and linked by libs:wallet"
@@ -72,11 +74,11 @@ if not re.search(r'weight\(1f\)\.nestedScroll\(collapse\)', frag):
 if not re.search(r'WalletBottomNav\((?:(?!\n {16}\)).)*collapsed\s*=\s*collapse\.collapsed', frag, re.S):
     p.append('WalletScreen does not pass collapse.collapsed to WalletBottomNav')
 nav = ui[ui.find('fun WalletBottomNav('):]
-if not re.search(r'BottomNavIsland\((?:(?!\n {8}\)).)*collapsed\s*=\s*collapsed', nav, re.S):
-    p.append('WalletBottomNav does not forward collapsed to BottomNavIsland')
+if not re.search(r'NavBarBottom\((?:(?!\n {8}\)).)*collapsed\s*=\s*collapsed', nav, re.S):
+    p.append('WalletBottomNav does not forward collapsed to NavBarBottom')
 print('; '.join(p) or 'OK')
 PY
-)" "content scroll -> BottomNavCollapse -> WalletBottomNav -> BottomNavIsland"
+)" "content scroll -> BottomNavCollapse -> WalletBottomNav -> NavBarBottom"
 
 echo "== T5: (#868) the bar and the Events strip are build.json::ui, read through NavDecl, not listed in Kotlin =="
 check "$(python3 - "$APP" "$LIB" <<'PY'
@@ -93,8 +95,10 @@ gradle = open(os.path.join(app, 'app/build.gradle')).read()
 p = []
 secs = {s['id']: s for s in ui.get('sections', [])}
 bar = ui.get('bottom_nav', [])
-if bar != ['ids', 'pay', 'vcards', 'events']:
-    p.append('ui.bottom_nav is %r, not IDs/Pay/VCards/Events (#2499 Home is in the first row)' % bar)
+if bar != ['vcards', 'ids', 'wallet', 'pay', 'events']:
+    p.append('ui.bottom_nav is %r, not VCards/IDs/Wallet/Pay/Events (#2528; Home is in the first row)' % bar)
+if ui.get('default_section') != 'wallet': p.append('the wallet does not open on Wallet')
+if [x['id'] for x in ui.get('sections', []) if x.get('center_emphasis')] != ['wallet']: p.append('Wallet is not the one raised centre item')
 if 'NavBarTopFirstRowScaffold(' not in shared or 'WalletFrame(nav, current, open, content)' not in act: p.append('the wallet has no first row: Home would be unreachable')
 for b in bar:
     if b not in secs: p.append('bottom_nav id %s is not a ui.sections id' % b)
@@ -141,12 +145,12 @@ open(p, 'w', encoding='utf-8').write(s.replace(old, new, 1))
 PY
     if WALLET_MUT=1 WALLET_APP="$d/ac_cloud-wallet" WALLET_LIB="$d/ab_cloud-libs-shared/libs/wallet" bash "$0" >/dev/null 2>&1; then bad "mutation survived: $1"; else ok "mutation caught: $1"; fi
   }
-  mutate "a bar item leaves ui.bottom_nav" ac_cloud-wallet/build.json '"bottom_nav": ["ids", "pay", "vcards", "events"]' '"bottom_nav": ["ids", "pay", "vcards"]'
-  mutate "the default section leaves the bar" ac_cloud-wallet/build.json '"default_section": "pay"' '"default_section": "config"'
+  mutate "a bar item leaves ui.bottom_nav" ac_cloud-wallet/build.json '"bottom_nav": ["vcards", "ids", "wallet", "pay", "events"]' '"bottom_nav": ["vcards", "ids", "wallet", "pay"]'
+  mutate "the default section leaves the bar" ac_cloud-wallet/build.json '"default_section": "wallet"' '"default_section": "pay"'
   mutate "an Events page is dropped from the declaration" ac_cloud-wallet/build.json '{"id": "passes", "label": "Passes", "icon": ""},' ''
   mutate "Me grows pages" ac_cloud-wallet/build.json '{"id": "me", "label": "Me", "icon": "me", "pages": []}' '{"id": "me", "label": "Me", "icon": "me", "pages": [{"id": "x", "label": "X"}]}'
-  mutate "Me goes back on the bar" ac_cloud-wallet/build.json '"bottom_nav": ["ids", "pay", "vcards", "events"]' '"bottom_nav": ["ids", "pay", "me", "vcards", "events"]'
-  mutate "Home goes back on the bar" ac_cloud-wallet/build.json '"bottom_nav": ["ids", "pay", "vcards", "events"]' '"bottom_nav": ["ids", "pay", "home", "vcards", "events"]'
+  mutate "Me goes back on the bar" ac_cloud-wallet/build.json '"bottom_nav": ["vcards", "ids", "wallet", "pay", "events"]' '"bottom_nav": ["vcards", "ids", "wallet", "pay", "me", "events"]'
+  mutate "Home goes back on the bar" ac_cloud-wallet/build.json '"bottom_nav": ["vcards", "ids", "wallet", "pay", "events"]' '"bottom_nav": ["vcards", "ids", "wallet", "pay", "home", "events"]'
   mutate "the wallet loses its first row" ac_cloud-wallet/app/src/main/java/com/diegonmarcos/cloudwallet/MainActivity.kt 'WalletFrame(nav, current, open, content)' 'content()'
   mutate "the Home grid is hand-listed" ac_cloud-wallet/app/src/commonMain/kotlin/com/diegonmarcos/cloudwallet/WalletHomeGrid.kt 'homeSections(sections)' 'listOf()'
   mutate "the bar is a Kotlin enum again" "$K/WalletTabsUi.kt" 'internal fun walletTabOf(' 'internal enum class WalletNavItem { IDs }
@@ -156,6 +160,7 @@ internal fun walletTabOf('
   mutate "the host loses PageStrip" "$K/WalletHost.kt" 'fun PageStrip(' 'fun PageStripx('
   mutate "the screen ignores the host NavDecl" "$K/WalletScreen.kt" 'host?.nav' 'null'
   mutate "the host stops baking NavDecl" ac_cloud-wallet/app/src/main/java/com/diegonmarcos/cloudwallet/MainActivity.kt 'NavDecl.fromBuildConfig(' 'NavDeclx.fromBuildConfig('
+  mutate "Wallet stops being raised" ac_cloud-wallet/build.json '"center_emphasis": true' '"center_emphasis": false'
   mutate "the host draws its own strip" ac_cloud-wallet/app/src/main/java/com/diegonmarcos/cloudwallet/MainActivity.kt 'PageTabs(pages = pages' 'Text(pages = pages'
   mutate "gradle stops baking the sections" ac_cloud-wallet/app/build.gradle '"UI_SECTIONS_B64"' '"UI_SECTIONS"'
   mutate "the screen never draws the bar" "$K/WalletScreen.kt" 'WalletBottomNav(' 'WalletBottomNavx('

@@ -72,10 +72,11 @@ import androidx.compose.ui.window.Dialog
 
 /**
  * One VCard: the two-sided card (tap or swipe flips it), then its rows (copy, open), Download .vcf and Share card. The caller scrolls.
- * [notice] is shown under the card when the private values could not be read.
+ * [notice] is shown under the card when the private values could not be read. [below] (#2528 Cloud Wallet's controls and table) replaces
+ * the rows and the two buttons.
  */
 @Composable
-fun VCardView(card: VCard, notice: String? = null, actions: VCardActions = rememberVCardActions()) {
+fun VCardView(card: VCard, notice: String? = null, actions: VCardActions = rememberVCardActions(), below: (@Composable () -> Unit)? = null) {
     var flipped by rememberSaveable(card.id) { mutableStateOf(false) }   // kept while a lazy list drops the card
     var full by remember(card.id) { mutableStateOf<VCardCode?>(null) }
     var note by remember(card.id) { mutableStateOf<String?>(null) }
@@ -114,10 +115,12 @@ fun VCardView(card: VCard, notice: String? = null, actions: VCardActions = remem
         }
         note?.let { Text(it, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp).testTag("vcard:${card.id}:note")) }
         notice?.let { Text(it, color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp)) }
+        if (below != null) below() else {
         Rows(card, actions) { note = it }
         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Pill("Download .vcf", "vcard:${card.id}:vcf", filled = true, card) { note = actions.save(fileStem(card) + ".vcf", "text/vcard", card.vcf.encodeToByteArray()) }
             Pill("Share card", "vcard:${card.id}:share", filled = false, card) { note = actions.share(fileStem(card) + ".vcf", "text/vcard", card.vcf) }
+        }
         }
     }
     if (exporting) {

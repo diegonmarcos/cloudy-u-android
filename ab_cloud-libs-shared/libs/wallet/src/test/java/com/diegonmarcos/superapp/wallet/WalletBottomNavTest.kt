@@ -1,11 +1,11 @@
 package com.diegonmarcos.superapp.wallet
 
 import android.content.ComponentName
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import java.io.File
 import org.json.JSONObject
 import com.diegonmarcos.superapp.bottomnav.NavDecl
+import com.diegonmarcos.superapp.navbarbottom.BottomSpec
+import com.diegonmarcos.superapp.navbarbottom.BottomTags
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -19,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
@@ -32,8 +31,6 @@ import androidx.compose.ui.test.performClick
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import com.diegonmarcos.superapp.bottomnav.BottomNavTags
-import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -47,14 +44,13 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import com.diegonmarcos.superapp.bottomnav.R as NavR
 
 /**
  * #531/#533 — Cloud Wallet's top-level tabs are the fleet's bottom nav, MEASURED.
  *
  * Renders the real [WalletBottomNav] the way WalletScreen places it (at the bottom of the
  * screen) and reads back what it draws. Expected values come from build.json::ui through
- * [NavDecl] (the one item table), libs:bottomnav (the fleet palette)'s dimens — nothing is restated here.
+ * [NavDecl] (the one item table) and NavBarBottom's BottomSpec — nothing is restated here.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w360dp-h800dp-xxhdpi")
@@ -113,18 +109,7 @@ class WalletBottomNavTest {
 
     private fun bounds(tag: String): Rect =
         compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-    private fun cell(item: Item) = bounds(BottomNavTags.item(item.name))
-    private fun paint(): Bitmap = compose.runOnUiThread {
-        Bitmap.createBitmap(host.width, host.height, Bitmap.Config.ARGB_8888).also { host.draw(Canvas(it)) }
-    }
-    private fun probe(bmp: Bitmap, item: Item): Color {
-        val c = cell(item)
-        return Color(bmp.getPixel((c.left + 3 * res.displayMetrics.density).toInt(), c.center.y.toInt()))
-    }
-    private fun same(a: Color, b: Color) =
-        maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue), abs(a.alpha - b.alpha)) <= 3f / 255f
-    private val pill get() = androidx.compose.ui.graphics.Color(com.diegonmarcos.superapp.bottomnav.FleetChrome.palette(RuntimeEnvironment.getApplication()).pill)
-    private val fill get() = Color(res.getColor(NavR.color.bottom_nav_island_fill, null))
+    private fun cell(item: Item) = bounds(BottomTags.item(item.name))
     private fun near(msg: String, expected: Float, actual: Float) =
         assertEquals("$msg: expected $expected px, measured $actual px", expected, actual, 1f)
     private fun of(t: WalletTab) = items.first { it.tab == t }
@@ -135,16 +120,16 @@ class WalletBottomNavTest {
         val xs = items.map { cell(it).left }
         assertEquals("the items are not drawn in ui.bottom_nav order: $xs", xs.sorted(), xs)
         for (item in items) {
-            compose.onNodeWithTag(BottomNavTags.label(item.name), useUnmergedTree = true).assertTextEquals(item.label)
+            compose.onNodeWithTag(BottomTags.label(item.name), useUnmergedTree = true).assertTextEquals(item.label)
         }
     }
 
     @Test
     fun `the bar is the declared bottom_nav, in order, and the wallet knows every one`() {
-        assertEquals(listOf("ids", "pay", "vcards", "events"), items.map { it.name })
+        assertEquals(listOf("vcards", "ids", "wallet", "pay", "events"), items.map { it.name })
         assertTrue("an item has no wallet destination: ${items.filter { it.tab == null }.map { it.name }}",
             items.all { it.tab != null })
-        assertEquals("the wallet opens on ui.default_section", WalletTab.Pay, nav.default()?.id?.let(::walletTabOf))
+        assertEquals("the wallet opens on ui.default_section", WalletTab.Wallet, nav.default()?.id?.let(::walletTabOf))
     }
 
     @Test
@@ -154,10 +139,9 @@ class WalletBottomNavTest {
     }
 
     @Test
-    fun `the bar sits at the bottom, 80 percent wide, clearing one dimen and no inset`() {
+    fun `the bar sits at the bottom, clearing its margin and no inset twice`() {
         show(WalletTab.Pay)
-        val margin = res.getDimension(NavR.dimen.bottom_nav_island_bottom_margin)
-        val fraction = res.getFraction(NavR.fraction.bottom_nav_width_fraction, 1, 1)
+        val margin = BottomSpec.BOTTOM_MARGIN.value * res.displayMetrics.density
         for (inset in listOf(0, 48)) {
             val insets = WindowInsetsCompat.Builder()
                 .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, inset))
@@ -165,32 +149,27 @@ class WalletBottomNavTest {
                 .build()
             compose.runOnUiThread { ViewCompat.dispatchApplyWindowInsets(host, insets) }
             compose.waitForIdle()
-            near("island clearance above the screen's bottom edge ($inset px nav-bar inset)",
-                margin, bounds(ROOT).bottom - bounds(BottomNavTags.ISLAND).bottom)
-        }
-        near("island width", bounds(ROOT).width * fraction, bounds(BottomNavTags.ISLAND).width)
-    }
-
-    @Test
-    fun `only the selected tab wears the light pill`() {
-        show(WalletTab.Pay)
-        assertTrue("the pill IS the island fill, the probe cannot tell them apart", !same(pill, fill))
-        val bmp = paint()
-        for (item in items) {
-            val got = probe(bmp, item)
-            if (item.tab == WalletTab.Pay) assertTrue("${item.name} painted $got, not the pill $pill", same(got, pill))
-            else assertTrue("${item.name} painted $got, not the island fill $fill", same(got, fill))
+            near("bar clearance above the screen's bottom edge ($inset px nav-bar inset)", margin, bounds(ROOT).bottom - bounds(BottomTags.BAR).bottom)
         }
     }
 
     @Test
-    fun `a tab tap moves the pill`() {
+    fun `only the centre item, Wallet, is raised above the bar`() {
+        show(WalletTab.Wallet)
+        assertEquals("wallet", items[items.size / 2].name)
+        assertTrue("the Wallet bubble does not stand above the bar", bounds(BottomTags.bubble("wallet")).top < bounds(BottomTags.BAR).top)
+        for (item in items.filter { it.name != "wallet" }) compose.onAllNodesWithTag(BottomTags.bubble(item.name), useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun `a tab tap selects that tab and no other`() {
         show(WalletTab.Pay)
         val target = items.last { it.tab != WalletTab.Pay }
-        compose.onNodeWithTag(BottomNavTags.item(target.name), useUnmergedTree = true).performClick()
+        compose.onNodeWithTag(BottomTags.item(target.name), useUnmergedTree = true).performClick()
         compose.waitForIdle()
         assertEquals("a tap on ${target.name} did not select its tab", listOf(target.tab), picked)
-        assertTrue("the pill did not move to ${target.name}", same(probe(paint(), target), pill))
+        compose.onAllNodes(isSelected()).assertCountEquals(1)
+        assertEquals("the lit item is not ${target.name}'s cell", cell(target), compose.onAllNodes(isSelected())[0].fetchSemanticsNode().boundsInRoot)
     }
 
     @Test
@@ -200,21 +179,21 @@ class WalletBottomNavTest {
         compose.runOnUiThread { tab = WalletTab.IDs }
         compose.waitForIdle()
         compose.onAllNodes(isSelected()).assertCountEquals(1)
-        assertEquals("the lit item is not IDs' capsule", cell(of(WalletTab.IDs)),
+        assertEquals("the lit item is not IDs' cell", cell(of(WalletTab.IDs)),
             compose.onAllNodes(isSelected())[0].fetchSemanticsNode().boundsInRoot)
     }
 
     @Test
-    fun `collapsing the bar drops every label and shrinks the island (#532 reaches the wallet)`() {
+    fun `collapsing the bar drops every other label and shrinks the bar (#532 reaches the wallet)`() {
         show(WalletTab.Pay)
-        val expanded = bounds(BottomNavTags.ISLAND).height
+        val expanded = bounds(BottomTags.BAR).height
         compose.runOnUiThread { collapsed = true }
         compose.waitForIdle()
-        for (item in items) {
-            compose.onAllNodesWithTag(BottomNavTags.label(item.name), useUnmergedTree = true).assertCountEquals(0)
+        for (item in items.filter { it.tab != WalletTab.Pay }) {
+            compose.onAllNodesWithTag(BottomTags.label(item.name), useUnmergedTree = true).assertCountEquals(0)
         }
-        val icons = bounds(BottomNavTags.ISLAND).height
-        assertTrue("collapsing did not shrink the island: $expanded px expanded, $icons px collapsed", icons < expanded - 1f)
+        val folded = bounds(BottomTags.BAR).height
+        assertTrue("collapsing did not shrink the bar: $expanded px expanded, $folded px collapsed", folded < expanded - 1f)
     }
 
     private companion object { const val ROOT = "wallet_root" }

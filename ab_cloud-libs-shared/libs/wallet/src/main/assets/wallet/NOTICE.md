@@ -16,6 +16,7 @@
 | br_birth_front.webp, br_birth_back.webp | https://atos.cnj.jus.br/files//provimento/provimento_63_14112017_19032018150944.pdf (CNJ Provimento 63/2017, annexes I and IV) | Official act, no copyright (Lei 9.610 art. 8 IV) |
 | es_birth_front.webp, es_birth_back.webp | https://www.boe.es/doue/2016/200/L00001-00136.pdf (Regulation (EU) 2016/1191, annex I, pages 20-21) | EU legal text, reuse with attribution |
 | es_nie_front.webp, es_nie_back.webp | https://www.boe.es/doue/2017/286/L00009-00014.pdf (Regulation (EU) 2017/1954, uniform residence permit) | EU legal text, reuse with attribution |
+| es_birth_literal.webp | https://ec.europa.eu/internal_market/imi-net/repositories/commonly-used-public-documents/_docs/images/369483-1.pdf (official EU IMI sample, page 1) | EU legal reference sample, reuse with attribution |
 | es_tsi_front.webp | https://www.boe.es/datos/imagenes/disp/2013/238/10326_001.png (Real Decreto 702/2013, annex) | BOE, reuse with attribution |
 | es_boat_front.webp, es_boat_back.webp | https://www.boe.es/boe/dias/2014/10/11/pdfs/BOE-A-2014-10344.pdf (Real Decreto 875/2014, card model) | BOE, reuse with attribution |
 

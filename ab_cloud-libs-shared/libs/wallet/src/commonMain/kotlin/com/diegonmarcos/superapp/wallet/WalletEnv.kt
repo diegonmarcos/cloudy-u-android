@@ -45,6 +45,8 @@ interface WalletEnv {
     fun BackHandler(onBack: () -> Unit)
 
     fun openUrl(url: String)
+    /** #2528 hands a PDF to another app; null where the device cannot, and the caller saves it instead. */
+    fun sharePdf(name: String, bytes: ByteArray): String? = null
     fun openMap(place: String)
     fun openMe()
     fun toast(message: String)

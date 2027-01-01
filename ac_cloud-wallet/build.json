@@ -118,21 +118,38 @@
     "libs:perms": {"dir": "../ab_cloud-libs-shared/libs/perms", "type": "library", "_doc": "#1360/#1352 libs:ui-nav-bars' `api` dependency: Configs ▸ General ▸ Perms is libs:perms' AppPermsSection, first run asks every never-asked grant."}
   },
   "ui": {
-    "_doc_nav": "#868 THE nav declaration (libs:bottomnav NavDecl; libs:wallet reads it through WalletHost.nav). ui.bottom_nav is the island, in order: IDs, Pay, Home, VCards, Events (#2489). ui.sections[] is what each item opens (Home is the #2484 icon grid of the other sections; Me is a Home tile that LAUNCHES cloud-me, so it is not on the bar and has no pages; Config is the corner gear, a section but not a bar item). A section's pages are its PageTabs strip: Events holds Tickets, Bookings, Passes, Cal. ui.default_section is where the wallet opens. WalletTab/TicketsSubTab (libs/wallet WalletTabsUi.kt) map the ids to their screens.",
-    "bottom_nav": ["ids", "pay", "vcards", "events"],
-    "default_section": "pay",
+    "_doc_nav": "#868 THE nav declaration (libs:bottomnav NavDecl; libs:wallet reads it through WalletHost.nav). #2528 ui.bottom_nav, in order: VCards, IDs, Wallet (the raised centre item, where the wallet opens), Pay, Events. A section's pages are its filter strip (PageTabs). Home and Config are destinations of the first row (Home, Settings), Me a Home tile that launches cloud-me. WalletTab / WalletPage (libs/wallet WalletTabsUi.kt) map the ids to their screens.",
+    "bottom_nav": ["vcards", "ids", "wallet", "pay", "events"],
+    "default_section": "wallet",
     "sections": [
-      {"id": "ids", "label": "IDs", "icon": "ids", "pages": []},
-      {"id": "pay", "label": "Pay", "icon": "pay", "pages": []},
-      {"id": "home", "label": "Home", "icon": "home", "pages": []},
-      {"id": "me", "label": "Me", "icon": "me", "pages": []},
-      {"id": "vcards", "label": "VCards", "icon": "vcards", "pages": []},
+      {"id": "vcards", "label": "VCards", "icon": "vcards", "pages": [
+        {"id": "vcards_all", "label": "All", "icon": ""},
+        {"id": "vcards_personal", "label": "Personal", "icon": ""},
+        {"id": "vcards_pro", "label": "Pro", "icon": ""},
+        {"id": "vcards_ids", "label": "IDs", "icon": ""}
+      ]},
+      {"id": "ids", "label": "IDs", "icon": "ids", "pages": [
+        {"id": "ids_all", "label": "All", "icon": ""},
+        {"id": "ids_eu", "label": "EU", "icon": ""},
+        {"id": "ids_es", "label": "ES", "icon": ""},
+        {"id": "ids_de", "label": "DE", "icon": ""},
+        {"id": "ids_br", "label": "BR", "icon": ""}
+      ]},
+      {"id": "wallet", "label": "Wallet", "icon": "wallet", "pages": [], "center_emphasis": true},
+      {"id": "pay", "label": "Pay", "icon": "pay", "pages": [
+        {"id": "pay_all", "label": "All", "icon": ""},
+        {"id": "pay_revolut", "label": "Revolut", "icon": ""},
+        {"id": "pay_cash", "label": "Cash", "icon": ""},
+        {"id": "pay_crypto", "label": "Crypto", "icon": ""}
+      ]},
       {"id": "events", "label": "Events", "icon": "events", "background": "dark", "pages": [
         {"id": "tickets", "label": "Tickets", "icon": ""},
         {"id": "bookings", "label": "Bookings", "icon": ""},
         {"id": "passes", "label": "Passes", "icon": ""},
-        {"id": "cal", "label": "Cal", "icon": ""}
+        {"id": "cal", "label": "Calendar", "icon": ""}
       ]},
+      {"id": "home", "label": "Home", "icon": "home", "pages": []},
+      {"id": "me", "label": "Me", "icon": "me", "pages": []},
       {"id": "config", "label": "Config", "icon": "config", "pages": []}
     ],
     "profile_default": {
@@ -189,7 +206,7 @@
     "gh_asset": "Cloud-Wallet.wasm.zip",
     "portal_slug": "cloud-wallet",
     "size_budget_mb": 20,
-    "testers": ["test-wallet-web.sh"],
+    "testers": ["test-wallet-web.sh", "test-privacy-2528.sh"],
     "walk_extra": ["card", "qr"],
     "docs": {
       "ui.sections": "build.json::ui.sections",

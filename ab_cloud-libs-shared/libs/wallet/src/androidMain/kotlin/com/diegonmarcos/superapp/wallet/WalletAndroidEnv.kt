@@ -6,10 +6,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.graphics.toArgb
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -94,6 +97,16 @@ class WalletAndroidEnv(private val ctx: Context) : WalletEnv {
 
     private fun view(uri: Uri) { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, uri)) } }
     override fun openUrl(url: String) = view(Uri.parse(url))
+    /** Through Downloads (Android 10 on): its content URI is readable by the app the chooser picks, with no provider of our own. */
+    override fun sharePdf(name: String, bytes: ByteArray): String? = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) null else runCatching {
+        val values = ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, name); put(MediaStore.Downloads.MIME_TYPE, "application/pdf") }
+        val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
+        ctx.contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
+        val send = Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        ctx.startActivity(Intent.createChooser(send, name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        "Saved $name to Downloads"
+    }.getOrNull()
+
     override fun openMap(place: String) = view(Uri.parse("geo:0,0?q=${Uri.encode(place)}"))
 
     /**
