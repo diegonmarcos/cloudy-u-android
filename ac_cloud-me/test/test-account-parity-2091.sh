@@ -118,7 +118,7 @@ def check(n, T):
     elif n == 'P4':
         for s, ids in T['base_me'].items():
             have = {sec_id for (sec_id, _) in idx}
-            if s not in have: f.append('Cloud Me section %s is gone' % s); continue
+            if bj['ui'].get('renamed', {}).get('sections', {}).get(s, s) not in have: f.append('Cloud Me section %s is gone' % s); continue   # #2529 money -> pay
             for i in ids:
                 # #2403 a page that is gone as a page (Trackers and its two strips) lives on while ui.renamed names a live one for it
                 to = tuple(bj['ui'].get('renamed', {}).get('pages', {}).get(s + '/' + i, '/').split('/', 1))
@@ -186,7 +186,7 @@ def check(n, T):
         if b.get('repo_prefix') != h['name_prefix'] or b.get('skip_prefix') != h['skip_archived_prefix']: f.append('repo family differs from Drive repo_door.hold')
         if not re.search(r'EXTRA_SECTION = "section"', T['acct_main']) or not re.search(r'EXTRA_PAGE = "page"', T['acct_main']): f.append('Account does not read section/page extras')
     elif n == 'C4':
-        for s, want in (('id', ['ids', 'wallet', 'autocomplete', 'acct-ids', 'acct-cards', 'acct-autocomplete']), ('secrets', ['logins', 'acct-providers', 'acct-keys', 'acct-tokens', 'acct-grants', 'acct-entries', 'acct-import'])):
+        for s, want in (('id', ['ids', 'wallet', 'autocomplete', 'acct-ids', 'acct-autocomplete']), ('pay', ['paycards', 'acct-cards']), ('secrets', ['logins', 'acct-providers', 'acct-keys', 'acct-tokens', 'acct-grants', 'acct-entries', 'acct-import'])):
             for i in want:
                 if (s, i) not in idx: f.append('%s/%s is not declared' % (s, i))
         grp = [g for sec in bj['ui']['sections'] if sec['id'] == 'secrets' for g in sec.get('groups', []) if g['id'] == 'sec-fleet']
@@ -227,7 +227,7 @@ mut('a native page has no branch', 'P3', lambda t: t.__setitem__('pages_src', t[
 mut('a sub-page is gone', 'P3', lambda t: t.__setitem__('pages_src', t['pages_src'].replace('AccountTab("bundle"', 'AccountTab("bundle-x"')))
 mut('the Connect tab stops drawing the provider list', 'P3', lambda t: t.__setitem__('tabs_src', t['tabs_src'].replace('rememberScan(', 'x(')))
 mut('a moved page is a link again', 'P3', lambda t: t['bj']['ui']['account_parity']['vault/tokens'].__setitem__('mode', 'open_account'))
-mut('a native page renders the wrong leaf', 'P3', lambda t: t['files']['data/ui/id/acct-cards.json'][0].__setitem__('page', 'ids'))
+mut('a native page renders the wrong leaf', 'P3', lambda t: t['files']['data/ui/pay/acct-cards.json'][0].__setitem__('page', 'ids'))
 mut('hint_extras dropped', 'P3', lambda t: [e.pop('hint_extras', None) for e in t['bj']['ui']['external_apps']])
 mut('a Cloud Me page is removed', 'P4', lambda t: t['bj']['ui']['sections'][-3]['pages'].pop(0) if False else [s['pages'].pop(0) for s in t['bj']['ui']['sections'] if s['id'] == 'declarative'])
 mut('a Drive Configs page is removed', 'P4', lambda t: [s['pages'].pop(1) for s in t['drive']['ui']['sections'] if s['id'] == 'configs'])

@@ -1,0 +1,16 @@
+[
+  {
+    "kind": "fragment",
+    "id": "vault_page",
+    "title": "Emergency",
+    "body": "The contacts to call in an emergency.",
+    "fields": [
+      "Name",
+      "Relation",
+      "Phone"
+    ],
+    "paths": [
+      "ID/Records/Emergency"
+    ]
+  }
+]

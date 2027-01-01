@@ -1,0 +1,16 @@
+[
+  {
+    "kind": "fragment",
+    "id": "vault_page",
+    "title": "Brokers",
+    "body": "Brokerage, pension and fund accounts.",
+    "fields": [
+      "Broker",
+      "Account",
+      "Currency"
+    ],
+    "paths": [
+      "Pay/Brokers"
+    ]
+  }
+]

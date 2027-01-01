@@ -97,7 +97,7 @@ land() {  # LABEL STATE "bar ids that must be shown" TEXT-on-page
 }
 land Me-Lnktree tile-lnktree "prof lnktree pers" ""
 land Me-Buro    tile-buro    "inventory buro llc" "Accounts"
-land Me-Vault   tile-vault   "id secrets money" "Logins"
+land Me-Vault   tile-vault   "id pay secrets" "Logins"
 land Me-Data    tile-data    "text media bin" "Route: "
 land Me-Configs tile-configs "declarative" "Repos"
 $T adb logcat -d -s AndroidRuntime:E > "$OUT/crashes.txt" 2>&1 || true

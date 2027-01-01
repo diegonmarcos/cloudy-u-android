@@ -1,0 +1,16 @@
+[
+  {
+    "kind": "fragment",
+    "id": "vault_page",
+    "title": "Self",
+    "body": "CV files and the identity template.",
+    "fields": [
+      "CV files and versions",
+      "Identity template"
+    ],
+    "paths": [
+      "ID/Self",
+      "ID/IDs/a3-self"
+    ]
+  }
+]

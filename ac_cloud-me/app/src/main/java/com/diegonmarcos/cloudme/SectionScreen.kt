@@ -204,6 +204,10 @@ internal fun StackBody(stack: org.json.JSONArray, key: String, page: Page, modif
             "secrets" -> SecretsScreen(single.optString("secret_type"), modifier)
             // #1557 Buro > ID & DD > Pay Cards / Autocomplete: the me-iddd pack.
             "iddd" -> IdddScreen(single.optString("view"), modifier)
+            // #2529 Vault: the Wallet's cards in one scroll, the secrets in one scroll, and one vault folder's page
+            "wallet_scroll" -> WalletScrollScreen(single.optString("page"), modifier)
+            "secrets_scroll" -> SecretsScrollScreen(modifier)
+            "vault_page" -> VaultPageScreen(single, modifier)
             // #1557 Buro > Configs > Import / Export: the USB-C backup surface (SAF).
             "backup" -> BackupScreen(modifier)
             // #2098 Configs > Memory: the Agents Memory audit page over am-api, read-only on the phone (MemoryScreen.kt).

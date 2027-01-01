@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tester (#2050): the bottom nav pages WRAP and EXPAND, and Cloud Me's bar is four named pages.
-#   Q1 declared  build.json::ui.bottom_nav_paging is Lnktree (Prof, Lnktree, Pers) | Buro (Inventory, Buro, LLC) | Vault (ID, Secrets, Money) |
+#   Q1 declared  build.json::ui.bottom_nav_paging is Lnktree (Prof, Lnktree, Pers) | Buro (Inventory, Buro, LLC) | Vault (ID, Pay, Secrets) |
 #                Data (Text, Media, Bin; #2058) | Configs (Configs), `names` one per page ["Lnktree", "Buro", "Vault", "Data", "Configs", "Profile"], wrap not declared off
 #   Q2 baked     app/build.gradle refuses a page of more than 8 ids, names that are not one string per page, and a wrap that is no boolean
 #   Q3 wired     Sections reads the names and the wrap through NavDecl; MeBottomBar hands both to NavBarBottom
@@ -27,7 +27,7 @@ def R(p):
     except OSError: return ""
 ui = json.load(open(os.path.join(app, "build.json"), encoding="utf-8"))["ui"]
 pg = ui.get("bottom_nav_paging") or {}
-want = [["prof", "lnktree", "pers"], ["inventory", "buro", "llc"], ["id", "secrets", "money"], ["text", "media", "bin"], ["cfg-android", "cfg-desktop", "cfg-infra"], ["me-connect", "me-repos", "me-sync"]]
+want = [["prof", "lnktree", "pers"], ["inventory", "buro", "llc"], ["id", "pay", "secrets"], ["text", "media", "bin"], ["cfg-android", "cfg-desktop", "cfg-infra"], ["me-connect", "me-repos", "me-sync"]]
 if pg.get("pages") != want: E("Q1", "the pages are %r, the owner's are %r" % (pg.get("pages"), want))
 if pg.get("names") != ["Lnktree", "Buro", "Vault", "Data", "Configs", "Profile"]: E("Q1", "the page names are %r" % pg.get("names"))
 if pg.get("wrap", True) is not True: E("Q1", "the pages do not wrap")

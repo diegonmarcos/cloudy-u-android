@@ -100,6 +100,49 @@ fun RepoFoldersScreen(decl: JSONObject, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * #2529 one page of the vault (`{"id":"vault_page","title":…,"body":…,"fields":[…],"paths":[…]}`): what it holds, and the names in each
+ * of its folders as fetched onto this phone. [paths] names the new folder and the old ones until the vault has moved; a folder the
+ * tree lacks is skipped. Names only: a file is opened from ID > Repo.
+ */
+@Composable
+fun VaultPageScreen(decl: JSONObject, modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val p = LocalKitPalette.current
+    val target = LocalMeTarget.current
+    val client = remember { RepoWorkspaceClient(ctx) }
+    val paths = remember(decl) { decl.strings("paths") }
+    val found by androidx.compose.runtime.produceState<Pair<String, List<Pair<String, List<RepoFolders.Entry>>>>?>(null, decl) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val role = CloudMeRepos.role(CloudMeRepos.load(ctx), "vault") ?: return@runCatching "No vault repo is declared." to emptyList<Pair<String, List<RepoFolders.Entry>>>()
+                val repo = load(client, role)
+                val root = repo.path ?: return@runCatching repo.problem to emptyList<Pair<String, List<RepoFolders.Entry>>>()
+                "" to paths.mapNotNull { dir -> client.readFile(root, "$dir/", RepoWorkspaceViewer.LIST_BYTES).takeIf { it.ok }?.let { dir to RepoFolders.parseListing(it.text) } }
+            }.getOrElse { (it.message ?: it.javaClass.simpleName) to emptyList() }
+        }
+    }
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("me:vaultpage")) {
+        MeNote(decl.optString("title"), decl.optString("body"))
+        MeNote("Fields", decl.strings("fields").joinToString("\n"))
+        val f = found
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            when {
+                f == null -> Text("reading the fetched copy", color = p.textSecondary, fontSize = 12.sp)
+                f.first.isNotBlank() -> Text(f.first, color = p.textSecondary, fontSize = 12.sp)
+                f.second.isEmpty() -> Text("No folder yet: " + paths.firstOrNull().orEmpty(), color = p.textSecondary, fontSize = 12.sp, modifier = Modifier.testTag("me:vaultpage:nofolder"))
+                else -> f.second.forEach { (dir, entries) ->
+                    Text("/$dir", color = p.textSecondary, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                    entries.forEach { e -> Text((if (e.dir) "▸ " else "") + e.name, color = p.textPrimary, fontSize = 12.sp, modifier = Modifier.padding(vertical = 2.dp)) }
+                }
+            }
+            Text("Open in Repo", color = p.accent, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp).clickable { target("page:id/vault-repo") })
+        }
+    }
+}
+
+private fun JSONObject.strings(key: String): List<String> = optJSONArray(key)?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
+
 private data class Loaded(val path: String?, val top: List<RepoFolders.Entry>, val problem: String)
 
 /** Where the fetched copy of [role]'s repo is (Cloud Drive's list of repos on this phone) and its top level, or what is missing. BLOCKS: call on IO. */

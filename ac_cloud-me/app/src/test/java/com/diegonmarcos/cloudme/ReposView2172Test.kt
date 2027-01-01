@@ -81,7 +81,7 @@ class ReposView2172Test {
         val d = RepoFolders.derive(top, role.sections)
         assertEquals(listOf("Apks", "ID", "Linux-Terminal", "Money", "Shared"), d.folders.map { it.folder })          // derived, dot-folders skipped, files are not pages
         assertEquals(listOf("id"), d.folders.first { it.folder == "ID" }.sections)
-        assertEquals(listOf("money"), d.folders.first { it.folder == "Money" }.sections)
+        assertEquals(listOf("pay"), d.folders.first { it.folder == "Money" }.sections)
         assertEquals(listOf("secrets"), d.folders.first { it.folder == "Shared" }.sections)
         assertEquals(emptyList<String>(), d.folders.first { it.folder == "Apks" }.sections)                          // a folder nobody maps is still a page
         assertEquals(emptyList<CloudMeRepos.SectionMap>(), d.noFolderYet)

@@ -134,7 +134,7 @@ class MeTabsTest {
     @Test
     fun `the bar reads Pers, Prof, Proj, Inventory, Buro, LLC`() {
         assertEquals(
-            listOf("Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Secrets", "Money", "Text", "Media", "Bin", "Android", "Desktop", "Infra", "Connect", "Repos", "Sync"),   // #2058 the Data page; #2172 Configs and Profile broke out
+            listOf("Prof", "Lnktree", "Pers", "Inventory", "Buro", "LLC", "ID", "Pay", "Secrets", "Text", "Media", "Bin", "Android", "Desktop", "Infra", "Connect", "Repos", "Sync"),   // #2058 the Data page; #2172 Configs and Profile broke out
             Sections.bottom().map { it.label },
         )
         assertTrue("a launch section is back on the bar", Sections.bottom().none { it.target.isNotBlank() })

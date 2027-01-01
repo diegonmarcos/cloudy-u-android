@@ -288,6 +288,8 @@ def cloudMeRepos = buildJson.ui.cloud_me_repos ?: [:]
     }
 }
 new File(vaultPagesDir, 'cloud-me-repos.json').text = groovy.json.JsonOutput.toJson(cloudMeRepos)
+// #2529 libs:wallet reads assets/wallet.json: Cloud Wallet's one declaration of its records, never a copy in this repo
+new File(vaultPagesDir, 'wallet.json').text = new File(rootDir, '../ac_cloud-wallet/app/src/main/assets/wallet.json').getText('UTF-8')
 // #2153 ui.sections[].details, by section id: the detail views opened from a row of a tab (Sections.details reads this asset)
 new File(vaultPagesDir, 'details.json').text = groovy.json.JsonOutput.toJson((buildJson.ui.sections ?: []).findAll { it.details }.collectEntries { [(it.id.toString()): it.details] })
 // #2089 ui.published_datasets: the Pers > Trackers datasets Cloud Me serves on its fleet IPC door (TrackersDebugApiProvider reads this asset).
@@ -464,6 +466,7 @@ dependencies {
     // Shared BY REFERENCE from ab_cloud-libs-shared/libs — Cloud Me owns no
     // library source, it is an assembly of the constellation's modules.
     implementation project(':libs:web-core')   // #1371 the fleet's one web view (CloudWeb, WebProfile)
+    commonMainImplementation project(':libs:wallet')   // #2529 the Vault Scroll pages: Cloud Wallet's own card renderers
     commonMainImplementation project(':libs:vcard')   // #2514 the two-sided VCards (commonMain: AppRoot draws them on the web too)
     implementation project(':libs:platform')   // #2354 AppRoot (commonMain): AppPlatform and fleetPage, shared with the web page
     implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'   // #2354 the commonMain screens read their documents with it

@@ -1,0 +1,16 @@
+[
+  {
+    "kind": "fragment",
+    "id": "vault_page",
+    "title": "Loyalty",
+    "body": "Loyalty and membership cards.",
+    "fields": [
+      "Airlines",
+      "Rail",
+      "Memberships"
+    ],
+    "paths": [
+      "Pay/Loyalty"
+    ]
+  }
+]

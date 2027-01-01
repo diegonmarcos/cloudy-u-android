@@ -1,0 +1,12 @@
+[
+  {
+    "kind": "fragment",
+    "id": "files",
+    "root": "wallet/events",
+    "order": [
+      "tickets",
+      "bookings",
+      "passes"
+    ]
+  }
+]

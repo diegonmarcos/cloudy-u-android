@@ -55,7 +55,7 @@ want_page() {  # NAME ROUTE "ids that must be shown"
 open_route "page:configs/general"; sleep 4
 want_page page1-lnktree "page:pers/health"       "prof lnktree pers"
 want_page page2-buro    "page:buro"               "inventory buro llc"
-want_page page3-vault   "page:id/ids"             "id secrets money"
+want_page page3-vault   "page:id/ids"             "id pay secrets"
 want_page page4-configs "page:declarative/repos"  "declarative"
 # the bar's bounds are the same on every page: from the first dump that holds them
 BAR=""; for f in page2-buro page3-vault page4-configs page1-lnktree; do BAR="$(bar $f 2>/dev/null)"; [ -n "$BAR" ] && break; done
@@ -73,7 +73,7 @@ if [ -z "${L:-}" ]; then fail "expand: no bottomnav_island in the dump"; else
     x=$(( (L + R) / 2 )); $T adb shell input swipe "$x" $((B - 20)) "$x" $((Tp - 400)) 200; sleep 3; shot expanded
     if has expanded 'bottomnav_expanded'; then ok "expand: a swipe up expands the bar"; else fail "expand: no bottomnav_expanded after a swipe up"; fi
     for n in Lnktree Buro Vault Configs; do has expanded "text=\"$n\"" || fail "expand: no page name $n"; done
-    s=" $(shown expanded) "; for i in prof lnktree pers inventory buro llc id secrets money declarative; do case "$s" in *" $i "*) ;; *) fail "expand: $i is not on screen";; esac; done
+    s=" $(shown expanded) "; for i in prof lnktree pers inventory buro llc id pay secrets declarative; do case "$s" in *" $i "*) ;; *) fail "expand: $i is not on screen";; esac; done
     ok "expand: rows named Lnktree, Buro, Vault, Configs with every section"
     # fold it with a swipe down (the app stays open: a later route is a selection change the bar follows; after a cold start the bar opens
     # on its remembered page, the #2043 rule)
