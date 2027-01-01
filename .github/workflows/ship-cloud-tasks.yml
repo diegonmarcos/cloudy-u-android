@@ -542,6 +542,8 @@ jobs:
           ab_cloud-libs-shared/libs/clock-tools/src/commonMain
           ab_cloud-libs-shared/libs/clock-tools/src/main/assets
           ab_cloud-libs-shared/libs/clock-tools/src/main/res/values/strings.xml
+          ab_cloud-libs-shared/libs/fleet-data-client/build.gradle
+          ab_cloud-libs-shared/libs/fleet-data-client/src/commonMain
           ab_cloud-libs-shared/libs/fleet-urls.gradle
           ab_cloud-libs-shared/libs/fleetconfig-model/build.gradle
           ab_cloud-libs-shared/libs/fleetconfig-model/src/commonMain

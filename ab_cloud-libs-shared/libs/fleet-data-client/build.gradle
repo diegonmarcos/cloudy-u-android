@@ -5,11 +5,16 @@
 // is gone, a missing dataset is null (a loading state), never a crash, and a dataset whose schemaVersion is unknown is refused.
 // The pure halves (routing, schema check, reader, signature check) are plain Kotlin: JVM-tested. Shared BY REFERENCE; installs nothing
 // (lib-apks build.json::lib_apks.exclude).
+// #2490 src/commonMain (the MlCatalog model) is also compiled to Kotlin/Wasm, only in a build that asks (-Pfleet.wasm=true): there the lib is
+// multiplatform. Every other build is the same Android library as before, so no consumer needs a new plugin.
 plugins {
     id 'com.android.library'
     id 'org.jetbrains.kotlin.android' apply false
 }
-if (project.extensions.findByName('kotlin') == null) {
+def web = findProperty('fleet.wasm') == 'true' && findProject(':libs:platform') != null
+if (web) {
+    apply plugin: 'org.jetbrains.kotlin.multiplatform'
+} else if (project.extensions.findByName('kotlin') == null) {
     apply plugin: 'org.jetbrains.kotlin.android'
 }
 
@@ -29,10 +34,20 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+def jvm17 = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+if (web) {
+    android.sourceSets.main.manifest.srcFile 'src/main/AndroidManifest.xml'
+    kotlin {
+        androidTarget { compilerOptions { jvmTarget.set(jvm17) } }
+        wasmJs { browser() }
+        sourceSets {
+            androidMain.kotlin.srcDir('src/main/java')
+            commonMain.dependencies { api 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3' }
+        }
     }
+} else {
+    android.sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+    kotlin { compilerOptions { jvmTarget.set(jvm17) } }
 }
 
 dependencies {

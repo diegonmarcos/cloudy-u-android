@@ -513,6 +513,8 @@ jobs:
           ab_cloud-libs-shared/libs/cgc-3d/build.gradle
           ab_cloud-libs-shared/libs/cgc-3d/src/commonMain
           ab_cloud-libs-shared/libs/cgc-3d/src/main/assets/cgc
+          ab_cloud-libs-shared/libs/fleet-data-client/build.gradle
+          ab_cloud-libs-shared/libs/fleet-data-client/src/commonMain
           ab_cloud-libs-shared/libs/fleetconfig-model/build.gradle
           ab_cloud-libs-shared/libs/fleetconfig-model/src/commonMain
           ab_cloud-libs-shared/libs/fleetconfigs-xray/build.gradle

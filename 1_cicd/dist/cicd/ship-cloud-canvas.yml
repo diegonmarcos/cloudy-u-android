@@ -520,6 +520,8 @@ jobs:
           ab_cloud-libs-shared/libs/canvas-play/src/wasmJsMain
           ab_cloud-libs-shared/libs/cymatics/build.gradle
           ab_cloud-libs-shared/libs/cymatics/src/commonMain
+          ab_cloud-libs-shared/libs/fleet-data-client/build.gradle
+          ab_cloud-libs-shared/libs/fleet-data-client/src/commonMain
           ab_cloud-libs-shared/libs/fleetconfig-model/build.gradle
           ab_cloud-libs-shared/libs/fleetconfig-model/src/commonMain
           ab_cloud-libs-shared/libs/fleetconfigs-xray/build.gradle

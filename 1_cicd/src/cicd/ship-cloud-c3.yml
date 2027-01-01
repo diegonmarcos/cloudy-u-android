@@ -696,7 +696,8 @@ jobs:
           ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain
           ab_cloud-libs-shared/libs/c3-stores/build.gradle
           ab_cloud-libs-shared/libs/c3-stores/src
-          ab_cloud-libs-shared/libs/fleet-data-client/src/main/java/com/diegonmarcos/superapp/fleetdata/MlCatalog.kt
+          ab_cloud-libs-shared/libs/fleet-data-client/build.gradle
+          ab_cloud-libs-shared/libs/fleet-data-client/src/commonMain
           ab_cloud-libs-shared/libs/fleetconfig-model/build.gradle
           ab_cloud-libs-shared/libs/fleetconfig-model/src/commonMain
           ab_cloud-libs-shared/libs/fleetconfigs-xray/build.gradle
