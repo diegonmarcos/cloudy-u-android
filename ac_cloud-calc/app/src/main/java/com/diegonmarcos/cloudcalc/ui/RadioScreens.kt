@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -14,9 +16,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.cloudcalc.Declarations
 import com.diegonmarcos.cloudcalc.R
+import com.diegonmarcos.cloudtoolssmallllms.ui.SENSORS_DATASET
+import com.diegonmarcos.cloudtoolssmallllms.ui.SensorsPage
 import com.diegonmarcos.superapp.bluetooth.BluetoothHub
 import com.diegonmarcos.superapp.bluetooth.BluetoothPanel
 import com.diegonmarcos.superapp.bluetooth.BtTab
+import com.diegonmarcos.superapp.fleetdata.FleetData
 import com.diegonmarcos.superapp.nfc.NfcHub
 import com.diegonmarcos.superapp.nfc.NfcPanel
 import com.diegonmarcos.superapp.nfc.NfcTab
@@ -68,3 +73,12 @@ fun WifiMode(mode: Declarations.Mode) {
         WifiPanel(controller, WifiTab.of(tabOf(mode)), bottomClearance = 24.dp, onOpenTab = { next -> state.show("wifi_" + next.id) })
     }
 }
+
+/** #2525 Measure > Sensors row: Cloud Tools' Inbuilt and Connected pages (:tools-sensors), over the dataset Cloud Store serves both apps. */
+@Composable
+fun ToolsSensorsMode(mode: Declarations.Mode) {
+    val ctx = LocalContext.current
+    val json by remember { FleetData.observe(ctx, SENSORS_DATASET) { it } }.collectAsState(null)
+    SensorsPage(mode.tab, json)
+}
+

@@ -17,7 +17,7 @@ import android.media.AudioManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
-import com.diegonmarcos.cloudtoolssmallllms.R
+import com.diegonmarcos.cloudtoolssmallllms.sensors.R
 import com.diegonmarcos.cloudtoolssmallllms.core.CameraFacts
 import com.diegonmarcos.cloudtoolssmallllms.core.CameraRoles
 import com.diegonmarcos.cloudtoolssmallllms.core.DeviceFacts

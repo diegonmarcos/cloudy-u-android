@@ -180,6 +180,7 @@ dependencies {
     // #2503 the Models, MLs and Apps pages and their data classes, shared with Cloud SuperIntel.
     implementation project(':tools-data')
     implementation project(':tools-pages')
+    implementation project(':tools-sensors')   // #2525 the Sensors pages, shared with Cloud Calc
     // The Decisions API client and its Http door (UrlHttp over Android's resolver, so the fleet DNS menu applies).
     implementation project(':libs:decisions')
     // The AI tab's chat: libs:ai's page, sessions and contract over this app's own router backend (ToolsModel).

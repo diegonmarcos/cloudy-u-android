@@ -44,6 +44,7 @@ import com.diegonmarcos.cloudsuperintel.res.sp_auto_update
 import com.diegonmarcos.cloudsuperintel.res.sp_catalog_missing
 import com.diegonmarcos.cloudsuperintel.res.sp_check_all
 import com.diegonmarcos.cloudsuperintel.res.sp_col_action
+import com.diegonmarcos.cloudsuperintel.res.sp_col_api_id
 import com.diegonmarcos.cloudsuperintel.res.sp_col_apps
 import com.diegonmarcos.cloudsuperintel.res.sp_col_description
 import com.diegonmarcos.cloudsuperintel.res.sp_col_id
@@ -52,6 +53,7 @@ import com.diegonmarcos.cloudsuperintel.res.sp_col_provider
 import com.diegonmarcos.cloudsuperintel.res.sp_col_api_id
 import com.diegonmarcos.cloudsuperintel.res.sp_col_licence
 import com.diegonmarcos.cloudsuperintel.res.sp_col_name
+import com.diegonmarcos.cloudsuperintel.res.sp_col_provider
 import com.diegonmarcos.cloudsuperintel.res.sp_col_runs_on
 import com.diegonmarcos.cloudsuperintel.res.sp_col_runtime
 import com.diegonmarcos.cloudsuperintel.res.sp_col_size

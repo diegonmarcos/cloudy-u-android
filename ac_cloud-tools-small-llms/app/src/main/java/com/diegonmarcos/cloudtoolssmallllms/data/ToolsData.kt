@@ -16,7 +16,7 @@ class ToolsData(val modelsJson: String, val fleet: String?, val sensors: String?
 
     companion object {
         const val FLEET = "constellation-fleet"
-        const val SENSORS = "tools/sensors"
+        const val SENSORS = com.diegonmarcos.cloudtoolssmallllms.ui.SENSORS_DATASET
 
         /** Null until Cloud Store has served `tools-models` (first run, provider not installed, nothing synced yet); never throws. */
         fun observe(ctx: Context): Flow<ToolsData?> = combine(

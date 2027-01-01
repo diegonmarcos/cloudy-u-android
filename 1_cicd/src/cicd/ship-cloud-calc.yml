@@ -46,6 +46,10 @@ on:
       # app compiles is watched above: any change in it ships every consumer.
       # fleet-refresh.yml (schedule only) ships the app for a moved cross-app dir.
       #   input: "1_cicd/src/cicd/ship-cloud-calc.yml"
+      #   input: "ac_cloud-tools-small-llms/tools-core/**"
+      #   input: "ac_cloud-tools-small-llms/tools-data/**"
+      #   input: "ac_cloud-tools-small-llms/tools-pages/**"
+      #   input: "ac_cloud-tools-small-llms/tools-sensors/**"
       # ── end MANAGED-PATHS-HEADER ──
       - "ab_cloud-libs-shared/build-logic/**"
       - "ab_cloud-libs-shared/libs/ai/**"
@@ -589,6 +593,13 @@ jobs:
           ac_cloud-calc/tools/build.gradle
           ac_cloud-calc/tools/src/commonMain
           ac_cloud-calc/tools/src/wasmJsMain
+          ac_cloud-tools-small-llms/tools-core/build.gradle
+          ac_cloud-tools-small-llms/tools-core/src/commonMain
+          ac_cloud-tools-small-llms/tools-core/src/wasmJsMain
+          ac_cloud-tools-small-llms/tools-data/build.gradle
+          ac_cloud-tools-small-llms/tools-data/src/commonMain
+          ac_cloud-tools-small-llms/tools-pages/build.gradle
+          ac_cloud-tools-small-llms/tools-pages/src/commonMain
           INPUTS
           sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "ac_cloud-calc" "" --asset "Cloud-Calc.wasm.zip" --paths-from "$inputs"
 

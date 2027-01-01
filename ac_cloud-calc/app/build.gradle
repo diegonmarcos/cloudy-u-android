@@ -288,6 +288,8 @@ dependencies {
     implementation project(':libs:nfc')
     // #1264 Measure > WiFi: libs:wifi's page (#1263), the SuperApp's Configs > Setup > Network > WiFi.
     implementation project(':libs:wifi')
+    // #2525 Measure > Sensors row: Cloud Tools' Inbuilt and Connected pages, by reference.
+    implementation project(':tools-sensors')
     // The Sound tools' maths (#772): plain JVM, mutation-tested on its own (sound/build.gradle).
     implementation project(':sound')
     // #1892 the sound meter's Cymatics figure: the plate drawing (libs:cymatics), shared with Cloud Canvas Play

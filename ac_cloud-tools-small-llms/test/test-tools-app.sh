@@ -57,7 +57,8 @@ shared_kt = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudt
 pages_kt = os.path.join(app, "tools-pages/src/commonMain/kotlin/com/diegonmarcos/cloudtoolssmallllms")   # #2503 the Models, MLs and Apps pages, shared with Cloud SuperIntel
 SHARED = ("app/src/commonMain", "tools-pages/src/commonMain")
 CORE = ("tools-data/src/commonMain", "tools-core/src/main", "tools-core/src/commonMain", "tools-core/src/wasmJsMain")
-main = list(sources("app/src/main", *SHARED, *CORE))
+sensors_kt = os.path.join(app, "tools-sensors/src/main/java/com/diegonmarcos/cloudtoolssmallllms")   # #2525 the Sensors pages, shared with Cloud Calc
+main = list(sources("app/src/main", "tools-sensors/src/main", *SHARED, *CORE))
 
 # A9 #2463 the shared screens read res by NAME (libs:platform fleetString / fleetColor): every name is declared, and no Android R is named
 res = "".join(read(p) for p in (os.path.join(app, d, f) for d in ("app/src/main/res/values", "tools-pages/src/main/res/values") for f in ("strings.xml", "colors.xml")) if os.path.isfile(p))
@@ -309,7 +310,7 @@ for pr in sd["connected"]["profiles"]:
 cg = sd.get("catalogue", {}).get("categories", [])
 if [c["id"] for c in cg] != ["motion", "position", "environment", "location", "imaging", "connectivity", "audio", "biometric", "hardware"] or sum(len(c["entries"]) for c in cg) < 99:
     bad.append("A10 the Inbuilt sensor catalogue is not the nine declared categories with every member")
-sp = code(os.path.join(kt, "ui/SensorsPage.kt")); hwk = code(os.path.join(kt, "data/SensorHw.kt")); cio = code(os.path.join(kt, "data/ConnectedIo.kt"))
+sp = code(os.path.join(sensors_kt, "ui/SensorsPage.kt")); hwk = code(os.path.join(sensors_kt, "data/SensorHw.kt")); cio = code(os.path.join(sensors_kt, "data/ConnectedIo.kt"))
 for need in ("KitStoreRowLine", "KitStoreName(", "KitStoreCaption(", "KitStoreQuick(", "WhileStarted(", "LiveReading(", "BleScan(", "UsbList.read(", "GattSession(", "AndroidSensorSource(", "HardwareProbe("):
     if need not in sp: bad.append("A10 SensorsPage lacks %s" % need)
 if re.search(r"\d\s*\.\s*sp\b", sp + hwk + cio): bad.append("A10 the Sensors sources hold an sp literal: the type ramp is KitStoreRow's")
@@ -341,7 +342,7 @@ if check "$APP"; then PASS=$((PASS + 1)); echo "  PASS: A1-A7 hold on the tree";
 S="$(mktemp -d)"; trap 'rm -rf "$S"' EXIT
 mutate() {   # mutate <name> <python statement on M (scratch module dir)>
   rm -rf "$S/m"; mkdir -p "$S/m"
-  (cd "$APP" && tar --exclude=build --exclude=.gradle -cf - build.json app tools-core tools-data tools-pages) | (cd "$S/m" && tar -xf -)
+  (cd "$APP" && tar --exclude=build --exclude=.gradle -cf - build.json app tools-core tools-data tools-pages tools-sensors) | (cd "$S/m" && tar -xf -)
   rm -rf "$S/data"; mkdir -p "$S/data/fleet"; cp -r "$APP/../data/fleet/app" "$S/data/fleet/"
   python3 - "$S/m" <<PY
 import re, sys
@@ -349,6 +350,7 @@ M = sys.argv[1]
 K = M + "/app/src/main/java/com/diegonmarcos/cloudtoolssmallllms"
 C = M + "/app/src/commonMain/kotlin/com/diegonmarcos/cloudtoolssmallllms"
 P = M + "/tools-pages/src/commonMain/kotlin/com/diegonmarcos/cloudtoolssmallllms"
+H = M + "/tools-sensors/src/main/java/com/diegonmarcos/cloudtoolssmallllms"
 def sub(p, a, b):
     s = open(p).read(); assert a in s, (p, a); open(p, "w").write(s.replace(a, b, 1))
 $2
@@ -403,13 +405,13 @@ mutate "an app is unclassified" 'sub(M + "/../data/fleet/app/com.diegonmarcos.cl
 mutate "apps page loses the filter" 'sub(P + "/ui/AppsPage.kt", "AppFilters(model, data)\n", "")'
 
 mutate "Sensors page dropped from the shell" 'sub(K + "/ui/ToolsShell.kt", "SensorsPage(pageId ?: Decl.PAGE_SENSORS_INBUILT, model.sensorsJson)", "Unit")'
-mutate "live listener at the fast rate" 'sub(K + "/data/SensorHw.kt", "SensorManager.SENSOR_DELAY_UI", "SensorManager.SENSOR_DELAY_FASTEST")'
-mutate "sensor list without the dynamic ones" 'sub(K + "/data/SensorHw.kt", "getDynamicSensorList", "getSensorList")'
-mutate "scan without a UUID filter" 'sub(K + "/data/ConnectedIo.kt", "setServiceUuid(", "setDeviceName(")'
-mutate "scan never times out" 'sub(K + "/data/ConnectedIo.kt", "postDelayed(stopper", "post(stopper")'
-mutate "a sensor name in Kotlin" 'sub(K + "/data/SensorHw.kt", "class AndroidRegistrar", "val x = \"TYPE_ACCELEROMETER\"\nclass AndroidRegistrar")'
-mutate "an sp literal on the Sensors page" 'sub(K + "/ui/SensorsPage.kt", "fontSize = KitStoreRow.meta", "fontSize = 11.sp")'
-mutate "the page asks for a permission" 'sub(K + "/ui/SensorsPage.kt", "/** Runs [start] while", "val ask = androidx.activity.result.contract.ActivityResultContracts.RequestPermission()\n/** Runs [start] while")'
+mutate "live listener at the fast rate" 'sub(H + "/data/SensorHw.kt", "SensorManager.SENSOR_DELAY_UI", "SensorManager.SENSOR_DELAY_FASTEST")'
+mutate "sensor list without the dynamic ones" 'sub(H + "/data/SensorHw.kt", "getDynamicSensorList", "getSensorList")'
+mutate "scan without a UUID filter" 'sub(H + "/data/ConnectedIo.kt", "setServiceUuid(", "setDeviceName(")'
+mutate "scan never times out" 'sub(H + "/data/ConnectedIo.kt", "postDelayed(stopper", "post(stopper")'
+mutate "a sensor name in Kotlin" 'sub(H + "/data/SensorHw.kt", "class AndroidRegistrar", "val x = \"TYPE_ACCELEROMETER\"\nclass AndroidRegistrar")'
+mutate "an sp literal on the Sensors page" 'sub(H + "/ui/SensorsPage.kt", "fontSize = KitStoreRow.meta", "fontSize = 11.sp")'
+mutate "the page asks for a permission" 'sub(H + "/ui/SensorsPage.kt", "/** Runs [start] while", "val ask = androidx.activity.result.contract.ActivityResultContracts.RequestPermission()\n/** Runs [start] while")'
 mutate "body sensors dropped from the perms" 'sub(M + "/build.json", "\"body_sensors\"\n", "\"body_sensorz\"\n")'
 mutate "a connected sensor loses its UUID and class" 'sub(M + "/../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools/sensors.json", "\"uuid\": \"FEED\"", "\"note\": \"FEED\"")'
 mutate "Sensors page renamed" 'sub(M + "/build.json", "\"Connected\"", "\"Paired\"")'

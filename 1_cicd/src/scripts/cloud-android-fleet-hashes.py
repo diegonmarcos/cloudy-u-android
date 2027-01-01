@@ -78,6 +78,7 @@ def main():
     for p in stale:
         os.remove(os.path.join(root, p))
     for p in drift:
+        os.makedirs(os.path.dirname(os.path.join(root, p)), exist_ok=True)   # #2525 a nested shared name (tools/sensors)
         with open(os.path.join(root, p), "wb") as f:
             f.write(index.encode() if p == INDEX else copies[p])
     print("fleet hashes: %d datasets, %d written, %d removed" % (len(copies), len(drift), len(stale)))

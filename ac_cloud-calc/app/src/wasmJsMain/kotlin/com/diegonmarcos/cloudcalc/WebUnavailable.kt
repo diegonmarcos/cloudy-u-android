@@ -18,6 +18,7 @@ private fun reason(kind: String): String = when (kind) {
     "bluetooth" -> DeviceFeature.BLUETOOTH.reason
     "nfc" -> DeviceFeature.NFC.reason
     "wifi" -> "Scanning and joining Wi-Fi networks is the phone's radio; a browser page cannot reach it"
+    "tools_sensors" -> "These pages read the phone's sensor hardware, Bluetooth and USB; a browser page cannot"
     "fleet_perms" -> "These are the Android permissions of the installed app; a browser asks for its own, per use"
     "fleet_notifications" -> "These are the Android notification channels of the installed app"
     "fleet_logcat" -> "Logcat is the phone's system log; a browser page cannot read it"

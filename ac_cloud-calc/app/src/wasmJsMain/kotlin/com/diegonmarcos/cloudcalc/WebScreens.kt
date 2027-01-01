@@ -140,7 +140,7 @@ fun WebScreen(mode: Declarations.Mode) {
         "sound_events" -> SoundEventsPage(mode, sound)
         "sound_history" -> SoundHistoryPage(mode, sound)
         "sound_generator" -> SoundGeneratorPage(mode, sound)
-        "bluetooth", "nfc", "wifi", "fleet_perms", "fleet_notifications", "fleet_logcat", "fleet_xray", "fleet_remote" -> WebUnavailable(mode)
+        "bluetooth", "nfc", "wifi", "tools_sensors", "fleet_perms", "fleet_notifications", "fleet_logcat", "fleet_xray", "fleet_remote" -> WebUnavailable(mode)
         else -> {
             val declared = remember(mode.id) {
                 mutableListOf<Pair<Int, String>>().also { out ->

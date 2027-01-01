@@ -45,7 +45,7 @@ const CONTROLS = {
   fleet_general: ["calc_fleet_general"],
   fleet_about: ["calc_fleet_about"],
   // nothing a browser can do: the one "needs the phone" drawing, never the listing
-  ...Object.fromEntries(["bluetooth", "nfc", "wifi", "fleet_perms", "fleet_notifications", "fleet_logcat", "fleet_xray", "fleet_remote"].map((k) => [k, ["platform_unavailable"]])),
+  ...Object.fromEntries(["bluetooth", "nfc", "wifi", "tools_sensors", "fleet_perms", "fleet_notifications", "fleet_logcat", "fleet_xray", "fleet_remote"].map((k) => [k, ["platform_unavailable"]])),
 };
 const kindOf = Object.fromEntries(ui.modes.map((m) => [m.id, m.kind]));
 const pages = ui.sections.flatMap((s) => s.pages.map((p) => ({ tab: p.id, section: s.id, modes: ui.modes.filter((m) => m.tab === p.id).map((m) => m.id) })));

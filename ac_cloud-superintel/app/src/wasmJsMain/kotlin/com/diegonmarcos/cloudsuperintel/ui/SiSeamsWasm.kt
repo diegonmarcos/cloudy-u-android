@@ -8,8 +8,6 @@ import com.diegonmarcos.cloudsuperintel.Decl
 import com.diegonmarcos.cloudsuperintel.McpDirectory
 import com.diegonmarcos.cloudsuperintel.ToolsDecl
 import com.diegonmarcos.cloudsuperintel.ToolsEntry
-import com.diegonmarcos.cloudsuperintel.TopicsData
-import com.diegonmarcos.cloudsuperintel.TopicsDecl
 import com.diegonmarcos.fleet.platform.KitUnavailable
 import com.diegonmarcos.superapp.ai.AiTheme
 import com.diegonmarcos.superapp.ai.AiWebAccess
@@ -150,10 +148,7 @@ internal actual fun siMissingPerms(ids: List<String>): List<String> = emptyList(
 internal actual fun SiPermsFix(ids: List<String>, feature: String) = Unit
 
 @Composable
-internal actual fun SiTopics(modifier: Modifier) {
-    // no chat source is connected in the page yet: the shared screen with nothing loaded, saying why
-    TopicsScreen(TopicsData(TopicsDecl.EMPTY, dm = null, groups = emptyList(), note = WebBaked.notice("topics")), onSend = { _, _ -> }, modifier = modifier.fillMaxSize())
-}
+internal actual fun SiTopics(modifier: Modifier) = WebTopics(modifier)
 
 @Composable
 internal actual fun SiToolsPages(tools: ToolsDecl, entry: ToolsEntry, pageId: String, modifier: Modifier) = ToolsPages(tools, entry, pageId, modifier)
@@ -161,10 +156,10 @@ internal actual fun SiToolsPages(tools: ToolsDecl, entry: ToolsEntry, pageId: St
 @Composable
 internal actual fun SiSpecialists(lite: Boolean, theme: AiTheme, modifier: Modifier) = KitUnavailable(null, WebBaked.notice("phone"), modifier)
 
-/** The chat, the models and the pages that ask the fleet take the bearer the person gives this page. */
+/** Topics, the chat, the models and the pages that ask the fleet take the bearer the person gives this page. */
 @Composable
 internal actual fun SiAccess(sectionId: String?, page: AiPageSpec?) {
-    if (sectionId == Decl.SECTION_SI || sectionId == Decl.SECTION_MODELS || page?.kind == AiData.KIND_APIS || page?.asset == McpDirectory.ASSET) AiWebAccess()
+    if (sectionId == Decl.SECTION_TOPICS || sectionId == Decl.SECTION_SI || sectionId == Decl.SECTION_MODELS || page?.kind == AiData.KIND_APIS || page?.asset == McpDirectory.ASSET) AiWebAccess()
 }
 
 internal actual val siVersionName: String get() = WebBaked.version

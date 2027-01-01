@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The Sensors pages: what they read optionally. The permissions are each app's own (manifest and build.json::perms). -->
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <queries>
+        <!-- #1538 the Connected catalogue asks whether the ANT+ radio service and Health Connect are installed -->
+        <package android:name="com.dsi.ant.service.socket" />
+        <package android:name="com.google.android.apps.healthdata" />
+    </queries>
+</manifest>

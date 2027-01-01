@@ -71,6 +71,7 @@ fun ModeScreen(mode: Declarations.Mode) {
             "nfc" -> NfcMode(mode)
             "lfrfid" -> LfRfidMode(mode)
             "wifi" -> WifiMode(mode)
+            "tools_sensors" -> ToolsSensorsMode(mode)
             "recorder" -> RecorderMode(mode)
             "tracker_link" -> TrackerLinkMode(mode)
             "sensor_group" -> SensorGroupMode(mode)
