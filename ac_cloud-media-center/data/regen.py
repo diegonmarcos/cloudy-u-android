@@ -222,12 +222,14 @@ def shared_files(src_dir):
         if not isinstance(rel, str) or key.startswith("_"):
             continue
         text = (open(os.path.join(src_dir, rel), "rb").read() if src_dir else fetch(raw + rel)).decode("utf-8")
+        if key == "sources":  # a published dataset (data/fleet/manifest.json) carries a schemaVersion
+            text = text.replace("{", '{\n  "schemaVersion": 1,', 1)
         out[dest] = wrap_core(text) if key == "core" else text
     return out
 
 
 def dump(obj):
-    return json.dumps(dict(obj, source="%s@%s" % (REPO, COMMIT)), ensure_ascii=False, separators=(",", ":")) + "\n"
+    return json.dumps(dict({"schemaVersion": 1}, **obj, source="%s@%s" % (REPO, COMMIT)), ensure_ascii=False, separators=(",", ":")) + "\n"
 
 
 def main(argv):

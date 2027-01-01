@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "_doc": "#1469 THE declaration of Media's playlist sources, read by assets/media-sync.js (parser, runner, mappers) and by Configs (the Music / Videos / Gallery tabs, Apify | Direct subsections). One row per service: `method` is the default, `methods` what it may be switched to in Configs. direct = the service's official API with the owner's own token (Spotify Web API, YouTube Data API, Deezer public API); apify = an Apify actor named by `actor`, run through the chosen backend (Apify Cloud by default, self-hosted Cloudy Crawlee opt-in; the `apify` block below is the shared libs/apify declaration), with `input` as its run input where {ref} is the profile, playlist or board URL the owner enters. Actor ids are defaults the owner can change. Metadata only: titles, artists, ISRC, covers and links; nothing here fetches audio or video, and no DRM is touched.",
   "version": 1,
   "apify": {

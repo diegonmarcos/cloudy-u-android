@@ -13,6 +13,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // no key/value or secret store yet: the pages keep files only
         val platform = AndroidAppPlatform(this, MapDocs(emptyMap()), AndroidStores({ error("no store $it") }, { error("no store $it") }))
-        setContent { AppRoot(platform, null) }
+        val show = { setContent { AppRoot(platform, null) } }
+        if (WebStorageImport.needed(this)) WebStorageImport.run(this, show) else show()
     }
 }

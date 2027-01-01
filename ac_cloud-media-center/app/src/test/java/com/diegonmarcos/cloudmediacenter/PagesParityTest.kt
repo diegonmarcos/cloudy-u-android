@@ -52,7 +52,7 @@ class PagesParityTest {
     fun theModelsReadEveryFieldOfTheData() {
         val strict = Json { ignoreUnknownKeys = false }
         fun <T> read(name: String, s: KSerializer<T>) {
-            val body = JsonObject(raw(name).filterKeys { it != "_doc" && it != "source" })
+            val body = JsonObject(raw(name).filterKeys { it !in setOf("_doc", "source", "schemaVersion") })
             strict.decodeFromJsonElement(s, body)
         }
         read("music", MusicData.serializer())

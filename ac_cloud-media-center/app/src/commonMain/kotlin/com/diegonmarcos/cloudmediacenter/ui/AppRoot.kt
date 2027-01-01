@@ -137,6 +137,8 @@ private fun Favourites(platform: AppPlatform, dataUrl: String, tab: String) {
     var content by remember(tab) { mutableStateOf<Section?>(null) }
     var music by remember(tab) { mutableStateOf<MusicData?>(null) }
     var failed by remember(tab) { mutableStateOf("") }
+    var offline by remember(tab) { mutableStateOf(false) }
+    var attempt by remember(tab) { mutableStateOf(0) }
     var query by remember(tab) { mutableStateOf(Query()) }
     var movie by remember(tab) { mutableStateOf("") }
     var store by remember { mutableStateOf(MusicStore()) }
@@ -146,7 +148,8 @@ private fun Favourites(platform: AppPlatform, dataUrl: String, tab: String) {
     var meta by remember { mutableStateOf<ArtistMeta?>(null) }
     var stream by remember { mutableStateOf<GenreStream?>(null) }
 
-    LaunchedEffect(tab) {
+    LaunchedEffect(tab, attempt) {
+        offline = false
         if (tab == "music") store = MusicStore.parse(platform.files.readText(STORE_FILE))
         val known = repo.load(file) { text ->
             runCatching {
@@ -154,7 +157,7 @@ private fun Favourites(platform: AppPlatform, dataUrl: String, tab: String) {
                 if (tab == "music") music = PageJson.decodeFromString(MusicData.serializer(), text)
             }.onFailure { failed = it.message.orEmpty() }
         }
-        if (!known) failed = "no connection and no copy on this device yet"
+        offline = !known
     }
     LaunchedEffect(tab, store.view) {
         if (tab == "music" && store.view == "chart") {
@@ -165,7 +168,15 @@ private fun Favourites(platform: AppPlatform, dataUrl: String, tab: String) {
 
     val shown = content
     if (shown == null) {
-        Text(if (failed.isEmpty()) "Loading…" else "Could not load $file: $failed", Modifier.padding(24.dp), color = dim())
+        Column(Modifier.padding(24.dp)) {
+            val text = when {
+                failed.isNotEmpty() -> "Could not read $file: $failed"
+                offline -> "Connect once to load this page. After that it opens without a connection."
+                else -> "Loading…"
+            }
+            Text(text, color = dim())
+            if (offline) TextButton(onClick = { attempt++ }) { Text("Try again") }
+        }
         return
     }
     val lib = remember(music) { music?.let { library(it) } }

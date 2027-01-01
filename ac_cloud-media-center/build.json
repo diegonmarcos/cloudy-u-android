@@ -49,7 +49,7 @@
       {"id": "custom", "label": "Custom", "groups": [{"label": "Your own", "sources": [{"name": "+ Add source", "note": "URL, RSS, API"}, {"name": "+ Magnet link"}, {"name": "+ Stream URL", "note": "m3u8, mp4, mp3"}]}]}
     ]
   },
-  "migration": {"_doc": "#2526 the owner-directed move from Tauri to Kotlin Multiplatform. Phases: 1 scaffold and declarations, 2 pages and parity tests, 3 sync, Configs, player and data migration, 4 UI, ship switch, Tauri retired. test/test-media-center-kotlin.sh keeps src-tauri/ and web/ until phase 4 with parity green and parity_test naming the test that proves it.", "phase": 2, "parity": "pending"},
+  "migration": {"_doc": "#2526 the owner-directed move from Tauri to Kotlin Multiplatform. Phases: 1 scaffold and declarations, 2 pages and parity tests, 3 sync, Configs, player and data migration, 4 UI, ship switch, Tauri retired. test/test-media-center-kotlin.sh keeps src-tauri/ and web/ until phase 4 with parity green and parity_test naming the test that proves it.", "phase": 3, "parity": "pending"},
   "tauri": {
     "_doc": "THE ONE declaration of how the APK is built. crate_dir is the Tauri app crate (its [lib] is lib_name, the .so Tauri's generated activity loads); web_dir is the static frontend tauri.conf.json bundles; android_project is the Tauri-generated gradle project, committed as Tauri recommends; targets maps each Android ABI a release variant names to the key `cargo tauri android build --target` takes (tauri) and the Rust triple the workflow installs for it (rust). Always Tauri's release profile (R8 + an optimised, stripped Rust library), and build.sh re-signs every APK with the shared key.",
     "crate_dir": "src-tauri",
@@ -256,7 +256,8 @@
     }
   },
   "data": {
-    "runtime_url": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/ac_cloud-media-center/web/data",
+    "_doc_runtime": "the Kotlin app reads the pages data as the datasets data/fleet/manifest.json serves under media-center/: hashes.json names the current copy, fetched once and kept on the device.",
+    "runtime_url": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/data/fleet",
     "_doc": "Where web/data/*.json comes from: data/regen.py fetches these paths from source.repo at source.commit (raw.githubusercontent.com, pinned, never a branch) and writes the compact page data the web/ pages read. Re-run it to move the pin; the pages never fetch at runtime.",
     "source": {
       "repo": "diegonmarcos/diegonmarcos.github.io",

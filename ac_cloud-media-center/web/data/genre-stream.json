@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
  "_doc": "The data of Music > Chart (#2263), hand-declared. shares = each band's share of all music at each year, an editorial approximation for drawing, not a measurement; the chart normalises each year to 100% and interpolates between years. axis = [year, height units] pairs: the early centuries are compressed. bands are in the FIXED left-to-right order, which is also the colour order (never cycled). tags maps a library artist's MusicBrainz tags / Wikidata genres to a band (data/artists.py).",
  "axis": [[1000, 0], [1400, 60], [1700, 160], [1800, 230], [1900, 330], [1920, 400], [2026, 1800]],
  "years": [1000, 1400, 1700, 1800, 1900, 1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2026],

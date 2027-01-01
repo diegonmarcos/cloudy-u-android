@@ -300,6 +300,50 @@
    "sha256": "b323ec3debedc1c5ba4cd11a9e4a0439f0bd9c3a4a607e17c7fd3a39a6e77104",
    "size": 885
   },
+  "shared/media-center/artist-meta": {
+   "sha256": "a2cef0b5e7beb6adda012c87234530a8aeb1bc164f6f6df1923ef59d6ddae5cf",
+   "size": 162709
+  },
+  "shared/media-center/books": {
+   "sha256": "58812cd0ea88edf5676d9e1db323796d71bd52bd9ed7b4545c28e09756afab40",
+   "size": 2480
+  },
+  "shared/media-center/documentaries": {
+   "sha256": "f7738af3b7200d3996c3e3665f07fd9aa3f30981657855db1a87e39f37d86aa6",
+   "size": 1124
+  },
+  "shared/media-center/feed": {
+   "sha256": "52dceddfbb63964d6a90b7e625e7b12644b9aa628a671026fcc1a58a9dcafaf0",
+   "size": 4965
+  },
+  "shared/media-center/gallery": {
+   "sha256": "4751c999bcd6f61bea44ac8a4b61f4dcd7b800626e01305a3057e86de6253d4a",
+   "size": 6456
+  },
+  "shared/media-center/genre-stream": {
+   "sha256": "f06af3092661e33eea663dda5abe0889903fe393d5e4e501037b3731e581f80c",
+   "size": 5594
+  },
+  "shared/media-center/media-sources": {
+   "sha256": "416a7d519a942678e77dab4c1d9034af1d98b572663f202cc5035021ec18dfe2",
+   "size": 5891
+  },
+  "shared/media-center/movies": {
+   "sha256": "cd2c65bc28cb0e3dfdfbe5a7915ec9d4e6f3cfb55b341c5c392281aaec2fcfd4",
+   "size": 145014
+  },
+  "shared/media-center/music": {
+   "sha256": "44888743cf84fda109aee4b2faf57aaf6b18bcba096a657bfe77627e4066a07e",
+   "size": 996732
+  },
+  "shared/media-center/sources": {
+   "sha256": "da191e635f36c3152fa7a4f7bb223c6fda7a6ae1ea4eaf1eaab8ebc5ddb41bd6",
+   "size": 7595
+  },
+  "shared/media-center/videos": {
+   "sha256": "d26a90e9ce8d74a7bd7081e04041d0195901e81a909874ef216598800cf70f16",
+   "size": 4833
+  },
   "shared/ml-catalog": {
    "sha256": "7559a60f2176623d468642b58e7d2f169dcb2948f333ae396e2727198524a4bd",
    "size": 16655

@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "_doc": "THE one declaration of where My Movies (web, c_Circus/movies) and cloud-media-center (Android, cloud-u-android/ac_cloud-media-center, copied in by data/regen.py at a pinned commit) may look for a title. LEGAL SOURCES ONLY: the user's own servers and files, official stores via TMDB watch/providers, official trailers, and public-domain / Creative-Commons catalogues. Unlicensed streaming embeds and public torrent indexes are forbidden; legal-denylist.json (beside this file, never bundled into an app) is grepped over both repos by the legal guard (tests/legal-guard.sh here, test/test-media-center-legal.sh in Android), which skips only that file and the guard itself. Secrets are never committed: each app asks for them in its own settings screen and keeps them on the device. To add a source: append an entry with a known `kind`; the picker orders by `order`.",
   "version": 1,
   "kinds": [
