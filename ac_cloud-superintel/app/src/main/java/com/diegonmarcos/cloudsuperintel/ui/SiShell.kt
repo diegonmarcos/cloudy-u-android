@@ -41,7 +41,6 @@ import com.diegonmarcos.cloudsuperintel.TopicsDecl
 import com.diegonmarcos.cloudsuperintel.baked
 import android.content.Intent
 import android.net.Uri
-import com.diegonmarcos.superapp.fleetdata.FleetData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.diegonmarcos.superapp.ai.AiAttachHost
@@ -164,7 +163,6 @@ fun SiShell() {
     val attachHost = remember { AiAttachHost(missing = { ids -> rememberPermsMissing(ids).map { it.id } }, fix = { ids -> PermsFixChip(ids, ATTACH_FEATURE) }) }
     // #2503 Topics > Telegram is the owner's group topic: opened outside (the Telegram app when installed, else the browser); the page stays.
     val activity = LocalContext.current
-    val telegramUrl by produceState("", ctx) { TopicsDecl.baked.telegramDataset.takeIf { it.isNotBlank() }?.let { ds -> FleetData.observe(ctx, ds) { TopicsDecl.telegramUrl(it) }.collect { value = it.orEmpty() } } }
     val code = remember { com.diegonmarcos.cloudsuperintel.CodeLinks.fromSections(String(java.util.Base64.getDecoder().decode(BuildConfig.UI_SECTIONS_B64))) }
     val tools = remember { com.diegonmarcos.cloudsuperintel.ToolsDecl.fromSections(String(java.util.Base64.getDecoder().decode(BuildConfig.UI_SECTIONS_B64))) }
     fun open(sectionId: String, pageId: String?) {
@@ -172,7 +170,7 @@ fun SiShell() {
         if (sectionId == Decl.SECTION_TOOLS) tools.links.pages.firstOrNull { it.id == pageId }?.let { openCodeLink(activity, tools.app, it.link) }
         // #2503 picking a Code page goes to that page of Cloud Code; this side keeps the page's row, which says so when it is not installed.
         if (sectionId == Decl.SECTION_CODE) code.pages.firstOrNull { it.id == pageId }?.let { openCodeLink(activity, code.app, it.link) }
-        if (pageId == Decl.PAGE_TELEGRAM) openTelegram(activity, telegramUrl) else { section = sectionId; page = pageId }
+        if (pageId == Decl.PAGE_TELEGRAM) openTelegram(activity, TopicsDecl.baked.telegramUrl) else { section = sectionId; page = pageId }
     }
     // The Cost window (#1854): the top-right icon opens it, and so does the SuperApp's AI badge (below).
     val windows = remember(aiPages) { siWindows(aiPages[PAGE_COST]) }
@@ -275,8 +273,7 @@ fun SiShell() {
 
 /** #2503 Open the declared group topic: Telegram claims the link when installed, else the browser does. */
 internal fun openTelegram(ctx: android.content.Context, url: String) {
-    if (url.isBlank()) android.widget.Toast.makeText(ctx, R.string.ai_not_served, android.widget.Toast.LENGTH_LONG).show()
-    else runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    if (url.isNotBlank()) runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 /** The pages.json key of the Cost window (the SuperApp badge's deep link names it too). */

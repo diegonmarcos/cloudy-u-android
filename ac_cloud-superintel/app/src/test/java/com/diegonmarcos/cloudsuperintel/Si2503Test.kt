@@ -22,9 +22,7 @@ class Si2503Test {
 
     @Test fun telegramLinkComesFromTheDeclaration() {
         val decl = TopicsDecl.parse(Data.buildJson().getJSONObject("topics").toString())
-        assertEquals("fleet/superintel-telegram", decl.telegramDataset)
-        assertEquals("https://t.me/c/1/2", TopicsDecl.telegramUrl("""{"schemaVersion":1,"url":"https://t.me/c/1/2"}"""))
-        assertEquals("", TopicsDecl.telegramUrl("not json"))
+        assertEquals("https://t.me/c/4329192410/1", decl.telegramUrl)
     }
 
     private fun declared(): RouterDecl {
