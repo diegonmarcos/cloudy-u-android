@@ -120,13 +120,13 @@ fun LlmPage(tab: String, theme: AiTheme, modifier: Modifier = Modifier) {
     val byId = remember(snap) { snap?.models.orEmpty().associateBy { it.id } }
     LaunchedEffect(tab) {
         entries.map { it.id }.chunked(6).forEach { batch ->
-            health = health + coroutineScope { batch.map { id -> async { siPublicGet(ctx, "https://openrouter.ai/api/v1/models/$id/endpoints")?.let { ModelHealth.parse(it) }?.let { id to it } } }.awaitAll() }.filterNotNull()
+            health = health + coroutineScope { batch.map { id -> async { siPublicGet(ctx, "${tabs.search.url}/$id/endpoints")?.let { ModelHealth.parse(it) }?.let { id to it } } }.awaitAll() }.filterNotNull()
         }
     }
     val clip = LocalClipboardManager.current
     Column(modifier.verticalScroll(rememberScrollState()).padding(theme.metrics.gap).testTag(HubTags.LLM + tab), verticalArrangement = Arrangement.spacedBy(theme.metrics.gap)) {
         HubHead("${tabs.labels[tab] ?: tab} · ${entries.size} models · ${entries.count { it.id in byId }} on OpenRouter", theme)
-        HubLine((if (live) "● LIVE from openrouter.ai · " else "○ baked copy · ") + (snap?.let { siStamp(it.at) } ?: tabs.generated), theme, Modifier.testTag(HubTags.LLM_STAMP))
+        HubLine((if (live) "● LIVE from OpenRouter · " else "○ baked copy · ") + (snap?.let { siStamp(it.at) } ?: tabs.generated), theme, Modifier.testTag(HubTags.LLM_STAMP))
         HubLine("copy takes the API model id for calls. ● listed on OpenRouter now, ○ not listed.", theme)
         DenseTable(
             cols = LlmTable.COLUMNS.flatMap { if (it == "api_id") listOf(it, "action") else listOf(it) },
