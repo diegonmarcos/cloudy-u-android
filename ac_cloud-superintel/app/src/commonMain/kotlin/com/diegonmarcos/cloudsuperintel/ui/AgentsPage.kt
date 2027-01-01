@@ -6,7 +6,6 @@ import com.diegonmarcos.cloudsuperintel.rows
 import com.diegonmarcos.superapp.chat.json.*
 import com.diegonmarcos.cloudsuperintel.declared
 import com.diegonmarcos.cloudsuperintel.rows
-import com.diegonmarcos.cloudsuperintel.fetchHealth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
