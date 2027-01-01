@@ -18,15 +18,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudsuperintel.BuildConfig
-import com.diegonmarcos.cloudsuperintel.R
+import com.diegonmarcos.cloudsuperintel.SiColors
 import com.diegonmarcos.cloudsuperintel.RouterDecl
 import com.diegonmarcos.cloudsuperintel.RouterStatus
 import com.diegonmarcos.cloudsuperintel.specialists.DeviceSpecialists
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.diegonmarcos.cloudsuperintel.res.Res
+import com.diegonmarcos.cloudsuperintel.res.router_auth
+import com.diegonmarcos.cloudsuperintel.res.router_checking
+import com.diegonmarcos.cloudsuperintel.res.router_endpoints
+import com.diegonmarcos.cloudsuperintel.res.router_experts
+import com.diegonmarcos.cloudsuperintel.res.router_models
+import com.diegonmarcos.cloudsuperintel.res.router_no_answer
+import com.diegonmarcos.cloudsuperintel.res.router_no_door
+import com.diegonmarcos.cloudsuperintel.res.router_refresh
+import com.diegonmarcos.cloudsuperintel.res.router_routes
+import com.diegonmarcos.cloudsuperintel.res.router_up
 
 /** The test tags of Models > Router. */
 object RouterTags {
@@ -53,23 +64,23 @@ fun RouterPage(modifier: Modifier = Modifier) {
             Text(p.service, style = MaterialTheme.typography.bodySmall, color = dim)
             Column(Modifier.fillMaxWidth().testTag(RouterTags.STATUS)) {
                 val s = status
-                if (s == null) Text(stringResource(R.string.router_checking), color = dim)
+                if (s == null) Text(stringResource(Res.string.router_checking), color = dim)
                 else {
-                    if (s.doors.isEmpty()) Text(stringResource(R.string.router_no_door), color = MaterialTheme.colorScheme.error)
+                    if (s.doors.isEmpty()) Text(stringResource(Res.string.router_no_door), color = MaterialTheme.colorScheme.error)
                     s.doors.forEach { d ->
-                        val word = if (d.up) stringResource(R.string.router_up) else if (d.code == 0) stringResource(R.string.router_no_answer) else "HTTP ${d.code}"
+                        val word = if (d.up) stringResource(Res.string.router_up) else if (d.code == 0) stringResource(Res.string.router_no_answer) else "HTTP ${d.code}"
                         Text("${d.name}: $word", color = if (d.up) colorOk() else MaterialTheme.colorScheme.error)
                     }
-                    Text(stringResource(R.string.router_experts, s.experts?.toString() ?: "?"), color = ink)
-                    Text(stringResource(R.string.router_models, s.models?.size?.toString() ?: "?"), color = ink)
+                    Text(stringResource(Res.string.router_experts, s.experts?.toString() ?: "?"), color = ink)
+                    Text(stringResource(Res.string.router_models, s.models?.size?.toString() ?: "?"), color = ink)
                     s.models?.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = dim) }
                 }
-                TextButton(onClick = { round++ }) { Text(stringResource(R.string.router_refresh)) }
+                TextButton(onClick = { round++ }) { Text(stringResource(Res.string.router_refresh)) }
             }
-            Text(stringResource(R.string.router_auth, p.auth), style = MaterialTheme.typography.bodySmall, color = dim)
-            Text(stringResource(R.string.router_routes), style = MaterialTheme.typography.titleMedium, color = ink)
+            Text(stringResource(Res.string.router_auth, p.auth), style = MaterialTheme.typography.bodySmall, color = dim)
+            Text(stringResource(Res.string.router_routes), style = MaterialTheme.typography.titleMedium, color = ink)
             p.routes.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = dim) }
-            Text(stringResource(R.string.router_endpoints), style = MaterialTheme.typography.titleMedium, color = ink)
+            Text(stringResource(Res.string.router_endpoints), style = MaterialTheme.typography.titleMedium, color = ink)
             p.endpoints.forEach { e ->
                 Text("${e.method} ${e.path}  ${e.what}", style = MaterialTheme.typography.bodySmall, color = ink, modifier = Modifier.testTag(RouterTags.ENDPOINT + e.path))
             }
@@ -78,4 +89,4 @@ fun RouterPage(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun colorOk() = androidx.compose.ui.res.colorResource(R.color.si_ok)
+private fun colorOk() = SiColors.ok

@@ -62,7 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -75,7 +75,7 @@ import com.diegonmarcos.cloudsuperintel.MessageHit
 import com.diegonmarcos.cloudsuperintel.Sources
 import com.diegonmarcos.cloudsuperintel.ChatRow
 import com.diegonmarcos.cloudsuperintel.GroupTopic
-import com.diegonmarcos.cloudsuperintel.R
+import com.diegonmarcos.cloudsuperintel.SiColors
 import com.diegonmarcos.cloudsuperintel.TopicMessage
 import com.diegonmarcos.cloudsuperintel.TopicsData
 import com.diegonmarcos.cloudsuperintel.TopicsView
@@ -83,6 +83,66 @@ import com.diegonmarcos.cloudsuperintel.dayLabel
 import com.diegonmarcos.cloudsuperintel.timeLabel
 import com.diegonmarcos.cloudsuperintel.TopicsMedia
 import java.time.ZoneId
+import com.diegonmarcos.cloudsuperintel.res.Res
+import com.diegonmarcos.cloudsuperintel.res.topics_all
+import com.diegonmarcos.cloudsuperintel.res.topics_attach
+import com.diegonmarcos.cloudsuperintel.res.topics_back
+import com.diegonmarcos.cloudsuperintel.res.topics_cancel
+import com.diegonmarcos.cloudsuperintel.res.topics_close
+import com.diegonmarcos.cloudsuperintel.res.topics_copy
+import com.diegonmarcos.cloudsuperintel.res.topics_delete
+import com.diegonmarcos.cloudsuperintel.res.topics_discard
+import com.diegonmarcos.cloudsuperintel.res.topics_download_failed
+import com.diegonmarcos.cloudsuperintel.res.topics_e2e_link_code
+import com.diegonmarcos.cloudsuperintel.res.topics_e2e_link_other
+import com.diegonmarcos.cloudsuperintel.res.topics_e2e_link_scan
+import com.diegonmarcos.cloudsuperintel.res.topics_e2e_link_send
+import com.diegonmarcos.cloudsuperintel.res.topics_e2e_link_this
+import com.diegonmarcos.cloudsuperintel.res.topics_e2e_loading
+import com.diegonmarcos.cloudsuperintel.res.topics_e2e_safety
+import com.diegonmarcos.cloudsuperintel.res.topics_e2e_switch
+import com.diegonmarcos.cloudsuperintel.res.topics_e2e_title
+import com.diegonmarcos.cloudsuperintel.res.topics_e2e_unavailable
+import com.diegonmarcos.cloudsuperintel.res.topics_edit
+import com.diegonmarcos.cloudsuperintel.res.topics_edited
+import com.diegonmarcos.cloudsuperintel.res.topics_emoji
+import com.diegonmarcos.cloudsuperintel.res.topics_empty
+import com.diegonmarcos.cloudsuperintel.res.topics_file_expired
+import com.diegonmarcos.cloudsuperintel.res.topics_forward
+import com.diegonmarcos.cloudsuperintel.res.topics_layout
+import com.diegonmarcos.cloudsuperintel.res.topics_load_older
+import com.diegonmarcos.cloudsuperintel.res.topics_message
+import com.diegonmarcos.cloudsuperintel.res.topics_messages
+import com.diegonmarcos.cloudsuperintel.res.topics_more
+import com.diegonmarcos.cloudsuperintel.res.topics_new
+import com.diegonmarcos.cloudsuperintel.res.topics_new_dm
+import com.diegonmarcos.cloudsuperintel.res.topics_new_dm_open
+import com.diegonmarcos.cloudsuperintel.res.topics_new_dm_who
+import com.diegonmarcos.cloudsuperintel.res.topics_new_note
+import com.diegonmarcos.cloudsuperintel.res.topics_no_chats
+import com.diegonmarcos.cloudsuperintel.res.topics_not_sent
+import com.diegonmarcos.cloudsuperintel.res.topics_offline
+import com.diegonmarcos.cloudsuperintel.res.topics_pick
+import com.diegonmarcos.cloudsuperintel.res.topics_preview_loading
+import com.diegonmarcos.cloudsuperintel.res.topics_preview_open
+import com.diegonmarcos.cloudsuperintel.res.topics_replies
+import com.diegonmarcos.cloudsuperintel.res.topics_reply
+import com.diegonmarcos.cloudsuperintel.res.topics_reply_one
+import com.diegonmarcos.cloudsuperintel.res.topics_reply_to
+import com.diegonmarcos.cloudsuperintel.res.topics_retry
+import com.diegonmarcos.cloudsuperintel.res.topics_save
+import com.diegonmarcos.cloudsuperintel.res.topics_search
+import com.diegonmarcos.cloudsuperintel.res.topics_send
+import com.diegonmarcos.cloudsuperintel.res.topics_sending
+import com.diegonmarcos.cloudsuperintel.res.topics_server_search
+import com.diegonmarcos.cloudsuperintel.res.topics_source_chat
+import com.diegonmarcos.cloudsuperintel.res.topics_source_feed
+import com.diegonmarcos.cloudsuperintel.res.topics_thread
+import com.diegonmarcos.cloudsuperintel.res.topics_thread_close
+import com.diegonmarcos.cloudsuperintel.res.topics_today
+import com.diegonmarcos.cloudsuperintel.res.topics_voice
+import com.diegonmarcos.cloudsuperintel.res.topics_waiting
+import com.diegonmarcos.cloudsuperintel.res.topics_waiting_short
 
 /** Test tags of the Topics screen (Robolectric/Compose tests and the nav walk read them). */
 object TopicsTags {
@@ -267,31 +327,31 @@ private fun ChatListScreen(
         SearchField(query) { query = it }
         FolderTabs(d, all, folder) { folder = it }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(stringResource(R.string.topics_new_dm), Modifier.clickable { newDm = true }.padding(vertical = 6.dp).testTag(TopicsTags.NEW_DM), color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
-            if (query.trim().length >= 2) Text(stringResource(R.string.topics_server_search), Modifier.clickable { onServerSearch(query) { serverHits = it } }.padding(vertical = 6.dp).testTag(TopicsTags.SERVER_SEARCH), color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+            Text(stringResource(Res.string.topics_new_dm), Modifier.clickable { newDm = true }.padding(vertical = 6.dp).testTag(TopicsTags.NEW_DM), color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+            if (query.trim().length >= 2) Text(stringResource(Res.string.topics_server_search), Modifier.clickable { onServerSearch(query) { serverHits = it } }.padding(vertical = 6.dp).testTag(TopicsTags.SERVER_SEARCH), color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
         }
         if (newDm) {
             var who by remember { mutableStateOf("") }
             AlertDialog(
                 onDismissRequest = { newDm = false },
-                confirmButton = { TextButton({ newDm = false; onStartDm(who) }, Modifier.testTag(TopicsTags.NEW_DM_OPEN)) { Text(stringResource(R.string.topics_new_dm_open)) } },
-                dismissButton = { TextButton({ newDm = false }) { Text(stringResource(R.string.topics_cancel)) } },
-                title = { Text(stringResource(R.string.topics_new_dm)) },
-                text = { androidx.compose.material3.OutlinedTextField(who, { who = it }, Modifier.testTag(TopicsTags.NEW_DM_INPUT), singleLine = true, label = { Text(stringResource(R.string.topics_new_dm_who)) }) },
+                confirmButton = { TextButton({ newDm = false; onStartDm(who) }, Modifier.testTag(TopicsTags.NEW_DM_OPEN)) { Text(stringResource(Res.string.topics_new_dm_open)) } },
+                dismissButton = { TextButton({ newDm = false }) { Text(stringResource(Res.string.topics_cancel)) } },
+                title = { Text(stringResource(Res.string.topics_new_dm)) },
+                text = { androidx.compose.material3.OutlinedTextField(who, { who = it }, Modifier.testTag(TopicsTags.NEW_DM_INPUT), singleLine = true, label = { Text(stringResource(Res.string.topics_new_dm_who)) }) },
             )
         }
         if (d.note.isNotEmpty()) Text(d.note, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).testTag(TopicsTags.NOTE), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         // #2092 a source that is down says so here, next to its own chats: the Cloud Chat login note never sits on the C3 Bot entries.
         for ((src, line) in d.sourceNotes) if (line != d.note) Text(
-            stringResource(if (src == Sources.CHAT) R.string.topics_source_chat else R.string.topics_source_feed) + ": " + line,
+            stringResource(if (src == Sources.CHAT) Res.string.topics_source_chat else Res.string.topics_source_feed) + ": " + line,
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag(TopicsTags.sourceNote(src)), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
         )
-        if (d.offline) Text(stringResource(R.string.topics_offline), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag(TopicsTags.OFFLINE), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-        if (shown.isEmpty() && hits.isEmpty()) Text(stringResource(R.string.topics_no_chats), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (d.offline) Text(stringResource(Res.string.topics_offline), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag(TopicsTags.OFFLINE), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        if (shown.isEmpty() && hits.isEmpty()) Text(stringResource(Res.string.topics_no_chats), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyColumn(Modifier.fillMaxSize()) {
             items(shown, key = { it.key }) { ChatRowItem(it, nowMs, zone) { onOpen(it.key) } }
             if (hits.isNotEmpty()) {
-                item(key = "hits-title") { Text(stringResource(R.string.topics_messages), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp) }
+                item(key = "hits-title") { Text(stringResource(Res.string.topics_messages), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp) }
                 items(hits, key = { "hit-" + it.message.id }) { HitItem(it, nowMs, zone) { onOpen(it.rowKey) } }
             }
         }
@@ -306,7 +366,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
     ) {
         Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Box(Modifier.padding(start = 10.dp).weight(1f)) {
-            if (query.isEmpty()) Text(stringResource(R.string.topics_search), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (query.isEmpty()) Text(stringResource(Res.string.topics_search), color = MaterialTheme.colorScheme.onSurfaceVariant)
             BasicTextField(query, onChange, Modifier.fillMaxWidth().testTag(TopicsTags.SEARCH), singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary))
         }
     }
@@ -346,7 +406,7 @@ private fun Badge(n: Int, modifier: Modifier = Modifier, muted: Boolean = false)
 private fun ChatRowItem(r: ChatRow, nowMs: Long, zone: ZoneId, onClick: () -> Unit) {
     val line = when {
         r.preview.isNotEmpty() -> (if (r.sender.isNotEmpty()) r.sender + ": " else "") + r.preview.replace('\n', ' ')
-        r.waiting -> stringResource(R.string.topics_waiting_short)
+        r.waiting -> stringResource(Res.string.topics_waiting_short)
         else -> ""
     }
     com.diegonmarcos.superapp.uikit.KitChatRow(
@@ -385,27 +445,27 @@ private fun GroupScreen(d: TopicsData, g: ChatGroup, onSend: (String, String) ->
     val current = g.topics.firstOrNull { it.marker.t == topic }
     Column(Modifier.fillMaxSize()) {
         HeaderPill(title = if (current != null) (if (current.marker.i.isEmpty() || current.marker.i == "#") "# " else current.marker.i + " ") + current.marker.l else g.gn, count = TopicsView.countLabel(d, g, topic), onBack = onBack)
-        if (g.waiting) Text(stringResource(R.string.topics_waiting), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag(TopicsTags.NOTE), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        if (g.waiting) Text(stringResource(Res.string.topics_waiting), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag(TopicsTags.NOTE), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         Row(Modifier.fillMaxSize().padding(top = 6.dp)) {
             TopicRail(g, topic, compact, onToggle = { compact = !compact }, onPick = { topic = it }, onNew = { newTopic = true })
             Pane(d, g, topic, onSend, onVote, nowMs, zone, acts, Modifier.weight(1f))
         }
     }
-    if (newTopic) AlertDialog(onDismissRequest = { newTopic = false }, confirmButton = { TextButton({ newTopic = false }) { Text("OK") } }, text = { Text(stringResource(R.string.topics_new_note)) })
+    if (newTopic) AlertDialog(onDismissRequest = { newTopic = false }, confirmButton = { TextButton({ newTopic = false }) { Text("OK") } }, text = { Text(stringResource(Res.string.topics_new_note)) })
 }
 
 /** The header pill: back, the "# Topic" title with "N messages" under it, and the menu. */
 @Composable
 private fun HeaderPill(title: String, count: String, onBack: () -> Unit, onMore: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).testTag(TopicsTags.HEADER), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onBack, Modifier.testTag(TopicsTags.BACK)) { Icon(Icons.Outlined.ChevronLeft, stringResource(R.string.topics_back)) }
+        IconButton(onBack, Modifier.testTag(TopicsTags.BACK)) { Icon(Icons.Outlined.ChevronLeft, stringResource(Res.string.topics_back)) }
         Row(Modifier.weight(1f).clip(RoundedCornerShape(26.dp)).background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column {
                 Text(title, Modifier.testTag(TopicsTags.HEADER_TITLE), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(count, Modifier.testTag(TopicsTags.HEADER_COUNT), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
             }
         }
-        IconButton(onMore, Modifier.padding(start = 4.dp).testTag(TopicsTags.MORE)) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.topics_more)) }
+        IconButton(onMore, Modifier.padding(start = 4.dp).testTag(TopicsTags.MORE)) { Icon(Icons.Outlined.MoreVert, stringResource(Res.string.topics_more)) }
     }
 }
 
@@ -418,10 +478,10 @@ private fun TopicRail(g: ChatGroup, selected: String?, compact: Boolean, onToggl
             .verticalScroll(rememberScrollState()).padding(vertical = 8.dp).testTag(TopicsTags.RAIL),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        IconButton(onToggle, Modifier.testTag(TopicsTags.RAIL_LAYOUT)) { Icon(Icons.Outlined.ViewAgenda, stringResource(R.string.topics_layout), tint = accent) }
-        RailItem(selected == null, TopicsTags.RAIL_ALL, null, TopicsTags.accent("all"), compact, stringResource(R.string.topics_all), { Icon(Icons.Outlined.Forum, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }) { onPick(null) }
+        IconButton(onToggle, Modifier.testTag(TopicsTags.RAIL_LAYOUT)) { Icon(Icons.Outlined.ViewAgenda, stringResource(Res.string.topics_layout), tint = accent) }
+        RailItem(selected == null, TopicsTags.RAIL_ALL, null, TopicsTags.accent("all"), compact, stringResource(Res.string.topics_all), { Icon(Icons.Outlined.Forum, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }) { onPick(null) }
         for (gt in g.rail()) RailTopic(gt, selected == gt.marker.t, compact) { onPick(gt.marker.t) }
-        RailItem(false, TopicsTags.RAIL_NEW, null, "", compact, stringResource(R.string.topics_new), { Icon(Icons.Outlined.AddCircleOutline, null, Modifier.size(30.dp), tint = accent) }, labelColor = accent, onClick = onNew)
+        RailItem(false, TopicsTags.RAIL_NEW, null, "", compact, stringResource(Res.string.topics_new), { Icon(Icons.Outlined.AddCircleOutline, null, Modifier.size(30.dp), tint = accent) }, labelColor = accent, onClick = onNew)
     }
 }
 
@@ -493,17 +553,17 @@ private fun OtherScreen(d: TopicsData, o: com.diegonmarcos.cloudsuperintel.Other
 private fun ThreadPane(msgs: List<TopicMessage>, tags: Map<String, String>, target: String?, send: (text: String, replyTo: String) -> Unit, me: String, onVote: (String, List<Int>) -> Unit, nowMs: Long, zone: ZoneId, acts: ThreadActions, modifier: Modifier, data: TopicsData) {
     val state = rememberLazyListState()
     LaunchedEffect(msgs.size) { if (msgs.isNotEmpty()) state.scrollToItem(msgs.size) }
-    val today = stringResource(R.string.topics_today)
+    val today = stringResource(Res.string.topics_today)
     var replying by remember { mutableStateOf<TopicMessage?>(null) }
     var threadOf by remember { mutableStateOf<TopicMessage?>(null) }
     Column(modifier.fillMaxSize().testTag(TopicsTags.PANE)) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp), state = state, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (msgs.isEmpty()) item { Text(stringResource(R.string.topics_empty), Modifier.fillMaxWidth().padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (msgs.isEmpty()) item { Text(stringResource(Res.string.topics_empty), Modifier.fillMaxWidth().padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             // #2103 P3 the chats of this pane that may have older messages: one row loads the next page of each
             val olderOf = (msgs.map { it.channelId } + listOfNotNull(target)).distinct().filter { it in data.older }
             if (olderOf.isNotEmpty()) item(key = "load-older") {
                 Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.topics_load_older), Modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface)
+                    Text(stringResource(Res.string.topics_load_older), Modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface)
                         .clickable { acts.loadOlder(olderOf) }.padding(horizontal = 14.dp, vertical = 6.dp).testTag(TopicsTags.LOAD_OLDER), color = MaterialTheme.colorScheme.primary, fontSize = 14.sp)
                 }
             }
@@ -518,7 +578,7 @@ private fun ThreadPane(msgs: List<TopicMessage>, tags: Map<String, String>, targ
         replying?.let { r ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surface).padding(horizontal = 12.dp, vertical = 6.dp).testTag(TopicsTags.REPLY_BAR), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.topics_reply_to, r.sender), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(Res.string.topics_reply_to, r.sender), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Text(r.text.ifEmpty { r.files.firstOrNull()?.name.orEmpty() }.replace('\n', ' '), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Text("\u2715", Modifier.clickable { replying = null }.padding(8.dp).testTag(TopicsTags.REPLY_CLOSE), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -533,8 +593,8 @@ private fun ThreadPane(msgs: List<TopicMessage>, tags: Map<String, String>, targ
         AlertDialog(
             onDismissRequest = { threadOf = null },
             modifier = Modifier.testTag(TopicsTags.THREAD),
-            confirmButton = { TextButton({ threadOf = null }, Modifier.testTag(TopicsTags.THREAD_CLOSE)) { Text(stringResource(R.string.topics_thread_close)) } },
-            title = { Text(stringResource(R.string.topics_thread)) },
+            confirmButton = { TextButton({ threadOf = null }, Modifier.testTag(TopicsTags.THREAD_CLOSE)) { Text(stringResource(Res.string.topics_thread_close)) } },
+            title = { Text(stringResource(Res.string.topics_thread)) },
             text = {
                 Column {
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -542,7 +602,7 @@ private fun ThreadPane(msgs: List<TopicMessage>, tags: Map<String, String>, targ
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.material3.OutlinedTextField(text, { text = it }, Modifier.weight(1f).testTag(TopicsTags.THREAD_INPUT))
-                        TextButton({ if (text.isNotBlank()) { send(text, chain.last().id); text = "" } }, Modifier.testTag(TopicsTags.THREAD_SEND)) { Text(stringResource(R.string.topics_send)) }
+                        TextButton({ if (text.isNotBlank()) { send(text, chain.last().id); text = "" } }, Modifier.testTag(TopicsTags.THREAD_SEND)) { Text(stringResource(Res.string.topics_send)) }
                     }
                 }
             },
@@ -595,7 +655,7 @@ private fun Bubble(
                     Text(TopicsMedia.glyph(TopicsMedia.kind(f.mime, f.name)) + " ", fontSize = 15.sp)
                     Column {
                         Text(f.name, color = if (f.expired) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (f.expired) Text(stringResource(R.string.topics_file_expired), Modifier.testTag(TopicsTags.expired(m.id)), color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
+                        if (f.expired) Text(stringResource(Res.string.topics_file_expired), Modifier.testTag(TopicsTags.expired(m.id)), color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
                         else Text(fileSize(f.size), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                     }
                 }
@@ -609,49 +669,49 @@ private fun Bubble(
                 )
             }
             // #2103 P6 a message with answers says how many; a tap opens the thread view
-            if (replies > 0) Text(if (replies == 1) stringResource(R.string.topics_reply_one) else stringResource(R.string.topics_replies, replies),
+            if (replies > 0) Text(if (replies == 1) stringResource(Res.string.topics_reply_one) else stringResource(Res.string.topics_replies, replies),
                 Modifier.padding(top = 4.dp).clickable { onThread() }.padding(vertical = 4.dp).testTag(TopicsTags.threadChip(m.id)), color = MaterialTheme.colorScheme.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             // #2103 P3 an outbox message says where it is: on its way, or not sent (sent again by itself; Retry now / Discard)
             if (m.pending.isNotEmpty()) Row(Modifier.align(Alignment.End).testTag(TopicsTags.pending(m.id)), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(if (m.pending == com.diegonmarcos.cloudsuperintel.TopicsOutbox.FAILED) R.string.topics_not_sent else R.string.topics_sending),
+                Text(stringResource(if (m.pending == com.diegonmarcos.cloudsuperintel.TopicsOutbox.FAILED) Res.string.topics_not_sent else Res.string.topics_sending),
                     color = if (m.pending == com.diegonmarcos.cloudsuperintel.TopicsOutbox.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 if (m.pending == com.diegonmarcos.cloudsuperintel.TopicsOutbox.FAILED) {
-                    Text(stringResource(R.string.topics_retry), Modifier.clickable { acts?.retry?.invoke() }.padding(4.dp).testTag(TopicsTags.retry(m.id)), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
-                    Text(stringResource(R.string.topics_discard), Modifier.clickable { acts?.discard?.invoke(m.id) }.padding(4.dp).testTag(TopicsTags.discard(m.id)), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+                    Text(stringResource(Res.string.topics_retry), Modifier.clickable { acts?.retry?.invoke() }.padding(4.dp).testTag(TopicsTags.retry(m.id)), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+                    Text(stringResource(Res.string.topics_discard), Modifier.clickable { acts?.discard?.invoke(m.id) }.padding(4.dp).testTag(TopicsTags.discard(m.id)), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
                 }
             }
             // #2103 P6 an edited message says so beside its time (the feed keeps every earlier text on the relay)
-            Text((if (m.encrypted) "\uD83D\uDD12 " else "") + (if (m.edited) stringResource(R.string.topics_edited) + " " + time else time), Modifier.align(Alignment.End).then(if (m.edited) Modifier.testTag(TopicsTags.edited(m.id)) else Modifier),
+            Text((if (m.encrypted) "\uD83D\uDD12 " else "") + (if (m.edited) stringResource(Res.string.topics_edited) + " " + time else time), Modifier.align(Alignment.End).then(if (m.edited) Modifier.testTag(TopicsTags.edited(m.id)) else Modifier),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             preview?.let { f -> MediaPreview(f, acts, { preview = null }) }
             DropdownMenu(menu, { menu = false }) {
-                DropdownMenuItem({ Text(stringResource(R.string.topics_reply)) }, { menu = false; onReply() }, Modifier.testTag(TopicsTags.menuReply(m.id)))
-                if (replies > 0 || m.replyTo.isNotEmpty()) DropdownMenuItem({ Text(stringResource(R.string.topics_thread)) }, { menu = false; onThread() }, Modifier.testTag(TopicsTags.menuThread(m.id)))
+                DropdownMenuItem({ Text(stringResource(Res.string.topics_reply)) }, { menu = false; onReply() }, Modifier.testTag(TopicsTags.menuReply(m.id)))
+                if (replies > 0 || m.replyTo.isNotEmpty()) DropdownMenuItem({ Text(stringResource(Res.string.topics_thread)) }, { menu = false; onThread() }, Modifier.testTag(TopicsTags.menuThread(m.id)))
                 Row(Modifier.padding(horizontal = 8.dp)) {
                     for ((name, ch) in TopicsView.QUICK_REACTIONS) Text(ch, Modifier.clickable { menu = false; acts?.react?.invoke(m.id, name) }.padding(6.dp).testTag(TopicsTags.menuReact(m.id, name)), fontSize = 20.sp)
                 }
-                DropdownMenuItem({ Text(stringResource(R.string.topics_copy)) }, { menu = false; clipboard.setText(androidx.compose.ui.text.AnnotatedString(m.text)) }, Modifier.testTag(TopicsTags.menuCopy(m.id)))
+                DropdownMenuItem({ Text(stringResource(Res.string.topics_copy)) }, { menu = false; clipboard.setText(androidx.compose.ui.text.AnnotatedString(m.text)) }, Modifier.testTag(TopicsTags.menuCopy(m.id)))
                 // #2103 P6 forward any message; edit and delete my own (the server of its chat says when it cannot)
-                if (m.pending.isEmpty()) DropdownMenuItem({ Text(stringResource(R.string.topics_forward)) }, { menu = false; forwarding = true }, Modifier.testTag(TopicsTags.menuForward(m.id)))
+                if (m.pending.isEmpty()) DropdownMenuItem({ Text(stringResource(Res.string.topics_forward)) }, { menu = false; forwarding = true }, Modifier.testTag(TopicsTags.menuForward(m.id)))
                 if (m.mine && m.pending.isEmpty() && m.poll == null) {
-                    DropdownMenuItem({ Text(stringResource(R.string.topics_edit)) }, { menu = false; editing = true }, Modifier.testTag(TopicsTags.menuEdit(m.id)))
-                    DropdownMenuItem({ Text(stringResource(R.string.topics_delete)) }, { menu = false; acts?.delete?.invoke(m.id) }, Modifier.testTag(TopicsTags.menuDelete(m.id)))
+                    DropdownMenuItem({ Text(stringResource(Res.string.topics_edit)) }, { menu = false; editing = true }, Modifier.testTag(TopicsTags.menuEdit(m.id)))
+                    DropdownMenuItem({ Text(stringResource(Res.string.topics_delete)) }, { menu = false; acts?.delete?.invoke(m.id) }, Modifier.testTag(TopicsTags.menuDelete(m.id)))
                 }
             }
             if (editing) {
                 var text by remember(m.id) { mutableStateOf(m.text) }
                 AlertDialog(
                     onDismissRequest = { editing = false },
-                    confirmButton = { TextButton({ editing = false; if (text.isNotBlank() && text != m.text) acts?.edit?.invoke(m.id, text) }, Modifier.testTag(TopicsTags.EDIT_SAVE)) { Text(stringResource(R.string.topics_save)) } },
-                    dismissButton = { TextButton({ editing = false }) { Text(stringResource(R.string.topics_cancel)) } },
-                    title = { Text(stringResource(R.string.topics_edit)) },
+                    confirmButton = { TextButton({ editing = false; if (text.isNotBlank() && text != m.text) acts?.edit?.invoke(m.id, text) }, Modifier.testTag(TopicsTags.EDIT_SAVE)) { Text(stringResource(Res.string.topics_save)) } },
+                    dismissButton = { TextButton({ editing = false }) { Text(stringResource(Res.string.topics_cancel)) } },
+                    title = { Text(stringResource(Res.string.topics_edit)) },
                     text = { androidx.compose.material3.OutlinedTextField(text, { text = it }, Modifier.testTag(TopicsTags.EDIT_INPUT)) },
                 )
             }
             if (forwarding) AlertDialog(
                 onDismissRequest = { forwarding = false },
-                confirmButton = { TextButton({ forwarding = false }) { Text(stringResource(R.string.topics_cancel)) } },
-                title = { Text(stringResource(R.string.topics_forward)) },
+                confirmButton = { TextButton({ forwarding = false }) { Text(stringResource(Res.string.topics_cancel)) } },
+                title = { Text(stringResource(Res.string.topics_forward)) },
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         for ((label, c) in acts?.targets.orEmpty()) Text(label, Modifier.fillMaxWidth().clickable { forwarding = false; acts?.forward?.invoke(m.id, c) }.padding(vertical = 10.dp).testTag(TopicsTags.forwardTo(c)), fontSize = 15.sp)
@@ -684,22 +744,22 @@ private fun MediaPreview(f: ChatFile, acts: ThreadActions?, onClose: () -> Unit)
         Column(Modifier.fillMaxSize().background(Color.Black).padding(12.dp).testTag(TopicsTags.PREVIEW)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(f.name, Modifier.weight(1f), color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(stringResource(R.string.topics_preview_open), Modifier.clickable { acts?.openFile?.invoke(f) }.padding(8.dp).testTag(TopicsTags.PREVIEW_OPEN), color = Color.White, fontSize = 14.sp)
+                Text(stringResource(Res.string.topics_preview_open), Modifier.clickable { acts?.openFile?.invoke(f) }.padding(8.dp).testTag(TopicsTags.PREVIEW_OPEN), color = Color.White, fontSize = 14.sp)
                 Text("\u2715", Modifier.clickable { onClose() }.padding(8.dp).testTag(TopicsTags.PREVIEW_CLOSE), color = Color.White, fontSize = 18.sp)
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 val b = bytes
                 when {
-                    failed -> Text(stringResource(R.string.topics_download_failed), color = Color.White)
-                    b == null -> Text(stringResource(R.string.topics_preview_loading), color = Color.White)
+                    failed -> Text(stringResource(Res.string.topics_download_failed), color = Color.White)
+                    b == null -> Text(stringResource(Res.string.topics_preview_loading), color = Color.White)
                     TopicsMedia.kind(f.mime, f.name) == TopicsMedia.IMAGE -> {
                         val img = remember(b) { TopicsMedia.decode(b, 2048)?.asImageBitmap() }
                         if (img != null) androidx.compose.foundation.Image(img, f.name, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
-                        else Text(stringResource(R.string.topics_download_failed), color = Color.White)
+                        else Text(stringResource(Res.string.topics_download_failed), color = Color.White)
                     }
                     else -> {
                         val file = remember(b) { TopicsMedia.cacheFile(ctx, f, b) }
-                        if (file == null) Text(stringResource(R.string.topics_download_failed), color = Color.White)
+                        if (file == null) Text(stringResource(Res.string.topics_download_failed), color = Color.White)
                         else androidx.compose.ui.viewinterop.AndroidView({ c ->
                             android.widget.VideoView(c).apply {
                                 setMediaController(android.widget.MediaController(c).also { it.setAnchorView(this) })
@@ -721,7 +781,7 @@ private fun fileSize(n: Long): String = when {
 }
 
 @Composable
-private fun colorUserBubble(): Color = androidx.compose.ui.res.colorResource(R.color.si_user_bubble)
+private fun colorUserBubble(): Color = SiColors.userBubble
 
 /** The composer: emoji, the message field, attach, and send (mic while empty). Disabled with a hint while no topic can be written to. */
 @Composable
@@ -732,20 +792,20 @@ private fun Composer(enabled: Boolean, onSend: (String) -> Unit, onAttach: () ->
             Modifier.weight(1f).clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(28.dp)).padding(horizontal = 6.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton({}) { Icon(Icons.Outlined.Mood, stringResource(R.string.topics_emoji), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            IconButton({}) { Icon(Icons.Outlined.Mood, stringResource(Res.string.topics_emoji), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
             Box(Modifier.weight(1f)) {
-                if (text.isEmpty()) Text(stringResource(if (enabled) R.string.topics_message else R.string.topics_pick), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 17.sp)
+                if (text.isEmpty()) Text(stringResource(if (enabled) Res.string.topics_message else Res.string.topics_pick), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 17.sp)
                 BasicTextField(text, { text = it }, Modifier.fillMaxWidth().testTag(TopicsTags.INPUT), enabled = enabled, textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary))
             }
-            IconButton(onAttach, Modifier.testTag(TopicsTags.ATTACH)) { Icon(Icons.Outlined.AttachFile, stringResource(R.string.topics_attach), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            IconButton(onAttach, Modifier.testTag(TopicsTags.ATTACH)) { Icon(Icons.Outlined.AttachFile, stringResource(Res.string.topics_attach), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         val canSend = enabled && text.isNotBlank()
         IconButton(
             { if (canSend) { onSend(text.trim()); text = "" } },
             Modifier.padding(start = 6.dp).size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).testTag(if (canSend) TopicsTags.SEND else TopicsTags.MIC),
         ) {
-            if (canSend) Icon(Icons.Outlined.Send, stringResource(R.string.topics_send), tint = MaterialTheme.colorScheme.onPrimary)
-            else Icon(Icons.Outlined.Mic, stringResource(R.string.topics_voice), tint = MaterialTheme.colorScheme.onPrimary)
+            if (canSend) Icon(Icons.Outlined.Send, stringResource(Res.string.topics_send), tint = MaterialTheme.colorScheme.onPrimary)
+            else Icon(Icons.Outlined.Mic, stringResource(Res.string.topics_voice), tint = MaterialTheme.colorScheme.onPrimary)
         }
     }
 }
@@ -766,35 +826,35 @@ private fun E2eSheet(channelId: String, acts: ThreadActions, onClose: () -> Unit
     LaunchedEffect(channelId) { acts.e2e(channelId) { i -> main.post { info = i; loaded = true } } }
     AlertDialog(
         onDismissRequest = onClose,
-        confirmButton = { TextButton(onClose) { Text(stringResource(R.string.topics_close)) } },
-        title = { Text(stringResource(R.string.topics_e2e_title)) },
+        confirmButton = { TextButton(onClose) { Text(stringResource(Res.string.topics_close)) } },
+        title = { Text(stringResource(Res.string.topics_e2e_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).testTag(TopicsTags.E2E_SHEET), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val i = info
                 when {
-                    !loaded -> Text(stringResource(R.string.topics_e2e_loading))
-                    i == null -> Text(stringResource(R.string.topics_e2e_unavailable))
+                    !loaded -> Text(stringResource(Res.string.topics_e2e_loading))
+                    i == null -> Text(stringResource(Res.string.topics_e2e_unavailable))
                     else -> {
                         Text(i.reason, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
                         if (i.available) Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.topics_e2e_switch), Modifier.weight(1f))
+                            Text(stringResource(Res.string.topics_e2e_switch), Modifier.weight(1f))
                             androidx.compose.material3.Switch(i.encrypted, { on -> acts.setE2e(channelId, on) { n -> main.post { info = n ?: i } } }, Modifier.testTag(TopicsTags.E2E_SWITCH))
                         }
                         if (i.safetyNumber.isNotEmpty()) {
-                            Text(stringResource(R.string.topics_e2e_safety), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(stringResource(Res.string.topics_e2e_safety), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             Text(i.safetyNumber, Modifier.testTag(TopicsTags.E2E_SAFETY), fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 14.sp)
                         }
                         if (i.linkCode.isNotEmpty()) {
-                            Text(stringResource(R.string.topics_e2e_link_this), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(stringResource(Res.string.topics_e2e_link_this), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             com.diegonmarcos.cloudsuperintel.TopicsQr.bitmap(i.linkCode)?.let { b ->
                                 androidx.compose.foundation.Image(b.asImageBitmap(), i.linkCode, Modifier.size(180.dp).align(Alignment.CenterHorizontally).testTag(TopicsTags.E2E_LINK_QR))
                             }
-                            Text(stringResource(R.string.topics_e2e_link_other), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(stringResource(Res.string.topics_e2e_link_other), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             androidx.compose.material3.OutlinedTextField(code, { code = it }, Modifier.fillMaxWidth().testTag(TopicsTags.E2E_LINK_INPUT), singleLine = true,
-                                label = { Text(stringResource(R.string.topics_e2e_link_code)) })
+                                label = { Text(stringResource(Res.string.topics_e2e_link_code)) })
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton({ acts.scanLink { c -> main.post { if (c != null) code = c } } }, Modifier.testTag(TopicsTags.E2E_LINK_SCAN)) { Text(stringResource(R.string.topics_e2e_link_scan)) }
-                                TextButton({ acts.linkDevice(code) { l -> main.post { linkLine = l } } }, Modifier.testTag(TopicsTags.E2E_LINK_SEND), enabled = code.isNotBlank()) { Text(stringResource(R.string.topics_e2e_link_send)) }
+                                TextButton({ acts.scanLink { c -> main.post { if (c != null) code = c } } }, Modifier.testTag(TopicsTags.E2E_LINK_SCAN)) { Text(stringResource(Res.string.topics_e2e_link_scan)) }
+                                TextButton({ acts.linkDevice(code) { l -> main.post { linkLine = l } } }, Modifier.testTag(TopicsTags.E2E_LINK_SEND), enabled = code.isNotBlank()) { Text(stringResource(Res.string.topics_e2e_link_send)) }
                             }
                             if (linkLine.isNotEmpty()) Text(linkLine, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
                         }

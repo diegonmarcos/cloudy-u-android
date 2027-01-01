@@ -24,15 +24,32 @@ def sources(sets, ext=".kt"):
 
 frozen = json.load(open(os.path.join(APP, "test/data/previous-screens-2490.json"), encoding="utf-8"))
 
+STRING = re.compile(r'<string name="([^"]+)"[^>]*>(.*?)</string>', re.S)
+RES = "app/src/main/res/values/strings.xml"
+SHARED = "app/src/commonMain/composeResources/values/strings.xml"
+PALETTE = "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/SiColors.kt"
+
+def unescaped(v):   # Android writes an apostrophe \', Compose resources write it bare
+    return v.replace("\\'", "'")
+
+def resources(files):
+    bad = ["%s carries Android escaping, which Compose resources would print" % n for n, v in STRING.findall(files[SHARED]) if "\\'" in v]
+    here = dict(STRING.findall(files[RES]))
+    bad += ["%s differs between res and composeResources" % n for n, v in STRING.findall(files[SHARED]) if n in here and unescaped(here[n]) != v]
+    xml = dict(re.findall(r'<color name="(\w+)">#(\w{8})</color>', files["app/src/main/res/values/colors.xml"]))
+    kt = {n: v for v, n in re.findall(r"Color\(0x(\w{8})\)\s*// (\w+)", files[PALETTE])}
+    bad += ["colour %s differs between colors.xml and SiColors" % n for n in sorted(set(xml) | set(kt)) if xml.get(n) != kt.get(n)]
+    return bad + ([] if xml else ["no colour read"])
+
 def parity(files):
     every = "\n".join(files.values())
     strings = {}
     for p, s in files.items():
-        if p.endswith("strings.xml"):
-            strings.update(re.findall(r'<string name="([^"]+)"[^>]*>(.*?)</string>', s, re.S))
+        if p.endswith("/values/strings.xml"):   # res/values (what Android reads) and composeResources/values (the shared screens)
+            strings.update((n, unescaped(v)) for n, v in STRING.findall(s))
     bad = ["composable gone: " + c for c in frozen["composables"] if not re.search(r"\bfun\s+(?:<[^>]*>\s+)?(?:[\w.]+\.)?(?:platform)?%s\b" % c, every)]
     bad += ["literal gone: " + l for l in frozen["literals"] if l not in every]
-    bad += ["string resource gone or changed: " + n for n, v in frozen["strings"].items() if strings.get(n) != v and v not in every]
+    bad += ["string resource gone or changed: " + n for n, v in frozen["strings"].items() if strings.get(n) != unescaped(v) and v not in every]
     return bad
 
 def seams(files):
@@ -43,7 +60,7 @@ def seams(files):
     parts = ["main"] + (["wasmJsMain"] if os.path.isdir(os.path.join(APP, "app/src/wasmJsMain")) else [])
     return ["%s has no %s half" % (n, part) for part in parts for n in sorted(want - names(part, "actual"))] + ([] if want else ["no seam found"])
 
-files = dict(sources(["commonMain", "main"]), **sources(["main"], "strings.xml"))
+files = dict(sources(["commonMain", "main"]), **sources(["commonMain", "main"], ".xml"))
 fails = 0
 def check(name, bad):
     global fails
@@ -53,11 +70,15 @@ def check(name, bad):
 check("every screen and field of the previous version is kept (%d composables, %d literals, %d string resources)"
       % (len(frozen["composables"]), len(frozen["literals"]), len(frozen["strings"])), parity(files))
 check("every seam has its platform halves", seams(files))
+check("the shared strings and colours match what Android reads", resources(files))
 
 def mutated(source, needle, to):
     return {p: s.replace(needle, to) for p, s in source.items()}
 
 check("a dropped literal turns parity red", [] if parity(mutated(files, "si-feed-live", "x")) else ["not red"])
+check("an Android escape in a shared string turns it red", [] if resources(mutated(files, "SuperIntel has no", "SuperIntel\\'s no")) else ["not red"])
+check("a changed colour turns it red", [] if resources(mutated(files, "Color(0xFF7EE2A8)", "Color(0xFF7EE2A9)")) else ["not red"])
+check("a changed duplicate string turns it red", [] if resources({**files, RES: files[RES].replace(">Reply<", ">Answer<")}) else ["not red"])
 check("a dropped screen turns parity red", [] if parity(mutated(files, "fun SiShell", "fun Shell")) else ["not red"])
 check("a missing Android half turns the seams red", [] if seams(mutated(files, "actual fun feedLive", "fun feedLive")) else ["not red"])
 print("all passed" if not fails else "%d failed" % fails)

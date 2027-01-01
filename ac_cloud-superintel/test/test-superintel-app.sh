@@ -171,7 +171,7 @@ for gone in ("News.kt", "SiNews.kt", "FleetNews.kt", "ui/NewsScreens.kt"):
 if os.path.exists(os.path.join(app, "app/src/main/assets/si/news.json")) or os.path.exists(os.path.join(app, "app/src/main/assets/si/notebook.json")) or os.path.exists(os.path.join(app, "app/src/main/assets/si/personas.json")): bad.append("B7 assets/si/news.json is still here (or the notebook/personas data is baked into the APK again)")
 if re.search(r"NEWS_(MESH|PUBLIC)_URL", script): bad.append("B7 the build script still bakes a news address")
 if "com.diegonmarcos.superapp\"" in manifest: bad.append("B7 the manifest still queries the SuperApp package (only FleetNews read its bearer)")
-if re.search(r'name="(news_|backend_news)', read(os.path.join(app, "app/src/main/res/values/strings.xml"))): bad.append("B7 news strings are left in strings.xml")
+if re.search(r'name="(news_|backend_news)', read(os.path.join(app, "app/src/main/res/values/strings.xml")) + read(os.path.join(app, "app/src/commonMain/composeResources/values/strings.xml"))): bad.append("B7 news strings are left in strings.xml")
 if "news" in [s["id"] for s in bj["ui"]["sections"]]: bad.append("B7 build.json::ui still declares a News section")
 
 for b in bad: print("FAIL " + b)

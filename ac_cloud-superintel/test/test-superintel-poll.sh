@@ -38,10 +38,10 @@ if "presses.forEach { c -> backend.vote(" not in model: bad.append("Q3 the model
 if "p.optInt(\"v\", -1) != VERSION) return null" not in read(ch, "MattermostPoll.kt"): bad.append("Q4 MattermostPolls.parse does not refuse a version other than 1")
 # Q5
 for k in ("topics_poll", "topics_poll_multiple", "topics_poll_vote", "topics_poll_no_votes"):
-    for lang in ("values", "values-es"):
-        if 'name="%s"' % k not in read(app, "app/src/main/res", lang, "strings.xml"): bad.append("Q5 %s lacks %s" % (lang, k))
-    if "R.string.%s" % k not in bub: bad.append("Q5 PollBubble does not use R.string.%s" % k)
-if "R.plurals.topics_poll_votes" not in bub: bad.append("Q5 PollBubble does not use the votes plural")
+    for lang, root in (("values", "app/src/commonMain/composeResources"), ("values-es", "app/src/main/res")):   # #2490 the shared screens' strings
+        if 'name="%s"' % k not in read(app, root, lang, "strings.xml"): bad.append("Q5 %s lacks %s" % (lang, k))
+    if "Res.string.%s" % k not in bub: bad.append("Q5 PollBubble does not use Res.string.%s" % k)
+if "Res.plurals.topics_poll_votes" not in bub: bad.append("Q5 PollBubble does not use the votes plural")
 if re.search(r'Text\(\s*"(Poll|Vote|Multiple|votes?)\b', bub): bad.append("Q5 PollBubble spells a word of its own")
 for b in bad: print("FAIL " + b)
 sys.exit(1 if bad else 0)

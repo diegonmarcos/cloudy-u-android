@@ -20,7 +20,6 @@ import com.diegonmarcos.cloudsuperintel.CompositeBackend
 import com.diegonmarcos.cloudsuperintel.FeedBackend
 import com.diegonmarcos.cloudsuperintel.create
 import com.diegonmarcos.cloudsuperintel.MattermostBackend
-import com.diegonmarcos.cloudsuperintel.R
 import com.diegonmarcos.cloudsuperintel.TopicsDecl
 import com.diegonmarcos.cloudsuperintel.baked
 import com.diegonmarcos.cloudsuperintel.TopicsFileCache
@@ -28,6 +27,14 @@ import com.diegonmarcos.cloudsuperintel.TopicsFiles
 import com.diegonmarcos.cloudsuperintel.TopicsForeground
 import com.diegonmarcos.cloudsuperintel.TopicsModel
 import com.diegonmarcos.cloudsuperintel.TopicsNotifier
+import com.diegonmarcos.cloudsuperintel.res.Res
+import com.diegonmarcos.cloudsuperintel.res.topics_action_failed
+import com.diegonmarcos.cloudsuperintel.res.topics_attach_failed
+import com.diegonmarcos.cloudsuperintel.res.topics_delete
+import com.diegonmarcos.cloudsuperintel.res.topics_download_failed
+import com.diegonmarcos.cloudsuperintel.res.topics_edit
+import com.diegonmarcos.cloudsuperintel.res.topics_file_too_big
+import com.diegonmarcos.cloudsuperintel.res.topics_no_user
 
 /**
  * The Topics section over its two independent sources (#2092): the direct C3 Bot feed (fleet bearer from Cloud Account, no Mattermost)
@@ -72,9 +79,9 @@ fun TopicsHost(modifier: Modifier = Modifier) {
         if (uri != null && to.isNotEmpty()) {
             // #2103 P5 one size limit per destination, the same as its server's (a C3 Bot chat: the feed's)
             when (val f = TopicsFiles.pick(app, uri, TopicsFiles.maxFor(to, TopicsDecl.baked))) {
-                is TopicsFiles.Picked.TooBig -> Toast.makeText(app, app.getString(R.string.topics_file_too_big, f.name, f.max / 1_048_576), Toast.LENGTH_LONG).show()
-                TopicsFiles.Picked.Unreadable -> Toast.makeText(app, R.string.topics_attach_failed, Toast.LENGTH_SHORT).show()
-                is TopicsFiles.Picked.Ok -> model.attach(to, f.name, f.bytes) { ok -> if (!ok) android.os.Handler(android.os.Looper.getMainLooper()).post { Toast.makeText(app, R.string.topics_attach_failed, Toast.LENGTH_SHORT).show() } }
+                is TopicsFiles.Picked.TooBig -> Toast.makeText(app, uiString(Res.string.topics_file_too_big, f.name, f.max / 1_048_576), Toast.LENGTH_LONG).show()
+                TopicsFiles.Picked.Unreadable -> Toast.makeText(app, uiString(Res.string.topics_attach_failed), Toast.LENGTH_SHORT).show()
+                is TopicsFiles.Picked.Ok -> model.attach(to, f.name, f.bytes) { ok -> if (!ok) android.os.Handler(android.os.Looper.getMainLooper()).post { Toast.makeText(app, uiString(Res.string.topics_attach_failed), Toast.LENGTH_SHORT).show() } }
             }
         }
     }
@@ -91,10 +98,10 @@ fun TopicsHost(modifier: Modifier = Modifier) {
         onLoadOlder = model::loadOlder, onRetry = model::flushOutbox, onDiscard = model::discard,
         onFileBytes = { f, done -> model.download(f) { b -> android.os.Handler(android.os.Looper.getMainLooper()).post { done(b) } } },
         // #2103 P6-P8 edit / delete my message (the server's refusal is said), forward, a new direct chat by username, the server search
-        onEdit = { id, t -> model.edit(id, t) { ok -> if (!ok) onMain { Toast.makeText(app, app.getString(R.string.topics_action_failed, app.getString(R.string.topics_edit)), Toast.LENGTH_SHORT).show() } } },
-        onDelete = { id -> model.delete(id) { ok -> if (!ok) onMain { Toast.makeText(app, app.getString(R.string.topics_action_failed, app.getString(R.string.topics_delete)), Toast.LENGTH_SHORT).show() } } },
+        onEdit = { id, t -> model.edit(id, t) { ok -> if (!ok) onMain { Toast.makeText(app, uiString(Res.string.topics_action_failed, uiString(Res.string.topics_edit)), Toast.LENGTH_SHORT).show() } } },
+        onDelete = { id -> model.delete(id) { ok -> if (!ok) onMain { Toast.makeText(app, uiString(Res.string.topics_action_failed, uiString(Res.string.topics_delete)), Toast.LENGTH_SHORT).show() } } },
         onForward = model::forward,
-        onStartDm = { u -> model.startDm(u) { id -> onMain { if (id == null) { Toast.makeText(app, app.getString(R.string.topics_no_user, u), Toast.LENGTH_SHORT).show() } else { com.diegonmarcos.cloudsuperintel.SiOpen.row = com.diegonmarcos.cloudsuperintel.SiOpen.Row(com.diegonmarcos.cloudsuperintel.TopicsView.OTHER_PREFIX + id) } } } },
+        onStartDm = { u -> model.startDm(u) { id -> onMain { if (id == null) { Toast.makeText(app, uiString(Res.string.topics_no_user, u), Toast.LENGTH_SHORT).show() } else { com.diegonmarcos.cloudsuperintel.SiOpen.row = com.diegonmarcos.cloudsuperintel.SiOpen.Row(com.diegonmarcos.cloudsuperintel.TopicsView.OTHER_PREFIX + id) } } } },
         onServerSearch = { q, done -> model.searchServer(q) { hits -> onMain { done(hits) } } },
         // #2103 P9 end-to-end encryption per chat (opt-in), the safety number, the device link
         onE2e = { c, done -> model.e2e(c, done) },
@@ -105,7 +112,7 @@ fun TopicsHost(modifier: Modifier = Modifier) {
             model.download(f) { bytes ->
                 val uri = bytes?.let { TopicsFiles.save(app, f.name, f.mime, it) }
                 android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    if (uri == null) Toast.makeText(app, R.string.topics_download_failed, Toast.LENGTH_SHORT).show() else TopicsFiles.open(app, uri, f.mime)
+                    if (uri == null) Toast.makeText(app, uiString(Res.string.topics_download_failed), Toast.LENGTH_SHORT).show() else TopicsFiles.open(app, uri, f.mime)
                 }
             }
         },

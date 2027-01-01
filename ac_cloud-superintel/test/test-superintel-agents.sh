@@ -74,7 +74,7 @@ pages = json.loads(read(os.path.join(fl, "pages.json")))["pages"]
 if pages["apis"].get("accounts") != "ai/api-accounts.json" or pages["apis"].get("asset") != "ai/apis.json": bad.append("G4 the apis page must declare the accounts and keep the private rows asset")
 if not os.path.exists(os.path.join(app, "test/fixtures/apis.json")): bad.append("G4 the former API rows fixture is gone")
 sc = code(os.path.join(kt, "ui/AiScreens.kt"))
-for need in ("accounts: List<ApiAccount>", "ApiAccounts.state(a, health.second)", "onCost()", "R.string.api_key_ref", "R.string.api_auth", "if (cfg == null) item"):
+for need in ("accounts: List<ApiAccount>", "ApiAccounts.state(a, health.second)", "onCost()", "Res.string.api_key_ref", "Res.string.api_auth", "if (cfg == null) item"):
     if need not in sc: bad.append("G4 the API page does not draw %s" % need)
 if "onCost = { costFromLink = true }" not in shell: bad.append("G4 the Cost link is not wired to the Cost window")
 if "if (it.isBlank()) NotServedPage() else ApisPage" in sc: bad.append("G4 the API page hides the accounts while the private rows are not served")

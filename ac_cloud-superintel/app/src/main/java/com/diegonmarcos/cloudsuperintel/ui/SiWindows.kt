@@ -35,7 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,11 +45,29 @@ import androidx.compose.ui.window.DialogProperties
 import com.diegonmarcos.cloudsuperintel.AiPageSpec
 import com.diegonmarcos.cloudsuperintel.CtxSegment
 import com.diegonmarcos.cloudsuperintel.FileRow
-import com.diegonmarcos.cloudsuperintel.R
 import com.diegonmarcos.cloudsuperintel.WindowsData
 import com.diegonmarcos.superapp.ai.AiChatState
 import com.diegonmarcos.superapp.ai.AiContext
 import com.diegonmarcos.superapp.ai.ForumWindows
+import com.diegonmarcos.cloudsuperintel.res.Res
+import com.diegonmarcos.cloudsuperintel.res.win_close
+import com.diegonmarcos.cloudsuperintel.res.win_context
+import com.diegonmarcos.cloudsuperintel.res.win_context_sub
+import com.diegonmarcos.cloudsuperintel.res.win_cost
+import com.diegonmarcos.cloudsuperintel.res.win_cost_sub
+import com.diegonmarcos.cloudsuperintel.res.win_ctx_reported
+import com.diegonmarcos.cloudsuperintel.res.win_ctx_share
+import com.diegonmarcos.cloudsuperintel.res.win_ctx_slice
+import com.diegonmarcos.cloudsuperintel.res.win_ctx_tokens
+import com.diegonmarcos.cloudsuperintel.res.win_ctx_window
+import com.diegonmarcos.cloudsuperintel.res.win_files
+import com.diegonmarcos.cloudsuperintel.res.win_files_all
+import com.diegonmarcos.cloudsuperintel.res.win_files_attached
+import com.diegonmarcos.cloudsuperintel.res.win_files_generated
+import com.diegonmarcos.cloudsuperintel.res.win_files_none
+import com.diegonmarcos.cloudsuperintel.res.win_files_notebook
+import com.diegonmarcos.cloudsuperintel.res.win_files_sub
+import com.diegonmarcos.cloudsuperintel.res.win_sample
 
 /** The test tags of the three top-right windows. */
 object WindowTags {
@@ -70,9 +88,9 @@ object WindowTags {
  * files of the open chat.
  */
 fun siWindows(cost: AiPageSpec?): ForumWindows = ForumWindows(
-    usage = { _, close -> SiWindow(stringResource(R.string.win_cost), stringResource(R.string.win_cost_sub), WindowTags.COST, close) { if (cost != null) AiPage(cost) } },
-    context = { chat, close -> SiWindow(stringResource(R.string.win_context), stringResource(R.string.win_context_sub), WindowTags.CONTEXT, close) { ContextBody(chat) } },
-    files = { chat, close -> SiWindow(stringResource(R.string.win_files), stringResource(R.string.win_files_sub), WindowTags.FILES, close) { FilesBody(chat) } },
+    usage = { _, close -> SiWindow(stringResource(Res.string.win_cost), stringResource(Res.string.win_cost_sub), WindowTags.COST, close) { if (cost != null) AiPage(cost) } },
+    context = { chat, close -> SiWindow(stringResource(Res.string.win_context), stringResource(Res.string.win_context_sub), WindowTags.CONTEXT, close) { ContextBody(chat) } },
+    files = { chat, close -> SiWindow(stringResource(Res.string.win_files), stringResource(Res.string.win_files_sub), WindowTags.FILES, close) { FilesBody(chat) } },
 )
 
 /** The window frame: scrim, a rounded surface at 96% width and 88% height, the header, then [body]. */
@@ -95,7 +113,7 @@ fun SiWindow(title: String, subtitle: String, tag: String, onClose: () -> Unit, 
                         Text(subtitle, style = MaterialTheme.typography.labelSmall, color = s.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClose).testTag(WindowTags.CLOSE), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Outlined.Close, stringResource(R.string.win_close), tint = s.onSurfaceVariant)
+                        Icon(Icons.Outlined.Close, stringResource(Res.string.win_close), tint = s.onSurfaceVariant)
                     }
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(s.outlineVariant))
@@ -139,21 +157,21 @@ private fun ContextBody(chat: AiChatState) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text((model?.name ?: chat.model).substringAfterLast('/'), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = s.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            SampleTag(stringResource(R.string.win_sample))
+            SampleTag(stringResource(Res.string.win_sample))
         }
         Text(
-            stringResource(R.string.win_ctx_window, WindowsData.n(total), WindowsData.n(used), WindowsData.pct(used, total)),
+            stringResource(Res.string.win_ctx_window, WindowsData.n(total), WindowsData.n(used), WindowsData.pct(used, total)),
             style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant, fontFamily = FontFamily.Monospace,
         )
-        if (reported > 0) Text(stringResource(R.string.win_ctx_reported, WindowsData.n(reported)), style = MaterialTheme.typography.bodySmall, color = s.primary, fontFamily = FontFamily.Monospace)
+        if (reported > 0) Text(stringResource(Res.string.win_ctx_reported, WindowsData.n(reported)), style = MaterialTheme.typography.bodySmall, color = s.primary, fontFamily = FontFamily.Monospace)
         Row(Modifier.fillMaxWidth().height(18.dp).clip(RoundedCornerShape(9.dp)).background(s.surfaceVariant).testTag(WindowTags.CTX_BAR)) {
             segs.filter { it.tokens > 0 }.forEach { g -> Box(Modifier.weight(g.tokens.toFloat() / total).fillMaxHeight().background(sliceColor(g.id))) }
         }
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, s.outlineVariant, RoundedCornerShape(12.dp))) {
             Row(Modifier.fillMaxWidth().background(s.surfaceVariant).padding(horizontal = 12.dp, vertical = 6.dp)) {
-                Text(stringResource(R.string.win_ctx_slice), Modifier.weight(1.4f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = s.primary)
-                Text(stringResource(R.string.win_ctx_tokens), Modifier.weight(0.8f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = s.primary)
-                Text(stringResource(R.string.win_ctx_share), Modifier.weight(0.6f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = s.primary)
+                Text(stringResource(Res.string.win_ctx_slice), Modifier.weight(1.4f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = s.primary)
+                Text(stringResource(Res.string.win_ctx_tokens), Modifier.weight(0.8f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = s.primary)
+                Text(stringResource(Res.string.win_ctx_share), Modifier.weight(0.6f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = s.primary)
             }
             segs.forEach { g -> ContextRow(g, total) }
         }
@@ -198,11 +216,11 @@ private fun FilesBody(chat: AiChatState) {
                 )
             }
             Box(Modifier.weight(1f))
-            SampleTag(stringResource(R.string.win_sample))
+            SampleTag(stringResource(Res.string.win_sample))
         }
         Text(WindowsData.summary(rows), style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant, fontFamily = FontFamily.Monospace)
         Column(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(12.dp)).border(1.dp, s.outlineVariant, RoundedCornerShape(12.dp)).verticalScroll(rememberScrollState())) {
-            if (rows.isEmpty()) Text(stringResource(R.string.win_files_none), Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant)
+            if (rows.isEmpty()) Text(stringResource(Res.string.win_files_none), Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall, color = s.onSurfaceVariant)
             rows.forEach { r ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).testTag(WindowTags.FILE_ROW + r.name), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(r.kind.take(4).uppercase(), Modifier.width(44.dp).clip(RoundedCornerShape(6.dp)).background(s.secondaryContainer).padding(vertical = 4.dp), color = s.onSecondaryContainer, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -223,8 +241,8 @@ private fun FilesBody(chat: AiChatState) {
 
 @Composable
 private fun filterLabel(f: String): String = when (f) {
-    "attached" -> stringResource(R.string.win_files_attached)
-    "generated" -> stringResource(R.string.win_files_generated)
-    "notebook" -> stringResource(R.string.win_files_notebook)
-    else -> stringResource(R.string.win_files_all)
+    "attached" -> stringResource(Res.string.win_files_attached)
+    "generated" -> stringResource(Res.string.win_files_generated)
+    "notebook" -> stringResource(Res.string.win_files_notebook)
+    else -> stringResource(Res.string.win_files_all)
 }

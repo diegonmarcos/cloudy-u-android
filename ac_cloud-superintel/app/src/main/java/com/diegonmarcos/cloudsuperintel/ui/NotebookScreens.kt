@@ -29,7 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudsuperintel.ChatTurn
@@ -38,7 +38,6 @@ import com.diegonmarcos.cloudsuperintel.Notebook
 import com.diegonmarcos.cloudsuperintel.NotebookConfig
 import com.diegonmarcos.cloudsuperintel.NotebookDoc
 import com.diegonmarcos.cloudsuperintel.NotebookStore
-import com.diegonmarcos.cloudsuperintel.R
 import com.diegonmarcos.cloudsuperintel.SiAi
 import com.diegonmarcos.cloudsuperintel.Source
 import com.diegonmarcos.superapp.ai.AiMarkdownText
@@ -49,6 +48,27 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
+import com.diegonmarcos.cloudsuperintel.res.Res
+import com.diegonmarcos.cloudsuperintel.res.chat_send
+import com.diegonmarcos.cloudsuperintel.res.nb_add
+import com.diegonmarcos.cloudsuperintel.res.nb_ask
+import com.diegonmarcos.cloudsuperintel.res.nb_ask_hint
+import com.diegonmarcos.cloudsuperintel.res.nb_count
+import com.diegonmarcos.cloudsuperintel.res.nb_delete
+import com.diegonmarcos.cloudsuperintel.res.nb_error
+import com.diegonmarcos.cloudsuperintel.res.nb_failed
+import com.diegonmarcos.cloudsuperintel.res.nb_file
+import com.diegonmarcos.cloudsuperintel.res.nb_name
+import com.diegonmarcos.cloudsuperintel.res.nb_new
+import com.diegonmarcos.cloudsuperintel.res.nb_no_sources
+import com.diegonmarcos.cloudsuperintel.res.nb_none
+import com.diegonmarcos.cloudsuperintel.res.nb_not_in_sources
+import com.diegonmarcos.cloudsuperintel.res.nb_note
+import com.diegonmarcos.cloudsuperintel.res.nb_note_title
+import com.diegonmarcos.cloudsuperintel.res.nb_pick
+import com.diegonmarcos.cloudsuperintel.res.nb_reading
+import com.diegonmarcos.cloudsuperintel.res.nb_unsupported
+import com.diegonmarcos.cloudsuperintel.res.nb_url
 
 object NotebookTags {
     const val NAME = "nb_name"
@@ -83,7 +103,7 @@ fun NotebookPage(model: NotebookModel, page: String, theme: AiTheme, go: (String
     val d = model.current
     when {
         page == ids.notebooks -> NotebookList(model, go, ids)
-        d == null -> Hint(stringResource(R.string.nb_pick))
+        d == null -> Hint(stringResource(Res.string.nb_pick))
         page == ids.sources -> SourcesPage(model, d)
         page == ids.chat -> NotebookChat(model, d, theme)
         page == ids.studio -> StudioPage(model, d, theme)
@@ -104,18 +124,18 @@ private fun NotebookList(model: NotebookModel, go: (String) -> Unit, ids: Notebo
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, Modifier.weight(1f).testTag(NotebookTags.NAME), singleLine = true, label = { Text(stringResource(R.string.nb_name)) })
-                Button({ if (name.isNotBlank()) { model.create(name); name = ""; go(ids.sources) } }, Modifier.testTag(NotebookTags.CREATE)) { Text(stringResource(R.string.nb_new)) }
+                OutlinedTextField(name, { name = it }, Modifier.weight(1f).testTag(NotebookTags.NAME), singleLine = true, label = { Text(stringResource(Res.string.nb_name)) })
+                Button({ if (name.isNotBlank()) { model.create(name); name = ""; go(ids.sources) } }, Modifier.testTag(NotebookTags.CREATE)) { Text(stringResource(Res.string.nb_new)) }
             }
         }
-        if (model.docs.isEmpty()) item { Hint(stringResource(R.string.nb_none)) }
+        if (model.docs.isEmpty()) item { Hint(stringResource(Res.string.nb_none)) }
         items(model.docs, key = { it.id }) { d ->
             Row(Modifier.fillMaxWidth().clickable { model.selected = d.id; go(ids.sources) }.testTag(NotebookTags.open(d.id)), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(d.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                    Text(stringResource(R.string.nb_count, d.sources.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(Res.string.nb_count, d.sources.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                TextButton({ model.delete(d.id) }) { Text(stringResource(R.string.nb_delete)) }
+                TextButton({ model.delete(d.id) }) { Text(stringResource(Res.string.nb_delete)) }
             }
         }
     }
@@ -129,8 +149,8 @@ private fun SourcesPage(model: NotebookModel, d: NotebookDoc) {
     var noteText by remember { mutableStateOf("") }
     var url by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
-    val unsupported = stringResource(R.string.nb_unsupported)
-    val failed = stringResource(R.string.nb_failed)
+    val unsupported = stringResource(Res.string.nb_unsupported)
+    val failed = stringResource(Res.string.nb_failed)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) scope.launch {
             val s = withContext(Dispatchers.IO) { runCatching { readDocument(ctx, uri, model.cfg) }.getOrNull() }
@@ -141,7 +161,7 @@ private fun SourcesPage(model: NotebookModel, d: NotebookDoc) {
         item { Text(d.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface) }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(url, { url = it }, Modifier.weight(1f).testTag(NotebookTags.URL), singleLine = true, label = { Text(stringResource(R.string.nb_url)) })
+                OutlinedTextField(url, { url = it }, Modifier.weight(1f).testTag(NotebookTags.URL), singleLine = true, label = { Text(stringResource(Res.string.nb_url)) })
                 Button({
                     val u = url.trim()
                     if (u.startsWith("http://") || u.startsWith("https://")) scope.launch {
@@ -149,26 +169,26 @@ private fun SourcesPage(model: NotebookModel, d: NotebookDoc) {
                         val s = withContext(Dispatchers.IO) { runCatching { fetchUrl(u, model.cfg) }.getOrNull() }
                         if (s == null) status = failed else { model.save(d.copy(sources = d.sources + s)); url = "" }
                     }
-                }, Modifier.testTag(NotebookTags.ADD_URL)) { Text(stringResource(R.string.nb_add)) }
+                }, Modifier.testTag(NotebookTags.ADD_URL)) { Text(stringResource(Res.string.nb_add)) }
             }
         }
         item {
-            OutlinedTextField(noteTitle, { noteTitle = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.nb_note_title)) })
+            OutlinedTextField(noteTitle, { noteTitle = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(Res.string.nb_note_title)) })
         }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(noteText, { noteText = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.nb_note)) })
+                OutlinedTextField(noteText, { noteText = it }, Modifier.weight(1f), label = { Text(stringResource(Res.string.nb_note)) })
                 Button({
                     if (noteText.isNotBlank()) {
                         model.save(d.copy(sources = d.sources + Source(UUID.randomUUID().toString(), noteTitle.ifBlank { noteText.take(32) }, "note", noteText.trim())))
                         noteTitle = ""; noteText = ""
                     }
-                }, Modifier.testTag(NotebookTags.ADD_NOTE)) { Text(stringResource(R.string.nb_add)) }
+                }, Modifier.testTag(NotebookTags.ADD_NOTE)) { Text(stringResource(Res.string.nb_add)) }
             }
         }
-        item { OutlinedButton({ picker.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.nb_file)) } }
+        item { OutlinedButton({ picker.launch(arrayOf("*/*")) }) { Text(stringResource(Res.string.nb_file)) } }
         if (status.isNotEmpty()) item { Text(status, color = MaterialTheme.colorScheme.error) }
-        if (d.sources.isEmpty()) item { Hint(stringResource(R.string.nb_no_sources)) }
+        if (d.sources.isEmpty()) item { Hint(stringResource(Res.string.nb_no_sources)) }
         items(d.sources, key = { it.id }) { s ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -176,7 +196,7 @@ private fun SourcesPage(model: NotebookModel, d: NotebookDoc) {
                     Text("${s.kind} · ${s.text.length}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(s.text.take(160), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                TextButton({ model.save(d.copy(sources = d.sources.filterNot { it.id == s.id })) }) { Text(stringResource(R.string.nb_delete)) }
+                TextButton({ model.save(d.copy(sources = d.sources.filterNot { it.id == s.id })) }) { Text(stringResource(Res.string.nb_delete)) }
             }
         }
     }
@@ -218,13 +238,13 @@ private fun NotebookChat(model: NotebookModel, d: NotebookDoc, theme: AiTheme) {
     var error by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (d.chat.isEmpty()) item { Hint(stringResource(if (d.sources.isEmpty()) R.string.nb_no_sources else R.string.nb_ask_hint)) }
+            if (d.chat.isEmpty()) item { Hint(stringResource(if (d.sources.isEmpty()) Res.string.nb_no_sources else Res.string.nb_ask_hint)) }
             items(d.chat.size) { i -> Turn(d.chat[i], theme) }
-            if (busy) item { Text(stringResource(R.string.nb_reading), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            error?.let { e -> item { Text(stringResource(R.string.nb_error, e), color = MaterialTheme.colorScheme.error) } }
+            if (busy) item { Text(stringResource(Res.string.nb_reading), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            error?.let { e -> item { Text(stringResource(Res.string.nb_error, e), color = MaterialTheme.colorScheme.error) } }
         }
         Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            OutlinedTextField(ask, { ask = it }, Modifier.weight(1f).testTag(NotebookTags.ASK), label = { Text(stringResource(R.string.nb_ask)) })
+            OutlinedTextField(ask, { ask = it }, Modifier.weight(1f).testTag(NotebookTags.ASK), label = { Text(stringResource(Res.string.nb_ask)) })
             Button({
                 val q = ask.trim()
                 if (q.isNotEmpty() && !busy) {
@@ -243,7 +263,7 @@ private fun NotebookChat(model: NotebookModel, d: NotebookDoc, theme: AiTheme) {
                         busy = false
                     }
                 }
-            }, Modifier.testTag(NotebookTags.SEND), enabled = !busy) { Text(stringResource(R.string.chat_send)) }
+            }, Modifier.testTag(NotebookTags.SEND), enabled = !busy) { Text(stringResource(Res.string.chat_send)) }
         }
     }
 }
@@ -256,7 +276,7 @@ private fun Turn(t: ChatTurn, theme: AiTheme) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (!t.grounded) {
-            Text(stringResource(R.string.nb_not_in_sources), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag(NotebookTags.REFUSAL))
+            Text(stringResource(Res.string.nb_not_in_sources), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag(NotebookTags.REFUSAL))
             Text(t.text, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             AiMarkdownText(t.text, theme)
@@ -292,9 +312,9 @@ private fun StudioPage(model: NotebookModel, d: NotebookDoc, theme: AiTheme) {
                 }
             }
         }
-        if (d.sources.isEmpty()) item { Hint(stringResource(R.string.nb_no_sources)) }
-        busy?.let { item { Text(stringResource(R.string.nb_reading), color = MaterialTheme.colorScheme.onSurfaceVariant) } }
-        error?.let { e -> item { Text(stringResource(R.string.nb_error, e), color = MaterialTheme.colorScheme.error) } }
+        if (d.sources.isEmpty()) item { Hint(stringResource(Res.string.nb_no_sources)) }
+        busy?.let { item { Text(stringResource(Res.string.nb_reading), color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+        error?.let { e -> item { Text(stringResource(Res.string.nb_error, e), color = MaterialTheme.colorScheme.error) } }
         items(d.outputs.size) { i ->
             val o = d.outputs[i]
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

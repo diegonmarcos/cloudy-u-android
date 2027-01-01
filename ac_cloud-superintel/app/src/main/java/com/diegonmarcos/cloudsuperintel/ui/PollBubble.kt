@@ -28,13 +28,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.diegonmarcos.cloudsuperintel.R
 import com.diegonmarcos.superapp.chat.MattermostPoll
 import com.diegonmarcos.superapp.chat.MattermostPolls
+import com.diegonmarcos.cloudsuperintel.res.Res
+import com.diegonmarcos.cloudsuperintel.res.topics_poll
+import com.diegonmarcos.cloudsuperintel.res.topics_poll_multiple
+import com.diegonmarcos.cloudsuperintel.res.topics_poll_no_votes
+import com.diegonmarcos.cloudsuperintel.res.topics_poll_vote
+import com.diegonmarcos.cloudsuperintel.res.topics_poll_votes
+import org.jetbrains.compose.resources.pluralStringResource
 
 /** Test tags of the poll bubble (Robolectric/Compose tests read them). */
 object PollTags {
@@ -65,7 +71,7 @@ fun PollBody(postId: String, poll: MattermostPoll, me: String, onVote: (List<Int
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier.testTag(PollTags.poll(postId))) {
         Text(poll.question, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        Text(stringResource(if (poll.multiple) R.string.topics_poll_multiple else R.string.topics_poll), color = muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
+        Text(stringResource(if (poll.multiple) Res.string.topics_poll_multiple else Res.string.topics_poll), color = muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
         poll.options.forEachIndexed { i, option ->
             Row(
                 Modifier.fillMaxWidth().then(if (poll.closed) Modifier else Modifier.clickable {
@@ -99,10 +105,10 @@ fun PollBody(postId: String, poll: MattermostPoll, me: String, onVote: (List<Int
                 Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(if (on) accent else accent.copy(alpha = 0.3f))
                     .then(if (on) Modifier.clickable { onVote(ticked.sorted()) } else Modifier).padding(vertical = 8.dp).testTag(PollTags.vote(postId)),
                 contentAlignment = Alignment.Center,
-            ) { Text(stringResource(R.string.topics_poll_vote), color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Medium) }
+            ) { Text(stringResource(Res.string.topics_poll_vote), color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Medium) }
         }
         Text(
-            if (total == 0) stringResource(R.string.topics_poll_no_votes) else LocalContext.current.resources.getQuantityString(R.plurals.topics_poll_votes, total, total),
+            if (total == 0) stringResource(Res.string.topics_poll_no_votes) else pluralStringResource(Res.plurals.topics_poll_votes, total, total),
             Modifier.padding(top = 6.dp).testTag(PollTags.total(postId)), color = muted, fontSize = 12.sp,
         )
     }

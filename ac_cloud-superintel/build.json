@@ -10,6 +10,7 @@
   "display_name": "Cloud SuperIntel",
   "description": "Cloud SuperIntel (SI, #1162) - the fleet's Gemini-style AI chat as its own app, now with three sections (Notebook: source-grounded Q&A with citations and an explicit not-in-your-sources answer; SI: the router chat; CGCs: the experts, one persona chat each in six groups): a chat screen, a left side drawer listing the sessions (new chat, rename, delete), a model selector and an agent picker, answers streaming in, replies drawn as Markdown. The page, the sessions, the streaming and the Markdown are libs:ai's (shared with Cloud Drive's AI tab, Cloud Code's chat and the SuperApp assistant), so the look is the fleet's AI default; this app adds only the shell: the shared first row (Profile at the top right opens Cloud Account), the second row with icons, the bottom nav, the shared page gradient and the shared scroll collapse. Backends: the fleet agent gateway (my-ai-api on the mesh: Claude through claude-superset-api on oci-apps, Hermes, Goose, OpenClaw and the OpenRouter models), the address baked from the fleet catalogue; no token is held or read by this app (decisions-use guard D5) and none is in the repository. Dark is the default theme (#336); English is the base language (#299).",
   "category": "android",
+  "app_config": {"APP_NAME": "display_name"},
   "android": {
     "application_id": "com.diegonmarcos.cloudsuperintel",
     "_doc_application_id": "The fleet name with its separator dropped, as cloudcalc / cloudsearch.",

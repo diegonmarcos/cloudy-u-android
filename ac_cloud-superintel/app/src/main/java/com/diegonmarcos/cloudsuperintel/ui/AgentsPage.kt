@@ -23,14 +23,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.diegonmarcos.cloudsuperintel.AgentDecl
 import com.diegonmarcos.cloudsuperintel.AgentLive
 import com.diegonmarcos.cloudsuperintel.AgentState
 import com.diegonmarcos.cloudsuperintel.Agents
-import com.diegonmarcos.cloudsuperintel.R
 import com.diegonmarcos.superapp.ai.AiAgents
 import com.diegonmarcos.superapp.ai.AiChatState
 import com.diegonmarcos.superapp.ai.AiSettingsPickers
@@ -38,6 +37,24 @@ import com.diegonmarcos.superapp.ai.AiTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import com.diegonmarcos.cloudsuperintel.res.Res
+import com.diegonmarcos.cloudsuperintel.res.agents_checking
+import com.diegonmarcos.cloudsuperintel.res.agents_gateway_down
+import com.diegonmarcos.cloudsuperintel.res.agents_gateway_up
+import com.diegonmarcos.cloudsuperintel.res.agents_models
+import com.diegonmarcos.cloudsuperintel.res.agents_none_what
+import com.diegonmarcos.cloudsuperintel.res.agents_none_where
+import com.diegonmarcos.cloudsuperintel.res.agents_not_offered
+import com.diegonmarcos.cloudsuperintel.res.agents_select
+import com.diegonmarcos.cloudsuperintel.res.agents_selected
+import com.diegonmarcos.cloudsuperintel.res.agents_state_checking
+import com.diegonmarcos.cloudsuperintel.res.agents_state_down
+import com.diegonmarcos.cloudsuperintel.res.agents_state_not_deployed
+import com.diegonmarcos.cloudsuperintel.res.agents_state_reachable
+import com.diegonmarcos.cloudsuperintel.res.agents_status_note
+import com.diegonmarcos.cloudsuperintel.res.agents_where
+import com.diegonmarcos.cloudsuperintel.res.tools_pickers_body
+import com.diegonmarcos.cloudsuperintel.res.tools_pickers_title
 
 /** The test tags of Models > Agents. */
 object AgentTags {
@@ -65,13 +82,13 @@ fun AgentsPage(chat: AiChatState, theme: AiTheme, modifier: Modifier = Modifier)
     val t = theme.type
     val m = theme.metrics
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(m.gutter).testTag(AgentTags.PAGE), verticalArrangement = Arrangement.spacedBy(m.gap)) {
-        Text(stringResource(R.string.tools_pickers_title), color = c.text, style = t.style(t.greetingSub, FontWeight.Bold))
-        Text(stringResource(R.string.tools_pickers_body), color = c.text2, style = t.style(t.small))
+        Text(stringResource(Res.string.tools_pickers_title), color = c.text, style = t.style(t.greetingSub, FontWeight.Bold))
+        Text(stringResource(Res.string.tools_pickers_body), color = c.text2, style = t.style(t.small))
         AiSettingsPickers(chat, theme)
-        Text(stringResource(R.string.agents_status_note, if (health.first) (if (health.second == null) stringResource(R.string.agents_gateway_down) else stringResource(R.string.agents_gateway_up)) else stringResource(R.string.agents_checking)), color = c.text2, style = t.style(t.label))
+        Text(stringResource(Res.string.agents_status_note, if (health.first) (if (health.second == null) stringResource(Res.string.agents_gateway_down) else stringResource(Res.string.agents_gateway_up)) else stringResource(Res.string.agents_checking)), color = c.text2, style = t.style(t.label))
         // The "no agent" choice (the model directly) is a row too: it is the composer's first menu item.
         AgentCard(
-            AgentDecl("", theme.strings.agentNone, "-", stringResource(R.string.agents_none_what), stringResource(R.string.agents_none_where), "", "", true),
+            AgentDecl("", theme.strings.agentNone, "-", stringResource(Res.string.agents_none_what), stringResource(Res.string.agents_none_where), "", "", true),
             AgentLive(AgentState.REACHABLE), chat.agent.isEmpty(), true, theme, showStatus = false,
         ) { chat.chooseAgent("") }
         rows.forEach { d ->
@@ -99,20 +116,20 @@ private fun AgentCard(d: AgentDecl, live: AgentLive, selected: Boolean, selectab
                 Text(d.label, color = c.text, style = t.style(t.chat, FontWeight.SemiBold))
                 if (showStatus) {
                     val (word, color) = when (live.state) {
-                        AgentState.CHECKING -> stringResource(R.string.agents_state_checking) to c.text2
-                        AgentState.REACHABLE -> stringResource(R.string.agents_state_reachable) to c.accent
-                        AgentState.DOWN -> stringResource(R.string.agents_state_down) to c.negative
-                        AgentState.NOT_DEPLOYED -> stringResource(R.string.agents_state_not_deployed) to c.text2
+                        AgentState.CHECKING -> stringResource(Res.string.agents_state_checking) to c.text2
+                        AgentState.REACHABLE -> stringResource(Res.string.agents_state_reachable) to c.accent
+                        AgentState.DOWN -> stringResource(Res.string.agents_state_down) to c.negative
+                        AgentState.NOT_DEPLOYED -> stringResource(Res.string.agents_state_not_deployed) to c.text2
                     }
                     Text("● $word", color = color, style = t.style(t.small, FontWeight.Bold), modifier = Modifier.testTag(AgentTags.STATUS + d.id))
                 }
             }
             if (d.what.isNotEmpty()) Text(d.what, color = c.text2, style = t.style(t.small))
-            if (d.runsOn.isNotEmpty()) Text(stringResource(R.string.agents_where, d.runsOn), color = c.text2, style = t.style(t.small))
-            if (d.models.isNotEmpty()) Text(stringResource(R.string.agents_models, d.models + if (live.model.isNotEmpty()) " · " + live.model else ""), color = c.text2, style = t.style(t.small))
+            if (d.runsOn.isNotEmpty()) Text(stringResource(Res.string.agents_where, d.runsOn), color = c.text2, style = t.style(t.small))
+            if (d.models.isNotEmpty()) Text(stringResource(Res.string.agents_models, d.models + if (live.model.isNotEmpty()) " · " + live.model else ""), color = c.text2, style = t.style(t.small))
         }
         Text(
-            if (selected) stringResource(R.string.agents_selected) else if (selectable) stringResource(R.string.agents_select) else stringResource(R.string.agents_not_offered),
+            if (selected) stringResource(Res.string.agents_selected) else if (selectable) stringResource(Res.string.agents_select) else stringResource(Res.string.agents_not_offered),
             color = if (selectable) c.accent else c.text2, style = t.style(t.small, FontWeight.Bold),
             modifier = Modifier.clip(shape).border(m.hairline, c.tileBorder, shape).clickable(enabled = selectable && !selected, onClick = onSelect)
                 .padding(horizontal = m.cardPad, vertical = m.gap).testTag(AgentTags.SELECT + d.id.ifEmpty { "none" }),

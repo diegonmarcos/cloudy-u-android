@@ -29,13 +29,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudsuperintel.AiData
 import com.diegonmarcos.cloudsuperintel.BuildConfig
 import com.diegonmarcos.cloudsuperintel.CgcLayout
 import com.diegonmarcos.cloudsuperintel.Decl
-import com.diegonmarcos.cloudsuperintel.R
+import com.diegonmarcos.cloudsuperintel.AppConfig
+import com.diegonmarcos.cloudsuperintel.SiColors
+import org.jetbrains.compose.resources.StringResource
 import com.diegonmarcos.cloudsuperintel.SiAi
 import com.diegonmarcos.cloudsuperintel.TopicsDecl
 import com.diegonmarcos.cloudsuperintel.baked
@@ -81,7 +83,6 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Send
-import androidx.compose.ui.res.colorResource
 import com.diegonmarcos.cloudsuperintel.NotebookConfig
 import com.diegonmarcos.cloudsuperintel.Persona
 import com.diegonmarcos.superapp.bottomnav.TopBarDrawerWithActions
@@ -94,6 +95,45 @@ import com.diegonmarcos.superapp.navbartop2.NavSectionLayout
 import com.diegonmarcos.superapp.perms.PermsFixChip
 import com.diegonmarcos.superapp.perms.rememberPermsMissing
 import com.diegonmarcos.superapp.themebg.themeBackground
+import com.diegonmarcos.cloudsuperintel.res.Res
+import com.diegonmarcos.cloudsuperintel.res.about_body
+import com.diegonmarcos.cloudsuperintel.res.about_title
+import com.diegonmarcos.cloudsuperintel.res.ai_not_served
+import com.diegonmarcos.cloudsuperintel.res.backend_body
+import com.diegonmarcos.cloudsuperintel.res.backend_gateway
+import com.diegonmarcos.cloudsuperintel.res.backend_title
+import com.diegonmarcos.cloudsuperintel.res.chat_failed
+import com.diegonmarcos.cloudsuperintel.res.chat_hello
+import com.diegonmarcos.cloudsuperintel.res.chat_hello_sub
+import com.diegonmarcos.cloudsuperintel.res.chat_hint
+import com.diegonmarcos.cloudsuperintel.res.chat_send
+import com.diegonmarcos.cloudsuperintel.res.forum_admin
+import com.diegonmarcos.cloudsuperintel.res.forum_all
+import com.diegonmarcos.cloudsuperintel.res.forum_attach
+import com.diegonmarcos.cloudsuperintel.res.forum_back
+import com.diegonmarcos.cloudsuperintel.res.forum_call
+import com.diegonmarcos.cloudsuperintel.res.forum_emoji
+import com.diegonmarcos.cloudsuperintel.res.forum_empty_sub
+import com.diegonmarcos.cloudsuperintel.res.forum_empty_title
+import com.diegonmarcos.cloudsuperintel.res.forum_info
+import com.diegonmarcos.cloudsuperintel.res.forum_message
+import com.diegonmarcos.cloudsuperintel.res.forum_messages
+import com.diegonmarcos.cloudsuperintel.res.forum_more
+import com.diegonmarcos.cloudsuperintel.res.forum_new_session
+import com.diegonmarcos.cloudsuperintel.res.forum_new_topic
+import com.diegonmarcos.cloudsuperintel.res.forum_participants
+import com.diegonmarcos.cloudsuperintel.res.forum_sessions
+import com.diegonmarcos.cloudsuperintel.res.forum_thinking
+import com.diegonmarcos.cloudsuperintel.res.forum_today
+import com.diegonmarcos.cloudsuperintel.res.forum_topics
+import com.diegonmarcos.cloudsuperintel.res.forum_voice
+import com.diegonmarcos.cloudsuperintel.res.forum_yesterday
+import com.diegonmarcos.cloudsuperintel.res.models_body
+import com.diegonmarcos.cloudsuperintel.res.models_title
+import com.diegonmarcos.cloudsuperintel.res.tools_missing
+import com.diegonmarcos.cloudsuperintel.res.tools_opens
+import com.diegonmarcos.cloudsuperintel.res.win_cost
+import com.diegonmarcos.cloudsuperintel.res.win_cost_sub
 
 /** The test tags the shell is driven by. */
 object SiTags {
@@ -109,12 +149,12 @@ object SiTags {
 @Composable
 fun siAiTheme(): AiTheme = materialAiTheme(
     AiStrings(
-        title = stringResource(R.string.app_name),
-        hello = stringResource(R.string.chat_hello),
-        helloSub = stringResource(R.string.chat_hello_sub),
-        askAnything = stringResource(R.string.chat_hint),
-        send = stringResource(R.string.chat_send),
-        chatError = stringResource(R.string.chat_failed),
+        title = AppConfig.APP_NAME,
+        hello = stringResource(Res.string.chat_hello),
+        helloSub = stringResource(Res.string.chat_hello_sub),
+        askAnything = stringResource(Res.string.chat_hint),
+        send = stringResource(Res.string.chat_send),
+        chatError = stringResource(Res.string.chat_failed),
     ),
 ).copy(markdown = true)
 
@@ -187,12 +227,12 @@ fun SiShell() {
         }
     }
     if (costFromLink) aiPages[PAGE_COST]?.let { spec ->
-        SiWindow(stringResource(R.string.win_cost), stringResource(R.string.win_cost_sub), WindowTags.COST, { costFromLink = false }) { AiPage(spec) }
+        SiWindow(stringResource(Res.string.win_cost), stringResource(Res.string.win_cost_sub), WindowTags.COST, { costFromLink = false }) { AiPage(spec) }
     }
 
     Box(Modifier.fillMaxSize().themeBackground(dark = true).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))) {
         NavBarTopFirstRowScaffold(
-            title = sec?.label ?: stringResource(R.string.app_name),
+            title = sec?.label ?: AppConfig.APP_NAME,
             hierarchy = sec?.let { titleHierarchy(it, pageId) }.orEmpty(),
             // #1483 every declared section (bar and off-bar) is a peer in the title dropdown: a user reaches every page from it
             sections = nav.sections,
@@ -227,7 +267,7 @@ fun SiShell() {
                             Decl.SECTION_TOOLS -> sec?.pages?.firstOrNull { it.id == topId }?.let { top ->
                                 val entry = tools.entries.firstOrNull { it.id == top.id }
                                 if (entry == null || entry.kind == com.diegonmarcos.cloudsuperintel.ToolsDecl.KIND_LINK) {
-                                    CodePage(tools.links, top.id, Modifier.fillMaxSize(), R.string.tools_opens, R.string.tools_missing)
+                                    CodePage(tools.links, top.id, Modifier.fillMaxSize(), Res.string.tools_opens, Res.string.tools_missing)
                                 } else {
                                     NavSectionLayout(com.diegonmarcos.superapp.bottomnav.NavSection(top.id, top.label, top.icon, top.pages), pageId, onSelect = { page = it.id }, modifier = Modifier.fillMaxSize().testTag(ToolsTags.ROW)) {
                                         ToolsPages(tools, entry, pageId.orEmpty(), Modifier.fillMaxSize())
@@ -256,10 +296,10 @@ fun SiShell() {
                                 Decl.PAGE_SPECIALISTS_LITE -> SpecialistsPage(com.diegonmarcos.cloudsuperintel.Specialists.LITE, theme, Modifier.fillMaxSize())
                                 Decl.PAGE_SPECIALISTS_TINY -> SpecialistsPage(com.diegonmarcos.cloudsuperintel.Specialists.TINY, theme, Modifier.fillMaxSize())
                                 "general", "perms", "privacy", "update", "health", "storage", "backup", "export", "agents", "cache", "logcat", "xray", "remote", "notifications" -> com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody(pageId.orEmpty())   // #2031 Cache & Data
-                                Decl.PAGE_MODELS -> TextPage(R.string.models_title, stringResource(R.string.models_body)) { AiSettingsPickers(chat, theme) }
+                                Decl.PAGE_MODELS -> TextPage(Res.string.models_title, stringResource(Res.string.models_body)) { AiSettingsPickers(chat, theme) }
                                 Decl.PAGE_ROUTER -> RouterPage(Modifier.fillMaxSize())
-                                Decl.PAGE_BACKEND -> TextPage(R.string.backend_title, stringResource(R.string.backend_body) + "\n\n" + stringResource(R.string.backend_gateway, BuildConfig.AI_GATEWAY_URL))
-                                Decl.PAGE_ABOUT -> TextPage(R.string.about_title, stringResource(R.string.about_body, BuildConfig.VERSION_NAME, BuildConfig.GIT_SHORT_SHA))
+                                Decl.PAGE_BACKEND -> TextPage(Res.string.backend_title, stringResource(Res.string.backend_body) + "\n\n" + stringResource(Res.string.backend_gateway, BuildConfig.AI_GATEWAY_URL))
+                                Decl.PAGE_ABOUT -> TextPage(Res.string.about_title, stringResource(Res.string.about_body, BuildConfig.VERSION_NAME, BuildConfig.GIT_SHORT_SHA))
                             }
                         }
                     }
@@ -275,7 +315,7 @@ fun SiShell() {
 
 /** #2503 Open the declared group topic: Telegram claims the link when installed, else the browser does. */
 internal fun openTelegram(ctx: android.content.Context, url: String) {
-    if (url.isBlank()) android.widget.Toast.makeText(ctx, R.string.ai_not_served, android.widget.Toast.LENGTH_LONG).show()
+    if (url.isBlank()) android.widget.Toast.makeText(ctx, uiString(Res.string.ai_not_served), android.widget.Toast.LENGTH_LONG).show()
     else runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
@@ -325,7 +365,7 @@ private fun SiForum(
         modifier = modifier,
         strings = forumStrings(),
         icon = siForumIcon,
-        adminColor = colorResource(R.color.si_ok),
+        adminColor = SiColors.ok,
         onNewTopic = null,
         onCall = {},
         onInfo = { chat.page = AiChatState.PAGE_MODELS },
@@ -338,30 +378,30 @@ private fun SiForum(
 /** The forum's words from this app's resources. */
 @Composable
 private fun forumStrings(): ForumStrings = ForumStrings(
-    topics = stringResource(R.string.forum_topics),
-    all = stringResource(R.string.forum_all),
-    newTopic = stringResource(R.string.forum_new_topic),
-    newSession = stringResource(R.string.forum_new_session),
-    sessions = stringResource(R.string.forum_sessions),
-    untitled = stringResource(R.string.forum_new_session),
-    participants = stringResource(R.string.forum_participants),
-    admin = stringResource(R.string.forum_admin),
-    messages = stringResource(R.string.forum_messages),
-    message = stringResource(R.string.forum_message),
-    today = stringResource(R.string.forum_today),
-    yesterday = stringResource(R.string.forum_yesterday),
-    emptyTitle = stringResource(R.string.forum_empty_title),
-    emptySub = stringResource(R.string.forum_empty_sub),
-    thinking = stringResource(R.string.forum_thinking),
-    errorPrefix = stringResource(R.string.chat_failed),
-    back = stringResource(R.string.forum_back),
-    more = stringResource(R.string.forum_more),
-    call = stringResource(R.string.forum_call),
-    info = stringResource(R.string.forum_info),
-    emoji = stringResource(R.string.forum_emoji),
-    attach = stringResource(R.string.forum_attach),
-    voice = stringResource(R.string.forum_voice),
-    send = stringResource(R.string.chat_send),
+    topics = stringResource(Res.string.forum_topics),
+    all = stringResource(Res.string.forum_all),
+    newTopic = stringResource(Res.string.forum_new_topic),
+    newSession = stringResource(Res.string.forum_new_session),
+    sessions = stringResource(Res.string.forum_sessions),
+    untitled = stringResource(Res.string.forum_new_session),
+    participants = stringResource(Res.string.forum_participants),
+    admin = stringResource(Res.string.forum_admin),
+    messages = stringResource(Res.string.forum_messages),
+    message = stringResource(Res.string.forum_message),
+    today = stringResource(Res.string.forum_today),
+    yesterday = stringResource(Res.string.forum_yesterday),
+    emptyTitle = stringResource(Res.string.forum_empty_title),
+    emptySub = stringResource(Res.string.forum_empty_sub),
+    thinking = stringResource(Res.string.forum_thinking),
+    errorPrefix = stringResource(Res.string.chat_failed),
+    back = stringResource(Res.string.forum_back),
+    more = stringResource(Res.string.forum_more),
+    call = stringResource(Res.string.forum_call),
+    info = stringResource(Res.string.forum_info),
+    emoji = stringResource(Res.string.forum_emoji),
+    attach = stringResource(Res.string.forum_attach),
+    voice = stringResource(Res.string.forum_voice),
+    send = stringResource(Res.string.chat_send),
 )
 
 /** The forum's icon names mapped to Material symbols (material-icons-extended), drawn tinted with a content description. */
@@ -389,7 +429,7 @@ private val siForumIcon: ForumIcon = { name, size, tint, description ->
 
 /** A plain settings page: a title, a paragraph, and the page's own controls under them. */
 @Composable
-private fun TextPage(title: Int, body: String, extra: @Composable () -> Unit = {}) {
+private fun TextPage(title: StringResource, body: String, extra: @Composable () -> Unit = {}) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text(stringResource(title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
         Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp).testTag(SiTags.PAGE_TEXT))

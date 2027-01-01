@@ -27,7 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudsuperintel.AiData
@@ -42,7 +42,6 @@ import com.diegonmarcos.cloudsuperintel.ApiRow
 import com.diegonmarcos.cloudsuperintel.Apis
 import com.diegonmarcos.cloudsuperintel.Cost
 import com.diegonmarcos.cloudsuperintel.PrivateSource
-import com.diegonmarcos.cloudsuperintel.R
 import com.diegonmarcos.superapp.notificationcenter.AiUsageModel
 import com.diegonmarcos.superapp.uikit.CloudKitTheme
 import com.diegonmarcos.superapp.uikit.KitPalette
@@ -55,6 +54,31 @@ import com.diegonmarcos.superapp.uikit.KitStoreRowLine
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.diegonmarcos.cloudsuperintel.res.Res
+import com.diegonmarcos.cloudsuperintel.res.agents_state_checking
+import com.diegonmarcos.cloudsuperintel.res.agents_state_down
+import com.diegonmarcos.cloudsuperintel.res.agents_state_not_deployed
+import com.diegonmarcos.cloudsuperintel.res.agents_state_reachable
+import com.diegonmarcos.cloudsuperintel.res.ai_empty
+import com.diegonmarcos.cloudsuperintel.res.ai_not_served
+import com.diegonmarcos.cloudsuperintel.res.ai_reveal_none
+import com.diegonmarcos.cloudsuperintel.res.ai_sample_note
+import com.diegonmarcos.cloudsuperintel.res.api_accounts
+import com.diegonmarcos.cloudsuperintel.res.api_auth
+import com.diegonmarcos.cloudsuperintel.res.api_cost
+import com.diegonmarcos.cloudsuperintel.res.api_key_ref
+import com.diegonmarcos.cloudsuperintel.res.api_provider
+import com.diegonmarcos.cloudsuperintel.res.api_rows
+import com.diegonmarcos.cloudsuperintel.res.api_used_by
+import com.diegonmarcos.cloudsuperintel.res.cost_age
+import com.diegonmarcos.cloudsuperintel.res.cost_daily
+import com.diegonmarcos.cloudsuperintel.res.cost_failed
+import com.diegonmarcos.cloudsuperintel.res.cost_loading
+import com.diegonmarcos.cloudsuperintel.res.cost_monthly
+import com.diegonmarcos.cloudsuperintel.res.cost_no_tokens
+import com.diegonmarcos.cloudsuperintel.res.cost_refresh
+import com.diegonmarcos.cloudsuperintel.res.cost_source
+import com.diegonmarcos.cloudsuperintel.res.cost_week
 
 /** The test tags the AIs and Cost pages are driven by. */
 object AiTags {
@@ -100,7 +124,7 @@ fun AiPage(spec: AiPageSpec, onCost: (() -> Unit)? = null) {
 private fun NotServedPage() {
     val p = LocalKitPalette.current
     Column(Modifier.fillMaxSize().testTag(AiTags.PAGE + "_not_served")) {
-        KitStoreCaption(stringResource(R.string.ai_not_served), Modifier.fillMaxWidth().padding(KitStoreRow.padH), color = p.textSecondary)
+        KitStoreCaption(stringResource(Res.string.ai_not_served), Modifier.fillMaxWidth().padding(KitStoreRow.padH), color = p.textSecondary)
     }
 }
 
@@ -124,7 +148,7 @@ private fun Header(text: String) {
 private fun RowsPage(groups: List<AiGroup>) {
     val p = LocalKitPalette.current
     if (groups.isEmpty()) {
-        KitStoreCaption(stringResource(R.string.ai_empty), Modifier.fillMaxWidth().padding(KitStoreRow.padH), color = p.textSecondary, align = TextAlign.Center)
+        KitStoreCaption(stringResource(Res.string.ai_empty), Modifier.fillMaxWidth().padding(KitStoreRow.padH), color = p.textSecondary, align = TextAlign.Center)
         return
     }
     LazyColumn(Modifier.fillMaxSize().testTag(AiTags.ROWS)) {
@@ -160,36 +184,36 @@ private fun ApisPage(text: String, accounts: List<ApiAccount>, onCost: (() -> Un
     var tapped by remember { mutableStateOf<ApiRow?>(null) }
     LaunchedEffect(tapped) {
         val r = tapped ?: return@LaunchedEffect
-        if (shown.remove(r.id) == null) shown[r.id] = withContext(Dispatchers.IO) { if (cfg == null || src == null) null else Apis.reveal(cfg, src, r) } ?: ctx.getString(R.string.ai_reveal_none)
+        if (shown.remove(r.id) == null) shown[r.id] = withContext(Dispatchers.IO) { if (cfg == null || src == null) null else Apis.reveal(cfg, src, r) } ?: uiString(Res.string.ai_reveal_none)
         tapped = null
     }
     LazyColumn(Modifier.fillMaxSize().testTag(AiTags.ROWS)) {
-        if (accounts.isNotEmpty()) item { Header(stringResource(R.string.api_accounts)) }
+        if (accounts.isNotEmpty()) item { Header(stringResource(Res.string.api_accounts)) }
         items(accounts, key = { "account-" + it.id }) { a ->
             val live = if (!health.first && a.statusKey.isNotEmpty()) AgentLive(AgentState.CHECKING) else ApiAccounts.state(a, health.second)
             val (word, dot) = when (live.state) {
-                AgentState.CHECKING -> stringResource(R.string.agents_state_checking) to p.textSecondary
-                AgentState.REACHABLE -> stringResource(R.string.agents_state_reachable) to KitStoreRow.UP
-                AgentState.DOWN -> stringResource(R.string.agents_state_down) to KitStoreRow.BAD
-                AgentState.NOT_DEPLOYED -> stringResource(R.string.agents_state_not_deployed) to p.textSecondary
+                AgentState.CHECKING -> stringResource(Res.string.agents_state_checking) to p.textSecondary
+                AgentState.REACHABLE -> stringResource(Res.string.agents_state_reachable) to KitStoreRow.UP
+                AgentState.DOWN -> stringResource(Res.string.agents_state_down) to KitStoreRow.BAD
+                AgentState.NOT_DEPLOYED -> stringResource(Res.string.agents_state_not_deployed) to p.textSecondary
             }
             KitStoreRowLine {
                 KitStoreDot("●", dot)
                 Column(Modifier.weight(1f).testTag(AiTags.ACCOUNT + a.id)) {
                     KitStoreName(a.label, color = p.textPrimary)
-                    KitStoreCaption(stringResource(R.string.api_provider, a.provider), color = p.textSecondary)
-                    KitStoreCaption(stringResource(R.string.api_auth, a.auth), color = p.textSecondary)
-                    KitStoreCaption(stringResource(R.string.api_key_ref, a.keyRef), color = p.textSecondary)
-                    if (a.usedBy.isNotEmpty()) KitStoreCaption(stringResource(R.string.api_used_by, a.usedBy), color = p.textSecondary)
-                    if (a.cost && onCost != null) Row(Modifier.padding(top = KitStoreRow.tight)) { KitStoreQuick(stringResource(R.string.api_cost), KitStoreRow.BLUE_FILL, Modifier.padding(end = KitStoreRow.gap)) { onCost() } }
+                    KitStoreCaption(stringResource(Res.string.api_provider, a.provider), color = p.textSecondary)
+                    KitStoreCaption(stringResource(Res.string.api_auth, a.auth), color = p.textSecondary)
+                    KitStoreCaption(stringResource(Res.string.api_key_ref, a.keyRef), color = p.textSecondary)
+                    if (a.usedBy.isNotEmpty()) KitStoreCaption(stringResource(Res.string.api_used_by, a.usedBy), color = p.textSecondary)
+                    if (a.cost && onCost != null) Row(Modifier.padding(top = KitStoreRow.tight)) { KitStoreQuick(stringResource(Res.string.api_cost), KitStoreRow.BLUE_FILL, Modifier.padding(end = KitStoreRow.gap)) { onCost() } }
                 }
                 KitStoreCaption(word, Modifier.padding(start = KitStoreRow.gap).testTag(AiTags.ACCOUNT_STATUS + a.id), color = dot, mono = true)
             }
             Rule()
         }
-        if (cfg == null) item { KitStoreCaption(stringResource(R.string.ai_not_served), Modifier.fillMaxWidth().padding(KitStoreRow.padH).testTag(AiTags.PAGE + "_not_served"), color = p.textSecondary) }
-        if (cfg != null && accounts.isNotEmpty()) item { Header(stringResource(R.string.api_rows)) }
-        if (cfg != null && rows.any { it.sample }) item { KitStoreCaption(stringResource(R.string.ai_sample_note), Modifier.fillMaxWidth().padding(KitStoreRow.padH).testTag(AiTags.SAMPLE), color = p.textSecondary) }
+        if (cfg == null) item { KitStoreCaption(stringResource(Res.string.ai_not_served), Modifier.fillMaxWidth().padding(KitStoreRow.padH).testTag(AiTags.PAGE + "_not_served"), color = p.textSecondary) }
+        if (cfg != null && accounts.isNotEmpty()) item { Header(stringResource(Res.string.api_rows)) }
+        if (cfg != null && rows.any { it.sample }) item { KitStoreCaption(stringResource(Res.string.ai_sample_note), Modifier.fillMaxWidth().padding(KitStoreRow.padH).testTag(AiTags.SAMPLE), color = p.textSecondary) }
         items(rows, key = { it.id }) { r ->
             KitStoreRowLine(onClick = { tapped = r }) {
                 KitStoreDot(if (r.sample) "○" else "●", if (r.sample) p.textSecondary else KitStoreRow.UP)
@@ -232,21 +256,21 @@ private fun CostPage(text: String) {
     val tokens = r?.first?.tokens
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(AiTags.COST)) {
         // #1543 Weekly Now: the badge's own four lines (AiUsageModel.week), red where the week runs out before its reset.
-        KitStoreCaption(stringResource(R.string.cost_week), Modifier.fillMaxWidth().padding(KitStoreRow.padH), color = p.accent)
-        if (week == null) KitStoreCaption(if (r == null) stringResource(R.string.cost_loading) else "-", Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH), color = p.textSecondary)
+        KitStoreCaption(stringResource(Res.string.cost_week), Modifier.fillMaxWidth().padding(KitStoreRow.padH), color = p.accent)
+        if (week == null) KitStoreCaption(if (r == null) stringResource(Res.string.cost_loading) else "-", Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH), color = p.textSecondary)
         else week.lines().forEachIndexed { i, l ->
             KitStoreCaption(l, Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH).testTag(AiTags.COST_WEEK + i),
                 color = if (i in week.alert) KitStoreRow.BAD else p.textPrimary, mono = true)
         }
         Rule()
-        TokenTable(stringResource(R.string.cost_daily), cfg.tokenColumns, tokens?.days.orEmpty(), r != null, AiTags.COST_DAILY)
-        TokenTable(stringResource(R.string.cost_monthly), cfg.tokenColumns, tokens?.months.orEmpty(), r != null, AiTags.COST_MONTHLY)
+        TokenTable(stringResource(Res.string.cost_daily), cfg.tokenColumns, tokens?.days.orEmpty(), r != null, AiTags.COST_DAILY)
+        TokenTable(stringResource(Res.string.cost_monthly), cfg.tokenColumns, tokens?.months.orEmpty(), r != null, AiTags.COST_MONTHLY)
         KitStoreRowLine {
             KitStoreCaption("", Modifier.weight(LABEL_WEIGHT))
             cfg.columns.forEach { KitStoreCaption(it, Modifier.weight(1f), color = p.accent) }
         }
         Rule()
-        if (table == null) KitStoreCaption(stringResource(R.string.cost_loading), Modifier.fillMaxWidth().padding(KitStoreRow.padH), color = p.textSecondary)
+        if (table == null) KitStoreCaption(stringResource(Res.string.cost_loading), Modifier.fillMaxWidth().padding(KitStoreRow.padH), color = p.textSecondary)
         else {
             table.rows.forEach { row ->
                 KitStoreRowLine {
@@ -257,12 +281,12 @@ private fun CostPage(text: String) {
                 Rule()
             }
             val note = r?.second.orEmpty()
-            if (r?.first == null) KitStoreCaption(stringResource(R.string.cost_failed, note), Modifier.fillMaxWidth().padding(KitStoreRow.padH), color = KitStoreRow.BAD)
-            else KitStoreCaption(stringResource(R.string.cost_source, note), Modifier.fillMaxWidth().padding(KitStoreRow.padH), color = p.textSecondary)
-            table.claudeAgeMs?.let { KitStoreCaption(stringResource(R.string.cost_age, AiUsageModel.ago(it)), Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH), color = p.textSecondary) }
-            if (table.sampleOpenRouter) KitStoreCaption(stringResource(R.string.ai_sample_note), Modifier.fillMaxWidth().padding(KitStoreRow.padH).testTag(AiTags.SAMPLE), color = p.textSecondary)
+            if (r?.first == null) KitStoreCaption(stringResource(Res.string.cost_failed, note), Modifier.fillMaxWidth().padding(KitStoreRow.padH), color = KitStoreRow.BAD)
+            else KitStoreCaption(stringResource(Res.string.cost_source, note), Modifier.fillMaxWidth().padding(KitStoreRow.padH), color = p.textSecondary)
+            table.claudeAgeMs?.let { KitStoreCaption(stringResource(Res.string.cost_age, AiUsageModel.ago(it)), Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH), color = p.textSecondary) }
+            if (table.sampleOpenRouter) KitStoreCaption(stringResource(Res.string.ai_sample_note), Modifier.fillMaxWidth().padding(KitStoreRow.padH).testTag(AiTags.SAMPLE), color = p.textSecondary)
         }
-        KitStoreQuick(stringResource(R.string.cost_refresh), KitStoreRow.BLUE_FILL, Modifier.padding(KitStoreRow.padH)) { read = null; reload++ }
+        KitStoreQuick(stringResource(Res.string.cost_refresh), KitStoreRow.BLUE_FILL, Modifier.padding(KitStoreRow.padH)) { read = null; reload++ }
     }
 }
 
@@ -279,7 +303,7 @@ private fun TokenTable(title: String, columns: List<String>, periods: List<AiUsa
             columns.forEach { KitStoreCaption(it, Modifier.weight(1f), color = p.textSecondary, align = TextAlign.End) }
         }
         Rule()
-        if (periods.isEmpty()) KitStoreCaption(if (read) stringResource(R.string.cost_no_tokens) else stringResource(R.string.cost_loading),
+        if (periods.isEmpty()) KitStoreCaption(if (read) stringResource(Res.string.cost_no_tokens) else stringResource(Res.string.cost_loading),
             Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH), color = p.textSecondary)
         Cost.tokenLines(periods).forEach { row ->
             KitStoreRowLine {

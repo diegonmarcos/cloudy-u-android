@@ -18,12 +18,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudsuperintel.CodeLink
 import com.diegonmarcos.cloudsuperintel.CodeLinks
-import com.diegonmarcos.cloudsuperintel.R
+import com.diegonmarcos.cloudsuperintel.res.Res
+import com.diegonmarcos.cloudsuperintel.res.code_missing
+import com.diegonmarcos.cloudsuperintel.res.code_opens
 
 /** The test tags of the Code section. */
 object CodeTags {
@@ -40,7 +43,7 @@ private fun installed(ctx: Context, app: String): Boolean = runCatching { ctx.pa
 
 /** #2503 Code: one row per Cloud Code page with its sub-pages under it; [current] is the page the strip marks. */
 @Composable
-fun CodePage(code: CodeLinks, current: String, modifier: Modifier = Modifier, opens: Int = R.string.code_opens, missing: Int = R.string.code_missing) {
+fun CodePage(code: CodeLinks, current: String, modifier: Modifier = Modifier, opens: StringResource = Res.string.code_opens, missing: StringResource = Res.string.code_missing) {
     val ctx = LocalContext.current
     // Installing Cloud Code happens outside the app: look again each time the window gets the focus back.
     val focused = LocalWindowInfo.current.isWindowFocused

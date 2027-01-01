@@ -91,7 +91,7 @@ if not cost.get("token_columns") or len(cost["token_columns"]) < 6: bad.append("
 metrics = {r["claude"] for r in cost["rows"]} | {r["openrouter"] for r in cost["rows"]}
 for m in ("seven_day", "week_left", "week_est", "day_tokens", "month_tokens", "last_24h", "last_7d", "month", "balance", "est_30d"):
     if m not in metrics: bad.append("P3 cost.json lost the %s row" % m)
-for need in ("TokenTable(", "AiTags.COST_WEEK", "AiTags.COST_DAILY", "AiTags.COST_MONTHLY", "row.claude", "row.openrouter", "R.string.cost_refresh", "cost_week", "cfg.columns"):
+for need in ("TokenTable(", "AiTags.COST_WEEK", "AiTags.COST_DAILY", "AiTags.COST_MONTHLY", "row.claude", "row.openrouter", "Res.string.cost_refresh", "cost_week", "cfg.columns"):
     if need not in screens: bad.append("P3 AiScreens no longer draws %s of the Cost page" % need)
 shell = code(os.path.join(kt, "ui/SiShell.kt"))
 wins = code(os.path.join(kt, "ui/SiWindows.kt"))
@@ -133,7 +133,7 @@ for need in ("OpenRouterStore(", "MAX_AGE_MS", "stale()", "refresh()"):
     if need not in orm: bad.append("P5 OpenRouterModels lacks %s (cache and daily refresh)" % need)
 if "24L * 60 * 60 * 1000" not in orm: bad.append("P5 the refresh is not once a day")
 mp = code(os.path.join(kt, "ui/ModelsPage.kt"))
-for need in ("AiModelCatalogue(", "OrCoreTable(", "store.stale()", "ModelsTags.REFRESH", "R.string.or_stamp"):
+for need in ("AiModelCatalogue(", "OrCoreTable(", "store.stale()", "ModelsTags.REFRESH", "Res.string.or_stamp"):
     if need not in mp: bad.append("P5 ModelsPage lacks %s" % need)
 lp = read(os.path.join(lib, "../commonMain/kotlin/com/diegonmarcos/superapp/ai/AiCataloguePages.kt"))
 if "tabExtra?.invoke(tab" not in lp: bad.append("P5 the catalogue does not draw the host's per-Core block")

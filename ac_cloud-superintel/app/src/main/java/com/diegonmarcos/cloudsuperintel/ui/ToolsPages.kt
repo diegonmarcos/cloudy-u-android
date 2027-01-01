@@ -16,9 +16,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.cloudsuperintel.R
 import com.diegonmarcos.cloudsuperintel.ToolsDecl
 import com.diegonmarcos.cloudsuperintel.ToolsEntry
 import com.diegonmarcos.cloudtoolssmallllms.core.MlCatalogue
@@ -32,6 +31,11 @@ import com.diegonmarcos.cloudtoolssmallllms.ui.MlsPage
 import com.diegonmarcos.cloudtoolssmallllms.ui.ModelsPage
 import com.diegonmarcos.cloudtoolssmallllms.ui.ModelsView
 import com.diegonmarcos.superapp.fleetdata.FleetData
+import com.diegonmarcos.cloudsuperintel.res.Res
+import com.diegonmarcos.cloudsuperintel.res.tools_loading
+import com.diegonmarcos.cloudsuperintel.res.tools_no_runtime
+import com.diegonmarcos.cloudsuperintel.res.tools_open_app
+import com.diegonmarcos.cloudsuperintel.res.tools_step_not_run
 
 /** The test tags of the Tools section (the pages inside it carry :tools-pages' own). */
 object ToolsTags {
@@ -80,27 +84,27 @@ fun ToolsPages(tools: ToolsDecl, entry: ToolsEntry, pageId: String, modifier: Mo
     Column(modifier) {
         if (entry.kind == ToolsDecl.KIND_MLS) {
             val parsed = remember(fleet, tools) { fleet?.let { f -> runCatching { MlCatalogue.parse(f, tools.mlPages) } } }
-            MlsPage(parsed?.getOrNull().orEmpty(), pageId, parsed?.exceptionOrNull()?.message ?: stringResource(R.string.tools_loading).takeIf { parsed == null })
+            MlsPage(parsed?.getOrNull().orEmpty(), pageId, parsed?.exceptionOrNull()?.message ?: stringResource(Res.string.tools_loading).takeIf { parsed == null })
             return@Column
         }
         val models = data
         if (models == null) {
-            Text(stringResource(R.string.tools_loading), Modifier.padding(16.dp).testTag(ToolsTags.LOADING), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(Res.string.tools_loading), Modifier.padding(16.dp).testTag(ToolsTags.LOADING), style = MaterialTheme.typography.bodyMedium)
             return@Column
         }
         if (entry.kind == ToolsDecl.KIND_MODELS) {
             ModelsPage(models, pageId, view, onView = { view = it })
         } else {
             val open = { openCodeLink(ctx, tools.app, entry.link.link); Unit }
-            val notRun = stringResource(R.string.tools_step_not_run)
+            val notRun = stringResource(Res.string.tools_step_not_run)
             val apps = remember(models) { SiApps(models, notRun, open) }
             Text(
-                stringResource(R.string.tools_no_runtime),
+                stringResource(Res.string.tools_no_runtime),
                 Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp).testTag(ToolsTags.NO_RUNTIME),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            TextButton(onClick = open, modifier = Modifier.testTag(ToolsTags.OPEN)) { Text(stringResource(R.string.tools_open_app)) }
+            TextButton(onClick = open, modifier = Modifier.testTag(ToolsTags.OPEN)) { Text(stringResource(Res.string.tools_open_app)) }
             AppsPage(apps, pageId) { BackHandler(onBack = it) }
         }
     }

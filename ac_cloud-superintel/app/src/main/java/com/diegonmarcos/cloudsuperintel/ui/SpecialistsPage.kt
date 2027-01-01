@@ -29,16 +29,68 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.cloudsuperintel.R
 import com.diegonmarcos.cloudsuperintel.Specialists
 import com.diegonmarcos.superapp.ai.AiTheme
 import com.diegonmarcos.superapp.fleetdata.MlCatalog
 import com.diegonmarcos.superapp.fleetdata.MlRow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.diegonmarcos.cloudsuperintel.res.Res
+import com.diegonmarcos.cloudsuperintel.res.sp_adopt_all
+import com.diegonmarcos.cloudsuperintel.res.sp_auto_update
+import com.diegonmarcos.cloudsuperintel.res.sp_catalog_missing
+import com.diegonmarcos.cloudsuperintel.res.sp_check_all
+import com.diegonmarcos.cloudsuperintel.res.sp_col_action
+import com.diegonmarcos.cloudsuperintel.res.sp_col_apps
+import com.diegonmarcos.cloudsuperintel.res.sp_col_description
+import com.diegonmarcos.cloudsuperintel.res.sp_col_id
+import com.diegonmarcos.cloudsuperintel.res.sp_col_kind
+import com.diegonmarcos.cloudsuperintel.res.sp_col_licence
+import com.diegonmarcos.cloudsuperintel.res.sp_col_name
+import com.diegonmarcos.cloudsuperintel.res.sp_col_runs_on
+import com.diegonmarcos.cloudsuperintel.res.sp_col_runtime
+import com.diegonmarcos.cloudsuperintel.res.sp_col_size
+import com.diegonmarcos.cloudsuperintel.res.sp_col_source
+import com.diegonmarcos.cloudsuperintel.res.sp_col_state
+import com.diegonmarcos.cloudsuperintel.res.sp_col_task
+import com.diegonmarcos.cloudsuperintel.res.sp_done
+import com.diegonmarcos.cloudsuperintel.res.sp_download_all
+import com.diegonmarcos.cloudsuperintel.res.sp_filter_all
+import com.diegonmarcos.cloudsuperintel.res.sp_filter_build
+import com.diegonmarcos.cloudsuperintel.res.sp_filter_local
+import com.diegonmarcos.cloudsuperintel.res.sp_filter_missing
+import com.diegonmarcos.cloudsuperintel.res.sp_filter_updates
+import com.diegonmarcos.cloudsuperintel.res.sp_gateway_known
+import com.diegonmarcos.cloudsuperintel.res.sp_gateway_unknown
+import com.diegonmarcos.cloudsuperintel.res.sp_install
+import com.diegonmarcos.cloudsuperintel.res.sp_install_all
+import com.diegonmarcos.cloudsuperintel.res.sp_kind_gateway
+import com.diegonmarcos.cloudsuperintel.res.sp_kind_local
+import com.diegonmarcos.cloudsuperintel.res.sp_lite_intro
+import com.diegonmarcos.cloudsuperintel.res.sp_off
+import com.diegonmarcos.cloudsuperintel.res.sp_on
+import com.diegonmarcos.cloudsuperintel.res.sp_open_gateway
+import com.diegonmarcos.cloudsuperintel.res.sp_quota
+import com.diegonmarcos.cloudsuperintel.res.sp_quota_set
+import com.diegonmarcos.cloudsuperintel.res.sp_remove
+import com.diegonmarcos.cloudsuperintel.res.sp_source_build
+import com.diegonmarcos.cloudsuperintel.res.sp_source_gateway
+import com.diegonmarcos.cloudsuperintel.res.sp_source_store
+import com.diegonmarcos.cloudsuperintel.res.sp_state_compiled_in
+import com.diegonmarcos.cloudsuperintel.res.sp_state_disabled
+import com.diegonmarcos.cloudsuperintel.res.sp_state_gateway_missing
+import com.diegonmarcos.cloudsuperintel.res.sp_state_gateway_ready
+import com.diegonmarcos.cloudsuperintel.res.sp_state_gateway_unknown
+import com.diegonmarcos.cloudsuperintel.res.sp_state_installed
+import com.diegonmarcos.cloudsuperintel.res.sp_state_not_installed
+import com.diegonmarcos.cloudsuperintel.res.sp_state_reference
+import com.diegonmarcos.cloudsuperintel.res.sp_tiny_intro
+import com.diegonmarcos.cloudsuperintel.res.sp_update
+import com.diegonmarcos.cloudsuperintel.res.sp_update_all
+import com.diegonmarcos.cloudsuperintel.res.sp_wifi_only
 
 /** The test tags of Models > Specialists Lite / Tiny. */
 object SpecialistsTags {
@@ -61,19 +113,19 @@ val SPECIALIST_COLUMNS = listOf("label", "kind", "state", "task", "size", "runs_
 
 @Composable
 private fun spHead(col: String): String = when (col) {
-    "label" -> stringResource(R.string.sp_col_name)
-    "kind" -> stringResource(R.string.sp_col_kind)
-    "runs_on" -> stringResource(R.string.sp_col_runs_on)
-    "action" -> stringResource(R.string.sp_col_action)
-    "apps" -> stringResource(R.string.sp_col_apps)
-    "state" -> stringResource(R.string.sp_col_state)
-    "task" -> stringResource(R.string.sp_col_task)
-    "size" -> stringResource(R.string.sp_col_size)
-    "runtime" -> stringResource(R.string.sp_col_runtime)
-    "licence" -> stringResource(R.string.sp_col_licence)
-    "source" -> stringResource(R.string.sp_col_source)
-    "id" -> stringResource(R.string.sp_col_id)
-    "description" -> stringResource(R.string.sp_col_description)
+    "label" -> stringResource(Res.string.sp_col_name)
+    "kind" -> stringResource(Res.string.sp_col_kind)
+    "runs_on" -> stringResource(Res.string.sp_col_runs_on)
+    "action" -> stringResource(Res.string.sp_col_action)
+    "apps" -> stringResource(Res.string.sp_col_apps)
+    "state" -> stringResource(Res.string.sp_col_state)
+    "task" -> stringResource(Res.string.sp_col_task)
+    "size" -> stringResource(Res.string.sp_col_size)
+    "runtime" -> stringResource(Res.string.sp_col_runtime)
+    "licence" -> stringResource(Res.string.sp_col_licence)
+    "source" -> stringResource(Res.string.sp_col_source)
+    "id" -> stringResource(Res.string.sp_col_id)
+    "description" -> stringResource(Res.string.sp_col_description)
     else -> col
 }
 
@@ -130,7 +182,7 @@ fun SpecialistsPage(tier: String, theme: AiTheme, modifier: Modifier = Modifier)
             used = runCatching { local.usedBytes() + MlLibs.usedBytes(ctx) }.getOrDefault(0L)
         }
     }
-    val doneText = stringResource(R.string.sp_done)
+    val doneText = stringResource(Res.string.sp_done)
     fun run(label: String, work: ((String) -> Unit) -> String) {
         if (busy) return
         busy = true
@@ -142,7 +194,7 @@ fun SpecialistsPage(tier: String, theme: AiTheme, modifier: Modifier = Modifier)
             reload++
         }
     }
-    val quotaSet = stringResource(R.string.sp_quota_set)
+    val quotaSet = stringResource(Res.string.sp_quota_set)
     SpecialistsView(
         tier = tier, theme = theme, modifier = modifier, catalog = catalog, rows = rows, gatewayKnown = gatewayKnown,
         device = device, updates = updates, progress = progress, busy = busy, quota = quota, used = used, auto = auto, wifi = wifi,
@@ -191,29 +243,29 @@ fun SpecialistsView(
     val m = theme.metrics
     var filter by remember(tier) { mutableStateOf(Specialists.Filter.ALL) }
     val stateText = mapOf(
-        Specialists.State.INSTALLED to stringResource(R.string.sp_state_installed),
-        Specialists.State.NOT_INSTALLED to stringResource(R.string.sp_state_not_installed),
-        Specialists.State.GATEWAY_READY to stringResource(R.string.sp_state_gateway_ready),
-        Specialists.State.GATEWAY_MISSING to stringResource(R.string.sp_state_gateway_missing),
-        Specialists.State.DISABLED to stringResource(R.string.sp_state_disabled),
-        Specialists.State.REFERENCE to stringResource(R.string.sp_state_reference),
-        Specialists.State.GATEWAY_UNKNOWN to stringResource(R.string.sp_state_gateway_unknown),
-        Specialists.State.COMPILED_IN to stringResource(R.string.sp_state_compiled_in),
+        Specialists.State.INSTALLED to stringResource(Res.string.sp_state_installed),
+        Specialists.State.NOT_INSTALLED to stringResource(Res.string.sp_state_not_installed),
+        Specialists.State.GATEWAY_READY to stringResource(Res.string.sp_state_gateway_ready),
+        Specialists.State.GATEWAY_MISSING to stringResource(Res.string.sp_state_gateway_missing),
+        Specialists.State.DISABLED to stringResource(Res.string.sp_state_disabled),
+        Specialists.State.REFERENCE to stringResource(Res.string.sp_state_reference),
+        Specialists.State.GATEWAY_UNKNOWN to stringResource(Res.string.sp_state_gateway_unknown),
+        Specialists.State.COMPILED_IN to stringResource(Res.string.sp_state_compiled_in),
     )
-    val sourceText = mapOf("gateway" to stringResource(R.string.sp_source_gateway), "store" to stringResource(R.string.sp_source_store), "build" to stringResource(R.string.sp_source_build))
+    val sourceText = mapOf("gateway" to stringResource(Res.string.sp_source_gateway), "store" to stringResource(Res.string.sp_source_store), "build" to stringResource(Res.string.sp_source_build))
     val filterText = mapOf(
-        Specialists.Filter.ALL to stringResource(R.string.sp_filter_all), Specialists.Filter.INSTALLED to stringResource(R.string.sp_state_installed),
-        Specialists.Filter.UPDATES to stringResource(R.string.sp_filter_updates), Specialists.Filter.MISSING to stringResource(R.string.sp_filter_missing),
-        Specialists.Filter.GATEWAY to stringResource(R.string.sp_source_gateway), Specialists.Filter.LOCAL to stringResource(R.string.sp_filter_local),
-        Specialists.Filter.BUILD_TIME to stringResource(R.string.sp_filter_build), Specialists.Filter.REFERENCE to stringResource(R.string.sp_state_reference),
+        Specialists.Filter.ALL to stringResource(Res.string.sp_filter_all), Specialists.Filter.INSTALLED to stringResource(Res.string.sp_state_installed),
+        Specialists.Filter.UPDATES to stringResource(Res.string.sp_filter_updates), Specialists.Filter.MISSING to stringResource(Res.string.sp_filter_missing),
+        Specialists.Filter.GATEWAY to stringResource(Res.string.sp_source_gateway), Specialists.Filter.LOCAL to stringResource(Res.string.sp_filter_local),
+        Specialists.Filter.BUILD_TIME to stringResource(Res.string.sp_filter_build), Specialists.Filter.REFERENCE to stringResource(Res.string.sp_state_reference),
     )
     val kindText = mapOf(
-        MlRow.GATEWAY to stringResource(R.string.sp_kind_gateway), MlRow.LOCAL to stringResource(R.string.sp_kind_local),
-        MlRow.BUILD_TIME to stringResource(R.string.sp_filter_build), MlRow.REFERENCE to stringResource(R.string.sp_state_reference),
+        MlRow.GATEWAY to stringResource(Res.string.sp_kind_gateway), MlRow.LOCAL to stringResource(Res.string.sp_kind_local),
+        MlRow.BUILD_TIME to stringResource(Res.string.sp_filter_build), MlRow.REFERENCE to stringResource(Res.string.sp_state_reference),
     )
     val actionText = mapOf(
-        Specialists.ACTION_INSTALL to stringResource(R.string.sp_install), Specialists.ACTION_REMOVE to stringResource(R.string.sp_remove),
-        Specialists.ACTION_UPDATE to stringResource(R.string.sp_update), Specialists.ACTION_OPEN to stringResource(R.string.sp_open_gateway),
+        Specialists.ACTION_INSTALL to stringResource(Res.string.sp_install), Specialists.ACTION_REMOVE to stringResource(Res.string.sp_remove),
+        Specialists.ACTION_UPDATE to stringResource(Res.string.sp_update), Specialists.ACTION_OPEN to stringResource(Res.string.sp_open_gateway),
     )
     val groups = Specialists.groups(catalog, Specialists.filter(rows, filter, updates))
     val shown = groups.flatMap { it.second }
@@ -226,23 +278,23 @@ fun SpecialistsView(
         }
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(m.gap).testTag(SpecialistsTags.PAGE + tier), verticalArrangement = Arrangement.spacedBy(m.gap)) {
-        Text(stringResource(if (tier == Specialists.LITE) R.string.sp_lite_intro else R.string.sp_tiny_intro), color = c.text2, style = t.style(t.small))
+        Text(stringResource(if (tier == Specialists.LITE) Res.string.sp_lite_intro else Res.string.sp_tiny_intro), color = c.text2, style = t.style(t.small))
         Text(
-            stringResource(when { catalog == null -> R.string.sp_catalog_missing; gatewayKnown -> R.string.sp_gateway_known; else -> R.string.sp_gateway_unknown }),
+            stringResource(when { catalog == null -> Res.string.sp_catalog_missing; gatewayKnown -> Res.string.sp_gateway_known; else -> Res.string.sp_gateway_unknown }),
             Modifier.testTag(SpecialistsTags.SOURCE), color = c.text2, style = t.style(t.small),
         )
         Row(Modifier.horizontalScroll(rememberScrollState())) {
-            listOf("check" to R.string.sp_check_all, "install" to R.string.sp_install_all, "download" to R.string.sp_download_all, "update" to R.string.sp_update_all).forEach { (verb, res) ->
+            listOf("check" to Res.string.sp_check_all, "install" to Res.string.sp_install_all, "download" to Res.string.sp_download_all, "update" to Res.string.sp_update_all).forEach { (verb, res) ->
                 val label = stringResource(res)
                 chip(label, true, SpecialistsTags.VERB + verb, !busy) { onVerb(verb, label) }
             }
         }
         Row(Modifier.horizontalScroll(rememberScrollState())) {
-            val on = stringResource(R.string.sp_on)
-            val off = stringResource(R.string.sp_off)
-            chip(stringResource(R.string.sp_auto_update, if (auto) on else off), auto, SpecialistsTags.VERB + "auto") { onVerb("auto", "") }
-            chip(stringResource(R.string.sp_wifi_only, if (wifi) on else off), wifi, SpecialistsTags.VERB + "wifi") { onVerb("wifi", "") }
-            val adopt = stringResource(R.string.sp_adopt_all)
+            val on = stringResource(Res.string.sp_on)
+            val off = stringResource(Res.string.sp_off)
+            chip(stringResource(Res.string.sp_auto_update, if (auto) on else off), auto, SpecialistsTags.VERB + "auto") { onVerb("auto", "") }
+            chip(stringResource(Res.string.sp_wifi_only, if (wifi) on else off), wifi, SpecialistsTags.VERB + "wifi") { onVerb("wifi", "") }
+            val adopt = stringResource(Res.string.sp_adopt_all)
             chip(adopt, false, SpecialistsTags.VERB + "adopt", !busy) { onVerb("adopt", adopt) }
         }
         Row(Modifier.horizontalScroll(rememberScrollState())) {
@@ -292,7 +344,7 @@ fun SpecialistsView(
             },
         )
         // #2217 A3 the storage quota setting (plan 8.2, default 500 MB): what the ML libs and model files take, and the choices.
-        Text(stringResource(R.string.sp_quota, Specialists.size(used), Specialists.size(quota)), Modifier.testTag(SpecialistsTags.QUOTA), color = c.text, style = t.style(t.small))
+        Text(stringResource(Res.string.sp_quota, Specialists.size(used), Specialists.size(quota)), Modifier.testTag(SpecialistsTags.QUOTA), color = c.text, style = t.style(t.small))
         Row(verticalAlignment = Alignment.CenterVertically) {
             SpecialistsCore.QUOTA_CHOICES_MB.forEach { mb ->
                 val on = quota == mb * 1024 * 1024

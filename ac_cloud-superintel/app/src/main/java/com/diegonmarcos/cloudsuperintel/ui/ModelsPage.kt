@@ -26,7 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,7 +37,6 @@ import com.diegonmarcos.cloudsuperintel.OpenRouterModels
 import com.diegonmarcos.cloudsuperintel.OpenRouterStore
 import com.diegonmarcos.cloudsuperintel.OrRow
 import com.diegonmarcos.cloudsuperintel.OrSnapshot
-import com.diegonmarcos.cloudsuperintel.R
 import com.diegonmarcos.superapp.ai.AiChatState
 import com.diegonmarcos.superapp.ai.AiModelCatalogue
 import com.diegonmarcos.superapp.ai.AiModelEntry
@@ -46,6 +45,29 @@ import com.diegonmarcos.superapp.ai.AiTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.diegonmarcos.cloudsuperintel.res.Res
+import com.diegonmarcos.cloudsuperintel.res.or_baked
+import com.diegonmarcos.cloudsuperintel.res.or_col_completion
+import com.diegonmarcos.cloudsuperintel.res.or_col_context
+import com.diegonmarcos.cloudsuperintel.res.or_col_created
+import com.diegonmarcos.cloudsuperintel.res.or_col_description
+import com.diegonmarcos.cloudsuperintel.res.or_col_id
+import com.diegonmarcos.cloudsuperintel.res.or_col_image
+import com.diegonmarcos.cloudsuperintel.res.or_col_max_out
+import com.diegonmarcos.cloudsuperintel.res.or_col_modality
+import com.diegonmarcos.cloudsuperintel.res.or_col_moderated
+import com.diegonmarcos.cloudsuperintel.res.or_col_name
+import com.diegonmarcos.cloudsuperintel.res.or_col_params
+import com.diegonmarcos.cloudsuperintel.res.or_col_prompt
+import com.diegonmarcos.cloudsuperintel.res.or_col_request
+import com.diegonmarcos.cloudsuperintel.res.or_col_tokenizer
+import com.diegonmarcos.cloudsuperintel.res.or_failed_kept
+import com.diegonmarcos.cloudsuperintel.res.or_none
+import com.diegonmarcos.cloudsuperintel.res.or_none_failed
+import com.diegonmarcos.cloudsuperintel.res.or_refresh
+import com.diegonmarcos.cloudsuperintel.res.or_refreshing
+import com.diegonmarcos.cloudsuperintel.res.or_stamp
+import com.diegonmarcos.cloudsuperintel.res.or_table_title
 
 /** The test tags of the Models > Models table. */
 object ModelsTags {
@@ -97,12 +119,12 @@ private fun OrCoreTable(tab: String, label: String, entries: List<AiModelEntry>,
     Column(Modifier.fillMaxWidth().padding(bottom = m.gap).testTag(ModelsTags.TABLE + tab)) {
         Row(Modifier.fillMaxWidth().padding(bottom = m.small), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(m.gap)) {
             Text(
-                stringResource(R.string.or_table_title, label, entries.size),
+                stringResource(Res.string.or_table_title, label, entries.size),
                 color = c.text, style = t.style(t.chatInput, FontWeight.Bold), modifier = Modifier.weight(1f),
             )
             val shape = RoundedCornerShape(m.cardRadius)
             Text(
-                if (busy) stringResource(R.string.or_refreshing) else stringResource(R.string.or_refresh),
+                if (busy) stringResource(Res.string.or_refreshing) else stringResource(Res.string.or_refresh),
                 color = c.accent, style = t.style(t.small, FontWeight.Bold),
                 modifier = Modifier.clip(shape).border(m.hairline, c.tileBorder, shape).clickable(enabled = !busy, onClick = onRefresh)
                     .padding(horizontal = m.cardPad, vertical = m.gap).testTag(ModelsTags.REFRESH),
@@ -110,9 +132,9 @@ private fun OrCoreTable(tab: String, label: String, entries: List<AiModelEntry>,
         }
         Text(
             when {
-                snap == null && failed -> stringResource(R.string.or_none_failed)
-                snap == null -> stringResource(R.string.or_none)
-                else -> stringResource(R.string.or_stamp, stampOf(snap.at), snap.models.size) + if (failed) " · " + stringResource(R.string.or_failed_kept) else ""
+                snap == null && failed -> stringResource(Res.string.or_none_failed)
+                snap == null -> stringResource(Res.string.or_none)
+                else -> stringResource(Res.string.or_stamp, stampOf(snap.at), snap.models.size) + if (failed) " · " + stringResource(Res.string.or_failed_kept) else ""
             },
             color = if (failed) c.negative else c.text2, style = t.style(t.label), modifier = Modifier.padding(bottom = m.small).testTag(ModelsTags.STAMP),
         )
@@ -142,27 +164,27 @@ private fun widthOf(col: String): Dp = when (col) {
 /** The head label of a column, as the table words it. */
 @Composable
 private fun headOf(col: String): String = when (col) {
-    "id" -> stringResource(R.string.or_col_id)
-    "name" -> stringResource(R.string.or_col_name)
-    "context_length" -> stringResource(R.string.or_col_context)
-    "prompt" -> stringResource(R.string.or_col_prompt)
-    "completion" -> stringResource(R.string.or_col_completion)
-    "request" -> stringResource(R.string.or_col_request)
-    "image" -> stringResource(R.string.or_col_image)
-    "modality" -> stringResource(R.string.or_col_modality)
-    "tokenizer" -> stringResource(R.string.or_col_tokenizer)
-    "max_completion_tokens" -> stringResource(R.string.or_col_max_out)
-    "is_moderated" -> stringResource(R.string.or_col_moderated)
-    "supported_parameters" -> stringResource(R.string.or_col_params)
-    "created" -> stringResource(R.string.or_col_created)
-    "description" -> stringResource(R.string.or_col_description)
+    "id" -> stringResource(Res.string.or_col_id)
+    "name" -> stringResource(Res.string.or_col_name)
+    "context_length" -> stringResource(Res.string.or_col_context)
+    "prompt" -> stringResource(Res.string.or_col_prompt)
+    "completion" -> stringResource(Res.string.or_col_completion)
+    "request" -> stringResource(Res.string.or_col_request)
+    "image" -> stringResource(Res.string.or_col_image)
+    "modality" -> stringResource(Res.string.or_col_modality)
+    "tokenizer" -> stringResource(Res.string.or_col_tokenizer)
+    "max_completion_tokens" -> stringResource(Res.string.or_col_max_out)
+    "is_moderated" -> stringResource(Res.string.or_col_moderated)
+    "supported_parameters" -> stringResource(Res.string.or_col_params)
+    "created" -> stringResource(Res.string.or_col_created)
+    "description" -> stringResource(Res.string.or_col_description)
     else -> col
 }
 
 /** The dense table: a sticky-looking head row and one row per model, one horizontal scroller for the whole block; a tap opens the full text of a row. */
 @Composable
 private fun MetaTable(rows: List<OrRow>, theme: AiTheme) {
-    val baked = stringResource(R.string.or_baked)
+    val baked = stringResource(Res.string.or_baked)
     DenseTable(
         cols = OpenRouterModels.COLUMNS,
         head = { headOf(it) },

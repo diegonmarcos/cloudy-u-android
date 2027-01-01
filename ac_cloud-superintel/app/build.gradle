@@ -2,6 +2,7 @@ plugins {
     id 'com.android.application'
     id 'fleet.kmp.app'   // #2490 Kotlin Multiplatform: androidTarget, src/commonMain, wasm
     id 'org.jetbrains.kotlin.plugin.compose'
+    id 'org.jetbrains.compose'   // #2490 Compose resources: src/commonMain/composeResources
 }
 
 def buildJson = new groovy.json.JsonSlurper().parse(file('../build.json'))
@@ -84,6 +85,8 @@ def sectionData = [topics: buildJson.topics, models: [api_providers: buildJson.a
 def uiSectionsB64    = b64(buildJson.ui.sections.collect { sectionData.containsKey(it.id) ? it + [data: sectionData[it.id]] : it })
 def uiBottomNav      = buildJson.ui.bottom_nav.join(',')
 def uiDefaultSection = (buildJson.ui.default_section ?: buildJson.ui.bottom_nav[0]).toString()
+
+compose.resources { packageOfResClass = 'com.diegonmarcos.cloudsuperintel.res' }
 
 android {
     // #2445 the one screenshot helper of every JVM suite (ab_cloud-libs-shared/test-shots)
@@ -185,6 +188,7 @@ android {
 
 dependencies {
     implementation project(':libs:core')
+    commonMainImplementation 'org.jetbrains.compose.components:components-resources:1.9.3'   // #2490 the shared screens' strings
     // The fleet's navigation: NavDecl and the top-bar scaffold's drawer (libs:bottomnav), the first row with
     // Profile at the top right, the second row with icons, the bottom nav, the page gradient (#1154).
     implementation project(':libs:bottomnav')

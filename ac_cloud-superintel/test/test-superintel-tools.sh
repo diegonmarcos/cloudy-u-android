@@ -61,8 +61,8 @@ if [p["label"] for p in linked] != ["Store", "Sensors"]: bad.append("T5 the link
 for l in [x for p in linked for x in [p] + p["links"]] + [p for s in mine for p in s["pages"]]:
     if not l["link"].startswith(ui["link_base"]) or l["link"][len(ui["link_base"]):] not in known: bad.append("T5 %s links to no Cloud Tools page: %s" % (l["id"], l["link"]))
 if not mine or '<package android:name="%s" />' % mine[0]["link_app"] not in read(os.path.join(app, "app/src/main/AndroidManifest.xml")): bad.append("T5 the manifest does not declare the linked package in <queries>")
-strings = read(os.path.join(app, "app/src/main/res/values/strings.xml"))
-if "R.string.tools_no_runtime" not in page or "no on-device runtime" not in strings or "StepRun(it.macro, it.models.firstOrNull(), null, notRun, null)" not in page: bad.append("T6 the Apps page does not say it has no on-device runtime")
+strings = read(os.path.join(app, "app/src/commonMain/composeResources/values/strings.xml"))
+if "Res.string.tools_no_runtime" not in page or "no on-device runtime" not in strings or "StepRun(it.macro, it.models.firstOrNull(), null, notRun, null)" not in page: bad.append("T6 the Apps page does not say it has no on-device runtime")
 for b in bad: print("FAIL " + b)
 sys.exit(1 if bad else 0)
 PY
@@ -95,6 +95,6 @@ mutant "the dataset is not served"    "sed -i 's/\"com.diegonmarcos.cloudsuperin
 mutant "Cloud Tools drops the link"   "sed -i 's/android:scheme=\"cloudtools\"/android:scheme=\"x\"/' $T/app/src/main/AndroidManifest.xml" "T5 Cloud Tools does not take"
 mutant "a link is edited by hand"     "sed -i 's#cloudtools://page/sensors\"#cloudtools://page/nowhere\"#' build.json"                "T5 tool_sensors links to no"
 mutant "the package query is dropped" "sed -i '/com.diegonmarcos.cloudtoolssmallllms\"/d' app/src/main/AndroidManifest.xml"           "T5 the manifest does not declare"
-mutant "the runtime note is dropped"  "sed -i 's/R.string.tools_no_runtime/R.string.tools_loading/' $K/ui/ToolsPages.kt"              "T6 the Apps page does not say"
+mutant "the runtime note is dropped"  "sed -i 's/Res.string.tools_no_runtime/Res.string.tools_loading/' $K/ui/ToolsPages.kt"              "T6 the Apps page does not say"
 
 echo; [ "$FAILS" -eq 0 ] && echo "ALL PASS" || { echo "$FAILS FAILED"; exit 1; }

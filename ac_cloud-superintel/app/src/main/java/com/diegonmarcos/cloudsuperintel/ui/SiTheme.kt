@@ -9,26 +9,25 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.colorResource
-import com.diegonmarcos.cloudsuperintel.R
+import com.diegonmarcos.cloudsuperintel.SiColors
 
-/** Dark is the fleet default (#336): the Material scheme from res/values/colors.xml, the one place the palette is spelled. */
+/** Dark is the fleet default (#336): the Material scheme from SiColors (src/commonMain). */
 @Composable
 fun SiTheme(content: @Composable () -> Unit) {
     val scheme = darkColorScheme(
-        primary = colorResource(R.color.si_accent),
-        onPrimary = colorResource(R.color.si_on_accent),
-        primaryContainer = colorResource(R.color.si_user_bubble),
-        onPrimaryContainer = colorResource(R.color.si_text),
-        background = colorResource(R.color.si_background),
-        onBackground = colorResource(R.color.si_text),
-        surface = colorResource(R.color.si_surface),
-        onSurface = colorResource(R.color.si_text),
-        surfaceVariant = colorResource(R.color.si_surface_raised),
-        onSurfaceVariant = colorResource(R.color.si_text_secondary),
-        outline = colorResource(R.color.si_outline),
-        outlineVariant = colorResource(R.color.si_outline),
-        error = colorResource(R.color.si_error),
+        primary = SiColors.accent,
+        onPrimary = SiColors.onAccent,
+        primaryContainer = SiColors.userBubble,
+        onPrimaryContainer = SiColors.text,
+        background = SiColors.background,
+        onBackground = SiColors.text,
+        surface = SiColors.surface,
+        onSurface = SiColors.text,
+        surfaceVariant = SiColors.surfaceRaised,
+        onSurfaceVariant = SiColors.textSecondary,
+        outline = SiColors.outline,
+        outlineVariant = SiColors.outline,
+        error = SiColors.error,
     )
     // Dense, like the fleet's kit: the stock scale keeps its sizes and weights but drops the fixed line height and tracking,
     // and a control's touch floor is 36dp, not Material's 48dp.
