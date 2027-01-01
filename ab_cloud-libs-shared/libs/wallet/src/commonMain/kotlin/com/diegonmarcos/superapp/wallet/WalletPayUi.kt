@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.diegonmarcos.superapp.vcard.VCardActions
 import com.diegonmarcos.superapp.vcard.rememberVCardActions
 import kotlinx.coroutines.delay
 
@@ -64,27 +65,9 @@ internal fun WalletPayTab(
             WalletDeck(cards = cards, mode = mode, onModeChange = onModeChange, onAddTap = onAddTap, onOpenVcard = onOpenVcard, showAddTile = true)
         }
         GroupTitle("Account transfers")
-        Hero(brush = Brush.linearGradient(listOf(Color(0xFF0F766E), Color(0xFF064E3B)))) {
-            Row(Modifier.fillMaxWidth()) {
-                Text(account.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text("INTERNATIONAL", color = Color.White, fontSize = 11.sp)
-            }
-            rows.forEachIndexed { i, row ->
-                if (i == 0) {
-                    Text("${row.label} ${row.value}", color = Color.White, fontSize = 13.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 6.dp))
-                } else {
-                    Note("${row.label}: ${row.value}", color = Color(0xFFD1FAE5))
-                }
-            }
-            ChipRow(Modifier.padding(top = 6.dp)) {
-                Chip("Copy IBAN") { say(actions.copy("IBAN", rows.first().value)) }
-                Chip("Copy all") { say(actions.copy("account", copyAll(rows))) }
-                Chip("QR (EPC)") { qr = true }
-                Chip("Share PDF") {
-                    val pdf = textPdf(account.title, rows).encodeToByteArray()
-                    say(env.sharePdf("account.pdf", pdf) ?: actions.save("account.pdf", "application/pdf", pdf))
-                }
-            }
+        TransferCard(account.title, rows, actions, onQr = { qr = true }) {
+            val pdf = textPdf(account.title, rows).encodeToByteArray()
+            say(env.sharePdf("account.pdf", pdf) ?: actions.save("account.pdf", "application/pdf", pdf))
         }
         cards.firstOrNull { it.id == ((mode as? WalletMode.Selected)?.cardId ?: home.defaultCard) }?.let { card ->
             Hero {
@@ -99,4 +82,29 @@ internal fun WalletPayTab(
         }
     }
     if (qr) FullScreenQr(epcPayload(account, PrivateValues(served?.text)), "SEPA transfer (EPC)", actions) { qr = false }
+}
+
+/** The account's transfer card: the IBAN large, the other rows under it, and Copy IBAN / Copy all / QR / Share PDF. */
+@Composable
+fun TransferCard(title: String, rows: List<DetailRow>, actions: VCardActions, onQr: () -> Unit, onSharePdf: () -> Unit) {
+    val say = LocalWalletSay.current
+    Hero(brush = Brush.linearGradient(listOf(Color(0xFF0F766E), Color(0xFF064E3B)))) {
+        Row(Modifier.fillMaxWidth()) {
+            Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("INTERNATIONAL", color = Color.White, fontSize = 11.sp)
+        }
+        rows.forEachIndexed { i, row ->
+            if (i == 0) {
+                Text("${row.label} ${row.value}", color = Color.White, fontSize = 13.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 6.dp))
+            } else {
+                Note("${row.label}: ${row.value}", color = Color(0xFFD1FAE5))
+            }
+        }
+        ChipRow(Modifier.padding(top = 6.dp)) {
+            Chip("Copy IBAN") { say(actions.copy("IBAN", rows.first().value)) }
+            Chip("Copy all") { say(actions.copy("account", copyAll(rows))) }
+            Chip("QR (EPC)", onClick = onQr)
+            Chip("Share PDF", onClick = onSharePdf)
+        }
+    }
 }

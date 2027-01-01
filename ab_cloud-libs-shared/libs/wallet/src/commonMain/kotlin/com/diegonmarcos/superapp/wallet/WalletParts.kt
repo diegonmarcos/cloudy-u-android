@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.superapp.vcard.VCardActions
 
-// #2528 the few shapes every tab of the redesign is made of.
+// #2528 the few shapes every tab of the redesign is made of. Public: Cloud Me's Scroll pages (#2529) draw the same ones.
 
 internal val Accent = Color(0xFFE50914)
 internal val Surface = Color(0xFF1C1C24)
@@ -41,10 +41,10 @@ internal val Ok = Color(0xFF4ADE80)
 internal val Warn = Color(0xFFFBBF24)
 
 /** The line a copy, save or share answers with. */
-internal val LocalWalletSay = staticCompositionLocalOf<(String?) -> Unit> { {} }
+val LocalWalletSay = staticCompositionLocalOf<(String?) -> Unit> { {} }
 
 @Composable
-internal fun Chip(label: String, active: Boolean = false, onClick: () -> Unit) {
+fun Chip(label: String, active: Boolean = false, onClick: () -> Unit) {
     Text(
         label, color = Color.White, fontSize = 11.sp,
         modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(if (active) Accent else Color(0xFF262633)).clickable(onClick = onClick)
@@ -54,12 +54,12 @@ internal fun Chip(label: String, active: Boolean = false, onClick: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ChipRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun ChipRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
 }
 
 @Composable
-internal fun Hero(modifier: Modifier = Modifier, brush: Brush? = null, content: @Composable ColumnScope.() -> Unit) {
+fun Hero(modifier: Modifier = Modifier, brush: Brush? = null, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Column(
         modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp).clip(shape)
@@ -70,18 +70,18 @@ internal fun Hero(modifier: Modifier = Modifier, brush: Brush? = null, content: 
 }
 
 @Composable
-internal fun Note(text: String, modifier: Modifier = Modifier, color: Color = Faint) {
+fun Note(text: String, modifier: Modifier = Modifier, color: Color = Faint) {
     Text(text, color = color, fontSize = 11.sp, modifier = modifier.padding(vertical = 3.dp))
 }
 
 @Composable
-internal fun GroupTitle(text: String) {
+fun GroupTitle(text: String) {
     Text(text.uppercase(), color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 4.dp))
 }
 
 /** The collapsed "Show details" bar and its table: one field a row, each with its own Copy, then Copy all. */
 @Composable
-internal fun DetailsBar(id: String, rows: List<DetailRow>, actions: VCardActions) {
+fun DetailsBar(id: String, rows: List<DetailRow>, actions: VCardActions) {
     val say = LocalWalletSay.current
     var open by rememberSaveable(id) { mutableStateOf(false) }
     Text(
