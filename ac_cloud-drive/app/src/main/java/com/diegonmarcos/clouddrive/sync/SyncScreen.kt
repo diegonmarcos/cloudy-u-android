@@ -106,7 +106,7 @@ fun GitPageScreen(
     }
     var source by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(volumes) { if (source.isEmpty() && volumes.isNotEmpty()) source = GitSources.idOf(storage, volumes) }
-    val sourcePrefs = remember { ctx.getSharedPreferences(GitStorage.PREFS, android.content.Context.MODE_PRIVATE) }
+    val sourcePrefs = remember { ctx.getSharedPreferences("git_storage", android.content.Context.MODE_PRIVATE) }
     var excluded by remember { mutableStateOf(sourcePrefs.getStringSet("sources_excluded", null).orEmpty().toSet()) }
     val volume = volumes.firstOrNull { it.id == source }
     fun selectSource(id: String) {

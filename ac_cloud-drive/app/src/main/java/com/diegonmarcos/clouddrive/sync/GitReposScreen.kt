@@ -860,7 +860,7 @@ fun GitReposScreen(coordinator: GitSyncCoordinator, actions: DriveActions, nextR
     val entries = RepoFilters.apply(allEntries, pageFilters, filterSel, query, factsOf)
     fun countsOf(f: Declarations.GitFilterDecl): Map<String, Int> = RepoFilters.counts(allEntries, pageFilters, filterSel, query, f, factsOf)
     // #2521 VIEW MODE: how the list is laid out (kept per app), never which rows.
-    val viewPrefs = remember { ctx.getSharedPreferences(GitStorage.PREFS, Context.MODE_PRIVATE) }
+    val viewPrefs = remember { ctx.getSharedPreferences("git_storage", Context.MODE_PRIVATE) }
     var groupBy by remember { mutableStateOf(viewPrefs.getString("view_group_by", null) ?: GitBlocks.NONE) }
     var density by remember { mutableStateOf(viewPrefs.getString("view_density", null) ?: blocks.densities.firstOrNull()?.id.orEmpty()) }
     var hiddenColumns by remember { mutableStateOf(viewPrefs.getStringSet("view_hidden", null).orEmpty().mapNotNull { n -> RepoColumn.entries.firstOrNull { it.name == n } }.toSet()) }
