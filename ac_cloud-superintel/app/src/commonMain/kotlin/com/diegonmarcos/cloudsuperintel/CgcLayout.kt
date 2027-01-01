@@ -4,7 +4,7 @@ import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.bottomnav.NavGroup
 import com.diegonmarcos.superapp.bottomnav.NavSection
 import com.diegonmarcos.superapp.bottomnav.SecondRowMode
-import org.json.JSONArray
+import com.diegonmarcos.superapp.chat.json.*
 
 /**
  * #2083 CGCs moved from the bottom bar to a child page of Context (build.json::ui, section `context`, page `cgcs`). The page is a

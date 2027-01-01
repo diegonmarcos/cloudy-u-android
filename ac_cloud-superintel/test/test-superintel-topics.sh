@@ -26,6 +26,7 @@ def read(p):
 bj = json.loads(read(os.path.join(app, "build.json")))
 script = read(os.path.join(app, "app/build.gradle"))
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsuperintel")
+cm = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel")   # #2490 the shared half
 
 # T1
 if bj["ui"]["bottom_nav"] != ["topics", "si", "models", "context"]: bad.append("T1 the bottom nav must be Topics, SI, Models, Context")
@@ -85,6 +86,7 @@ out="$(check "$APP")" && ok "T1-T4 hold on the real tree" || { bad "the real tre
 
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 KT=app/src/main/java/com/diegonmarcos/cloudsuperintel
+CM=app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel
 mutant() {   # mutant <name> <shell edit run in the copy> <needle expected in the output>
   rm -rf "$W/app" "$W/ab_cloud-libs-shared"; cp -r "$APP" "$W/app"
   CAT=ab_cloud-libs-shared/libs/fleet-endpoints/src/main/kotlin/com/diegonmarcos/superapp/fleetendpoints/AppCredentialsContract.kt
@@ -109,7 +111,7 @@ mutant "a chat address is hardcoded"  "echo 'val u = \"https://chat.diegonmarcos
 mutant "libs:chat is not linked"      "sed -i \"s/project(':libs:chat')/project(':libs:nope')/\" app/build.gradle" "T5 libs:chat is not declared and linked"
 mutant "the backend leaves the session" "sed -i 's/MattermostSession.connect(/Mine.connect(/' $KT/ChatBackend.kt" "T5 ChatBackend.kt does not use MattermostSession.connect("
 mutant "the live socket is dropped"   "sed -i 's/MattermostLive(/Mine(/' $KT/ChatBackend.kt"               "T5 ChatBackend.kt does not use MattermostLive("
-mutant "the app grows an HTTP client" "echo 'val c = OkHttpClient()' >> $KT/TopicsModel.kt"                    "T5 TopicsModel.kt has its own HTTP"
+mutant "the app grows an HTTP client" "echo 'val c = OkHttpClient()' >> $CM/TopicsModel.kt"                    "T5 TopicsModel.kt has its own HTTP"
 mutant "the grant is dropped"         "sed -i '/Entry(\"mattermost.password\"/s/PKG_SUPERINTEL/PKG_ME/' ../$CAT" "T5 Cloud Account's catalogue does not grant mattermost.password"
 
 echo; [ "$FAILS" -eq 0 ] && echo "ALL PASS" || { echo "$FAILS FAILED"; exit 1; }

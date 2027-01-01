@@ -199,6 +199,8 @@ dependencies {
     // #2083 Topics: the fleet's Mattermost client (libs:chat) and Cloud Account's credential client (the login is typed once there).
     implementation project(':libs:chat')
     commonMainImplementation project(':libs:chat')   // #2490 commonMain reads JSON through libs:chat's facade (org.json itself on Android)
+    commonMainImplementation project(':libs:bottomnav')   // #2490 Decl and CgcLayout are shared
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'   // TopicsModel
     implementation project(':libs:fleet-endpoints-android')
     implementation project(':libs:fleet-data-client')   // #1547 the personas and the notebook config are read at RUNTIME from Cloud Store's provider, never baked into the APK
     implementation project(':libs:model-catalogue')

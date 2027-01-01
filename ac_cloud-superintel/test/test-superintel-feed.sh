@@ -37,6 +37,7 @@ def read(p):
 bj = json.loads(read(os.path.join(app, "build.json")))
 script = read(os.path.join(app, "app/build.gradle"))
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsuperintel")
+cm = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel")   # #2490 the shared half
 feed = read(os.path.join(kt, "FeedBackend.kt")); comp = read(os.path.join(kt, "CompositeBackend.kt")); screen = read(os.path.join(kt, "ui/TopicsScreen.kt")); host = read(os.path.join(kt, "ui/TopicsHost.kt"))
 
 # F1
@@ -90,7 +91,7 @@ if not re.search(r'com\.diegonmarcos\.cloudsuperintel" to listOf\(FleetEndpoints
 base = read(os.path.join(lib, "fleet-endpoints/fleet-url-baseline.txt"))
 if "ac_cloud-superintel/build.json\ttopics.feed.public_base\trouted\t" not in base: bad.append("F8 the fleet URL baseline does not classify the feed as routed")
 # F9
-model = read(os.path.join(kt, "TopicsModel.kt"))
+model = read(os.path.join(cm, "TopicsModel.kt"))
 if not re.search(r"\n        afterRefresh\(\)\n    \}", model) or "fun networkChanged()" not in model or "backend.liveKey()" not in model: bad.append("F9 TopicsModel does not recover a source that came up later")
 if "model.networkChanged()" not in host: bad.append("F9 the host does not retry on a network change")
 if "override var cursor: Long" not in feed or "override fun saveItems(" not in feed: bad.append("F9 the feed store does not keep the cursor and the items")
@@ -114,6 +115,7 @@ out="$(check "$APP")" && ok "F1-F7 hold on the real tree" || { bad "the real tre
 
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 KT=app/src/main/java/com/diegonmarcos/cloudsuperintel
+CM=app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel
 mutant() {   # mutant <name> <shell edit run in the copy> <needle expected in the output>
   rm -rf "$W/app" "$W/ab_cloud-libs-shared"; cp -r "$APP" "$W/app"
   CAT=ab_cloud-libs-shared/libs/fleet-endpoints/src/main/kotlin/com/diegonmarcos/superapp/fleetendpoints/AppCredentialsContract.kt
@@ -150,7 +152,7 @@ mutant "the plain leg follows redirects"   "sed -i 's/c.instanceFollowRedirects 
 mutant "no FleetBoot at start"             "sed -i 's/FleetBoot.start(this)/Unit/' $KT/SiApp.kt"                                      "F8 Cloud SI does not start the fleet endpoints"
 mutant "the endpoints grant is not seeded" "sed -i '/cloudsuperintel\" to listOf(FleetEndpointsContract.GRANT_ENDPOINTS)/d' ../$VLT"   "F8 Cloud Account does not seed fleet.endpoints"
 mutant "the baseline says pending"         "sed -i 's/public_base\trouted/public_base\tpending/' ../$FUB"                             "F8 the fleet URL baseline"
-mutant "no recovery after a refresh"       "sed -i 's/        afterRefresh()$/        Unit/' $KT/TopicsModel.kt"                       "F9 TopicsModel does not recover"
+mutant "no recovery after a refresh"       "sed -i 's/        afterRefresh()$/        Unit/' $CM/TopicsModel.kt"                       "F9 TopicsModel does not recover"
 mutant "no retry on a network change"      "sed -i 's/model.networkChanged()/Unit/' $KT/ui/TopicsHost.kt"                             "F9 the host does not retry"
 mutant "the cursor is memory only"         "sed -i 's/override var cursor: Long/var cursorX: Long/' $KT/FeedBackend.kt"                 "F9 the feed store does not keep"
 mutant "the sign-in redirect reads as a refusal" "sed -i 's/if (e.signIn) return/if (false) return/; s/e.signIn/false/' $KT/FeedBackend.kt" "F9 the sign-in redirect"

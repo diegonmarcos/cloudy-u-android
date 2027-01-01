@@ -1,7 +1,5 @@
 package com.diegonmarcos.cloudsuperintel
 
-import java.util.Locale
-
 /** #1854 One slice of the Context window's breakdown. */
 data class CtxSegment(val id: String, val label: String, val tokens: Long, val note: String)
 
@@ -36,15 +34,15 @@ object WindowsData {
     }
 
     /** "12,345" with thousands separators. */
-    fun n(v: Long): String = String.format(Locale.ROOT, "%,d", v)
+    fun n(v: Long): String = (if (v < 0) "-" else "") + v.toString().removePrefix("-").reversed().chunked(3).joinToString(",").reversed()
 
     /** "9.4%" of [window]; "-" when the window is unknown. */
-    fun pct(tokens: Long, window: Long): String = if (window <= 0) "-" else String.format(Locale.ROOT, "%.1f%%", tokens * 100.0 / window)
+    fun pct(tokens: Long, window: Long): String = if (window <= 0) "-" else oneDecimal(tokens * 100.0 / window) + "%"
 
     /** "2.4 MB" / "310 KB" / "86 B". */
     fun size(bytes: Long): String = when {
-        bytes >= 1_048_576 -> String.format(Locale.ROOT, "%.1f MB", bytes / 1_048_576.0)
-        bytes >= 1024 -> String.format(Locale.ROOT, "%d KB", bytes / 1024)
+        bytes >= 1_048_576 -> oneDecimal(bytes / 1_048_576.0) + " MB"
+        bytes >= 1024 -> "${bytes / 1024} KB"
         else -> "$bytes B"
     }
 

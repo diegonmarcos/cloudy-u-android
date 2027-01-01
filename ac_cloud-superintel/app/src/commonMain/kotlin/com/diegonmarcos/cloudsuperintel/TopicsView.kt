@@ -1,11 +1,6 @@
 package com.diegonmarcos.cloudsuperintel
 
 import com.diegonmarcos.superapp.chat.MattermostPoll
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-
 /** The last post of a channel as the chat list previews it. */
 data class LastPost(val sender: String, val text: String, val atMs: Long)
 
@@ -100,7 +95,7 @@ object TopicsView {
     }
 
     /** #2092 The source a channel id belongs to: the feed's ids carry its prefix, everything else is Cloud Chat. */
-    fun sourceOf(channelId: String): String = if (channelId.startsWith(FeedBackend.FEED_PREFIX)) Sources.FEED else Sources.CHAT
+    fun sourceOf(channelId: String): String = if (channelId.startsWith(Sources.FEED_PREFIX)) Sources.FEED else Sources.CHAT
 
     /** #2092 The row (chat) a channel's messages are shown in: the DM, the group of a topic, or the plain chat. */
     fun rowKeyOf(d: TopicsData, channelId: String): String? = when {
@@ -175,28 +170,7 @@ object TopicsView {
     /** A stable colour (ARGB) for a name's avatar. */
     fun avatarColor(name: String): Long {
         val palette = longArrayOf(0xFFE5576E, 0xFF3FA9F5, 0xFF6C63D9, 0xFF2FB387, 0xFFE59A3A, 0xFF9B59B6, 0xFF3AB0C4)
-        return palette[Math.floorMod(name.hashCode(), palette.size)]
-    }
-
-    /** The time a row shows: HH:mm today, "MMM d" this year, "d MMM yyyy" before; blank for 0. */
-    fun timeLabel(atMs: Long, nowMs: Long, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.ENGLISH): String {
-        if (atMs <= 0L) return ""
-        val at = Instant.ofEpochMilli(atMs).atZone(zone); val now = Instant.ofEpochMilli(nowMs).atZone(zone)
-        return when {
-            at.toLocalDate() == now.toLocalDate() -> DateTimeFormatter.ofPattern("HH:mm", locale).format(at)
-            at.year == now.year -> DateTimeFormatter.ofPattern("MMM d", locale).format(at)
-            else -> DateTimeFormatter.ofPattern("d MMM yyyy", locale).format(at)
-        }
-    }
-
-    /** The date chip over a day's messages: "Today", or "December 9" (with the year when not this one). */
-    fun dayLabel(atMs: Long, nowMs: Long, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.ENGLISH, today: String = "Today"): String {
-        val at = Instant.ofEpochMilli(atMs).atZone(zone); val now = Instant.ofEpochMilli(nowMs).atZone(zone)
-        return when {
-            at.toLocalDate() == now.toLocalDate() -> today
-            at.year == now.year -> DateTimeFormatter.ofPattern("MMMM d", locale).format(at)
-            else -> DateTimeFormatter.ofPattern("MMMM d, yyyy", locale).format(at)
-        }
+        return palette[name.hashCode().mod(palette.size)]
     }
 
     /** The messages of a topic, or of the virtual All (every bound topic's, oldest first). */

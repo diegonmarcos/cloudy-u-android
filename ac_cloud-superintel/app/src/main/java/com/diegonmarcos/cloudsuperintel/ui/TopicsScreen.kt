@@ -79,6 +79,8 @@ import com.diegonmarcos.cloudsuperintel.R
 import com.diegonmarcos.cloudsuperintel.TopicMessage
 import com.diegonmarcos.cloudsuperintel.TopicsData
 import com.diegonmarcos.cloudsuperintel.TopicsView
+import com.diegonmarcos.cloudsuperintel.dayLabel
+import com.diegonmarcos.cloudsuperintel.timeLabel
 import com.diegonmarcos.cloudsuperintel.TopicsMedia
 import java.time.ZoneId
 

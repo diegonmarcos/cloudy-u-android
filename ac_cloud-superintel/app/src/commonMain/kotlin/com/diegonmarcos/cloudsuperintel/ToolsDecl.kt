@@ -1,7 +1,6 @@
 package com.diegonmarcos.cloudsuperintel
 
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.superapp.chat.json.*
 
 /** #2503 One page of the Tools section: [kind] is the Cloud Tools section it draws, or "link" for one that opens in Cloud Tools. */
 data class ToolsEntry(val id: String, val kind: String, val label: String, val icon: String, val link: CodeLink)

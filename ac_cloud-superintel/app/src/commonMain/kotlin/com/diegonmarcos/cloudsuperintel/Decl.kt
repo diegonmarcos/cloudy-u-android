@@ -1,6 +1,8 @@
 package com.diegonmarcos.cloudsuperintel
 
 import com.diegonmarcos.superapp.bottomnav.NavDecl
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 
 /**
  * The navigation declaration app/build.gradle bakes from build.json::ui (bottom_nav, sections, default_section),
@@ -11,12 +13,13 @@ import com.diegonmarcos.superapp.bottomnav.NavDecl
  */
 object Decl {
     val nav: NavDecl by lazy {
-        NavDecl.fromBuildConfig(BuildConfig.UI_SECTIONS_B64, BuildConfig.UI_BOTTOM_NAV, BuildConfig.UI_DEFAULT_SECTION)
+        NavDecl.fromBuildConfig(bakedSectionsB64, bakedBottomNav, bakedDefaultSection)
     }
 
     /** #2083 the CGCs page of Context, rebuilt as the two-row section it was (the six groups); null when not declared. */
+    @OptIn(ExperimentalEncodingApi::class)
     val cgcs: com.diegonmarcos.superapp.bottomnav.NavSection? by lazy {
-        runCatching { CgcLayout.section(String(java.util.Base64.getDecoder().decode(BuildConfig.UI_SECTIONS_B64))) }.getOrNull()
+        runCatching { CgcLayout.section(Base64.Default.decode(bakedSectionsB64).decodeToString()) }.getOrNull()
     }
 
     /** #2503 Topics > Notebook keeps its own strip (Notebooks, Sources, Chat, Studio): the page's children, as a section keyed by the page id. */

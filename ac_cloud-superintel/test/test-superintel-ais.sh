@@ -29,6 +29,7 @@ fl = os.path.join(app, "../data/fleet/app/com.diegonmarcos.cloudsuperintel")   #
 fx = os.path.join(app, "test/fixtures")   # #1566 apis.json and cost.json are fleet-private served datasets (fleet/superintel-apis, fleet/superintel-cost): only these synthetic sample fixtures live here, never an APK asset
 SERVED = ("pages.json", "mcp.json", "plugins.json")
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsuperintel")
+cm = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel")   # #2490 the shared half
 def sec(i): return next(s for s in bj["ui"]["sections"] if s["id"] == i)
 
 # A1
@@ -98,7 +99,7 @@ for f in ("AiData.kt", "Apis.kt", "Cost.kt", "ui/AiScreens.kt", "ui/SiShell.kt")
     t = code(os.path.join(kt, f))
     for name in ("Claude Account", "OpenRouter 1", "Dotfiles", "Plugins", "cloudy-c3-mcp", "settings.project"):
         if name in t: bad.append("A5 %s spells the data name %r: it is data" % (f, name))
-if "pages.json" in code(os.path.join(kt, "Decl.kt")) or re.search(r'PAGE_(APIS|MCP|MCP_KG|DOTFILES|PLUGINS|HOOKS|SKILLS|COST)', code(os.path.join(kt, "Decl.kt"))): bad.append("A5 Decl.kt names an AIs or Cost page: they are data")
+if "pages.json" in code(os.path.join(cm, "Decl.kt")) or re.search(r'PAGE_(APIS|MCP|MCP_KG|DOTFILES|PLUGINS|HOOKS|SKILLS|COST)', code(os.path.join(cm, "Decl.kt"))): bad.append("A5 Decl.kt names an AIs or Cost page: they are data")
 
 # A6
 for n in ("mcp", "dotfiles", "plugins"):
@@ -137,6 +138,7 @@ mutant() {   # mutant <name> <shell edit run in the copy> <needle expected in th
   if out="$(check "$W/ac_cloud-superintel" 2>&1)"; then bad "mutant '$1' stayed green"; elif grep -q -- "$3" <<<"$out"; then ok "mutant '$1' is red ($3)"; else bad "mutant '$1' is red for the wrong reason: $out"; fi
 }
 KT=app/src/main/java/com/diegonmarcos/cloudsuperintel
+CM=app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel
 AI=app/src/main/assets/ai
 FX=test/fixtures
 FL=../data/fleet/app/com.diegonmarcos.cloudsuperintel
@@ -162,7 +164,7 @@ mutant "an sp literal creeps in"  "echo 'val x = 12.sp' >> $KT/ui/AiScreens.kt" 
 mutant "a colour literal"         "echo 'val x = Color(0xFF000000)' >> $KT/ui/AiScreens.kt"                     "A5 AiScreens spells a colour literal"
 mutant "rows leave the Store row" "sed -i 's/KitStoreRowLine(/Foo(/g' $KT/ui/AiScreens.kt"                      "A5 AiScreens does not use KitStoreRowLine("
 mutant "a name is spelled"        "echo 'val n = \"Claude Account 1\"' >> $KT/Apis.kt"                          "A5 Apis.kt spells the data name"
-mutant "a page id in Decl"        "echo 'const val PAGE_MCP = \"mcp\"' >> $KT/Decl.kt"                          "A5 Decl.kt names an AIs or Cost page"
+mutant "a page id in Decl"        "echo 'const val PAGE_MCP = \"mcp\"' >> $CM/Decl.kt"                          "A5 Decl.kt names an AIs or Cost page"
 mutant "an env value appears"     "sed -i '0,/\"name only, value never shown\"/s//\"x\"/' $AI/dotfiles.json"    "A6 env row"
 mutant "an address appears"       "sed -i '0,/\"title\"/s//\"u\": \"http:\\/\\/10.0.0.6\", \"title\"/' $FL/mcp.json" "A6 mcp.json spells an address"
 

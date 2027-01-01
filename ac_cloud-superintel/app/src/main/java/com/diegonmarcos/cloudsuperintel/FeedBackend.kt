@@ -351,7 +351,7 @@ class FeedBackend(
 
     companion object {
         const val DM_ID = "feed:direct"
-        const val FEED_PREFIX = "feed:"
+        const val FEED_PREFIX = Sources.FEED_PREFIX
         const val LONG_POLL_S = 20
         /** #2103 how many items the durable copy keeps (the relay keeps 2000) and how many 500-item pages a reconnect catches up. */
         const val MAX_KEEP = 2000

@@ -35,7 +35,8 @@ def code(p):
     return "\n".join(re.sub(r"(?<![:\"])//.*$", "", l) for l in t.splitlines())
 bj = json.loads(read(os.path.join(app, "build.json")))
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsuperintel")
-decl, shell, ai, main = (code(os.path.join(kt, f)) for f in ("Decl.kt", "ui/SiShell.kt", "SiAi.kt", "MainActivity.kt"))
+cm = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel")   # #2490 the shared half
+decl, shell, ai, main = (code(os.path.join(kt, f)) for f in (os.path.join(cm, "Decl.kt"), "ui/SiShell.kt", "SiAi.kt", "MainActivity.kt"))
 script = code(os.path.join(app, "app/build." + "gradle"))
 manifest = read(os.path.join(app, "app/src/main/AndroidManifest.xml"))
 
@@ -193,7 +194,8 @@ mutant() {   # mutant <name> <shell edit run in the copy> <needle expected in th
   if out="$(check "$W/app" 2>&1)"; then bad "mutant '$1' stayed green"; elif grep -q -- "$3" <<<"$out"; then ok "mutant '$1' is red ($3)"; else bad "mutant '$1' is red for the wrong reason: $out"; fi
 }
 KT=app/src/main/java/com/diegonmarcos/cloudsuperintel
-mutant "page dropped from Decl"        "sed -i '/PAGE_MODELS/d' $KT/Decl.kt"                                  "B1 page 'models' is declared"
+CM=app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel
+mutant "page dropped from Decl"        "sed -i '/PAGE_MODELS/d' $CM/Decl.kt"                                  "B1 page 'models' is declared"
 mutant "shell loses the section layout" "sed -i 's/NavSectionLayout(/Foo(/' $KT/ui/SiShell.kt"                 "B2 SiShell does not call NavSectionLayout("
 mutant "drawer loses the sessions"     "sed -i 's/AiSessionsPanel(/Foo(/' $KT/ui/SiShell.kt"                  "B3 SiShell lacks AiSessionsPanel("
 mutant "markdown off"                  "sed -i 's/markdown = true/markdown = false/' $KT/ui/SiShell.kt"        "B3 SiShell lacks markdown = true"

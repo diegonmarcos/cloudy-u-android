@@ -27,6 +27,7 @@ actual fun JSONObject.optJSONObject(name: String): JSONObject? = optJSONObject(n
 actual fun JSONObject.optJSONArray(name: String): JSONArray? = optJSONArray(name)
 actual fun JSONObject.getString(name: String): String = getString(name)
 actual fun JSONObject.getInt(name: String): Int = getInt(name)
+actual fun JSONObject.getLong(name: String): Long = getLong(name)
 actual fun JSONObject.getJSONObject(name: String): JSONObject = getJSONObject(name)
 actual fun JSONObject.getJSONArray(name: String): JSONArray = getJSONArray(name)
 actual fun JSONArray.put(value: Any?): JSONArray = put(value)
