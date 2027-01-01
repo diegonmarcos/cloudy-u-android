@@ -73,7 +73,7 @@ class TaskIntents2064Test {
     }
 
     @Test fun `the contract matches what Cloud Tasks reads`() {
-        val tasks = File("../../ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/data/MailIntents.kt").readText()
+        val tasks = File("../../ac_cloud-tasks/app/src/commonMain/kotlin/com/diegonmarcos/cloudagenda/data/MailIntents.kt").readText()
         for (k in listOf(TaskIntents.ACTION_NEW_TASK, TaskIntents.EXTRA_MAIL_REF, TaskIntents.EXTRA_MAIL_SUBJECT, TaskIntents.EXTRA_MAIL_SENDER)) {
             assertTrue("Cloud Tasks does not read $k", tasks.contains("\"$k\""))
         }

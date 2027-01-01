@@ -68,8 +68,10 @@ echo "default input method: $cur"; adb shell ime list -s
 [ "$cur" = "$IME" ] && ok "Cloud Keyboard is the input method" || bad "Cloud Keyboard is not the input method ($cur)"
 adb shell settings put secure show_ime_with_hard_keyboard 1
 shown() { adb shell dumpsys input_method | grep -q 'mInputShown=true'; }
+# clear-task: a plain start of the screen already on top only brings it to front, so its field never asks for the keyboard
+# again and a lost first request stays lost
 for attempt in 1 2 3; do
-    adb shell am start -n "$PKG/.ShotActivity" >/dev/null
+    adb shell am start -f 0x10008000 -n "$PKG/.ShotActivity" >/dev/null
     for _ in $(seq 1 25); do shown && break; sleep 1; done
     sleep 8
     if [ -n "$(adb shell pidof "$PKG" | tr -d '\r')" ] && shown && adb shell dumpsys input_method | grep -q "mCurMethodId=$IME"; then break; fi
