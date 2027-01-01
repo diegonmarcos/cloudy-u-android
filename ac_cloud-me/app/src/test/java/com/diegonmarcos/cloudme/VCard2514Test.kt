@@ -35,6 +35,7 @@ import org.junit.runners.model.Statement
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.ByteArrayInputStream
 import java.util.zip.Inflater
 import java.util.zip.ZipInputStream
@@ -45,6 +46,7 @@ import java.util.zip.ZipInputStream
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w411dp-h891dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)   // each QR code is one bitmap, which the legacy graphics cannot create
 class VCard2514Test {
     private val compose = createAndroidComposeRule<ComponentActivity>()
 
