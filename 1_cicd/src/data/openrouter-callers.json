@@ -668,6 +668,12 @@
    "transport": "tests, docs, CI, generators or settings: no runtime call"
   },
   {
+   "path": "ac_cloud-superintel/test/data/previous-screens-2490.json",
+   "class": "reference",
+   "app": "ac_cloud-superintel",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
    "path": "ac_cloud-superintel/test/fixtures/apis.json",
    "class": "reference",
    "app": "ac_cloud-superintel",
