@@ -33,6 +33,7 @@ import org.junit.runners.model.Statement
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * #2515 the two universal ID cards of libs:vcard. They are public, and only with what the owner made public: the guard below reads
@@ -40,6 +41,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w411dp-h891dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)   // text has its real size, so a field pushed off the card is red
 class IdCard2515Test {
     private val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -152,6 +154,7 @@ class IdCard2515Test {
         compose.setContent { Column(Modifier.verticalScroll(rememberScrollState())) { VCardView(card) } }
         compose.onNodeWithTag("idcard:flag:de", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("Español de Origen", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Português · Español · English", useUnmergedTree = true).assertIsDisplayed()   // the last field
         compose.onNodeWithTag("vcard:id-es:download-all", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("vcard:id-es:card").performClick()
         compose.waitForIdle()
