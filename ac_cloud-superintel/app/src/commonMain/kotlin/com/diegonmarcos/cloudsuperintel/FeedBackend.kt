@@ -1,17 +1,25 @@
 package com.diegonmarcos.cloudsuperintel
 
-import android.content.Context
 import com.diegonmarcos.superapp.chat.C3BotFeedApi
-import com.diegonmarcos.superapp.chat.C3BotFeedClient
 import com.diegonmarcos.superapp.chat.C3BotFeedJson
 import com.diegonmarcos.superapp.chat.FeedException
 import com.diegonmarcos.superapp.chat.FeedFile
 import com.diegonmarcos.superapp.chat.FeedItem
+import com.diegonmarcos.superapp.chat.FeedReactor
+import com.diegonmarcos.superapp.chat.FeedVersion
 import com.diegonmarcos.superapp.chat.MattermostPoll
-import com.diegonmarcos.superapp.fleetendpoints.AppCredentialsContract
-import com.diegonmarcos.superapp.fleetendpoints.android.AccountClient
-import org.json.JSONObject
-import java.util.UUID
+import com.diegonmarcos.superapp.chat.json.JSONObject
+import com.diegonmarcos.superapp.chat.json.getJSONObject
+import com.diegonmarcos.superapp.chat.json.has
+import com.diegonmarcos.superapp.chat.json.jsonArray
+import com.diegonmarcos.superapp.chat.json.length
+import com.diegonmarcos.superapp.chat.json.optBoolean
+import com.diegonmarcos.superapp.chat.json.optInt
+import com.diegonmarcos.superapp.chat.json.optJSONArray
+import com.diegonmarcos.superapp.chat.json.optString
+import com.diegonmarcos.superapp.chat.json.put
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 /** #2092 Where the app keeps what it read of the feed: per chat, how many items I have seen (the read state; the feed has no server-side one). */
 interface FeedStore {
@@ -28,36 +36,9 @@ interface FeedStore {
     fun saveItems(items: List<FeedItem>) {}
 }
 
-/**
- * [FeedStore] over JSON files in the app's private storage (files/si-feed-state.json for the read state and the cursor, files/si-feed-items.json
- * for the items, written whole through a temp file; no preferences store, nothing secret in either).
- */
-class PrefsFeedStore(ctx: Context) : FeedStore {
-    private val f = java.io.File(ctx.filesDir, "si-feed-state.json")
-    private val itemsFile = java.io.File(ctx.filesDir, "si-feed-items.json")
-    private val lock = Any()
-    private fun load(): JSONObject = runCatching { JSONObject(f.readText()) }.getOrDefault(JSONObject())
-    private fun save(o: JSONObject) { runCatching { f.writeText(o.toString()) } }
-    override fun reads(): Map<String, Long> = synchronized(lock) { load().optJSONObject("reads")?.let { r -> r.keys().asSequence().associateWith { r.optLong(it) } }.orEmpty() }
-    override fun setRead(channelId: String, n: Long) = synchronized(lock) { val o = load(); save(o.put("reads", (o.optJSONObject("reads") ?: JSONObject()).put(channelId, n))); Unit }
-    override var baselined: Boolean
-        get() = synchronized(lock) { load().optBoolean("baselined") }
-        set(v) { synchronized(lock) { save(load().put("baselined", v)) } }
-    override var cursor: Long
-        get() = synchronized(lock) { load().optLong("cursor") }
-        set(v) { synchronized(lock) { save(load().put("cursor", v)) } }
-    override fun items(): List<FeedItem> = synchronized(lock) { FeedItemsCodec.decode(runCatching { itemsFile.readText() }.getOrNull()) }
-    override fun saveItems(items: List<FeedItem>) = synchronized(lock) {
-        runCatching {
-            val tmp = java.io.File(itemsFile.path + ".tmp"); tmp.writeText(FeedItemsCodec.encode(items))
-            if (!tmp.renameTo(itemsFile)) { itemsFile.writeText(tmp.readText()); tmp.delete() }
-        }; Unit
-    }
-}
-
 /** #2103 The durable copy of the feed items: `{"v":1,"items":[<the feed's own item shape>]}`; anything unreadable is an empty copy, never a crash. */
 object FeedItemsCodec {
-    fun encode(items: List<FeedItem>): String = JSONObject().put("v", 1).put("items", org.json.JSONArray(items.map { C3BotFeedJson.toJson(it) })).toString()
+    fun encode(items: List<FeedItem>): String = JSONObject().put("v", 1).put("items", jsonArray(items.map { C3BotFeedJson.toJson(it) })).toString()
     fun decode(json: String?): List<FeedItem> = runCatching {
         val o = JSONObject(json ?: return emptyList())
         if (o.optInt("v") != 1) return emptyList()
@@ -73,35 +54,37 @@ object FeedItemsCodec {
  * marker line the declaration's grammar defines. Polls vote through the feed. Pure over [C3BotFeedApi], [FeedStore] and the bearer, so the
  * JVM tests run it against fakes.
  */
+@OptIn(ExperimentalUuidApi::class)
 class FeedBackend(
     private val api: C3BotFeedApi,
     private val decl: TopicsDecl,
     private val store: FeedStore,
     /** The fleet bearer and the sentence naming where it is filed when it is missing. */
     @Suppress("unused") private val bearer: () -> Pair<String, String>,
-    private val idGen: () -> String = { UUID.randomUUID().toString() },
-    private val sleep: (Long) -> Unit = { Thread.sleep(it) },
+    private val idGen: () -> String = { Uuid.random().toString() },
+    /** Rests between failed live reads; null = the platform's own wait. */
+    private val sleep: ((Long) -> Unit)? = null,
 ) : ChatBackend {
     /** Who I am in the feed (the composite sets these to the chat account's when it is signed in, so polls list one voter name). */
-    @Volatile var meId: String = "me"
-    @Volatile var meName: String = "me"
+    var meId: String by Guarded("me")
+    var meName: String by Guarded("me")
 
     private val lock = Any()
     private val byId = LinkedHashMap<String, FeedItem>()
     private var cursor = 0L
     /** #2103 P3 the oldest seq the server said has nothing before it (no more "Load older" round trips for it). */
-    @Volatile private var noOlderBefore = -1L
-    @Volatile private var down = ""
+    private var noOlderBefore: Long by Guarded(-1L)
+    private var down: String by Guarded("")
 
     init {
         // #2103 P1c the durable copy: the items and the cursor survive a restart (a cursor without its items would hide the history, so it starts at 0)
         val kept = runCatching { store.items() }.getOrDefault(emptyList())
-        synchronized(lock) { kept.sortedBy { it.seq }.forEach { byId[it.id] = it }; cursor = if (kept.isEmpty()) 0L else runCatching { store.cursor }.getOrDefault(0L) }
+        locked(lock) { kept.sortedBy { it.seq }.forEach { byId[it.id] = it }; cursor = if (kept.isEmpty()) 0L else runCatching { store.cursor }.getOrDefault(0L) }
     }
 
     /** #2103 Writes the items (the newest [MAX_KEEP]) and the cursor; never throws. */
     private fun persist() {
-        val (items, c) = synchronized(lock) { byId.values.sortedBy { it.seq }.takeLast(MAX_KEEP) to cursor }
+        val (items, c) = locked(lock) { byId.values.sortedBy { it.seq }.takeLast(MAX_KEEP) to cursor }
         runCatching { store.saveItems(items); store.cursor = c }
     }
 
@@ -111,7 +94,7 @@ class FeedBackend(
     private fun channelOf(i: FeedItem): String = if (i.surface == "group" && group != null) FEED_PREFIX + topicChannelName(i.topic ?: group!!.topics.firstOrNull()?.t.orEmpty()) else DM_ID
     private fun topicOf(channelId: String): String? =
         if (channelId == DM_ID || group == null) null else channelId.removePrefix(FEED_PREFIX).let { n -> (group!!.topics.map { it.t } + seenTopics()).firstOrNull { topicChannelName(it) == n } }
-    private fun seenTopics(): List<String> = synchronized(lock) { byId.values.mapNotNull { it.topic }.distinct() }
+    private fun seenTopics(): List<String> = locked(lock) { byId.values.mapNotNull { it.topic }.distinct() }
 
     override fun notes(): Map<String, String> = if (down.isEmpty()) emptyMap() else mapOf(Sources.FEED to down)
 
@@ -122,8 +105,8 @@ class FeedBackend(
             // #2103 read every page the cursor is behind (a restart after a long time away), not just the first 500
             var pages = 0
             do {
-                val page = api.read(synchronized(lock) { cursor }, 0, 500)
-                ingest(page.items); synchronized(lock) { cursor = maxOf(cursor, page.cursor) }
+                val page = api.read(locked(lock) { cursor }, 0, 500)
+                ingest(page.items); locked(lock) { cursor = maxOf(cursor, page.cursor) }
                 pages++
             } while (page.items.size >= 500 && page.cursor < page.head && pages < MAX_CATCHUP_PAGES)
             persist()
@@ -139,7 +122,7 @@ class FeedBackend(
     /** #2103 P1c the one sentence the feed's note shows right now ("" while it is up): the live loop updates it too. */
     fun note(): String = down
 
-    private fun ingest(items: List<FeedItem>): List<Pair<FeedItem, Boolean>> = synchronized(lock) {
+    private fun ingest(items: List<FeedItem>): List<Pair<FeedItem, Boolean>> = locked(lock) {
         items.sortedBy { it.seq }.map { i -> val known = byId.containsKey(i.id); byId[i.id] = i; i to known }
     }
 
@@ -150,12 +133,12 @@ class FeedBackend(
 
     private fun channelsNow(): List<ChatChannel> {
         val g = group
-        val counts = synchronized(lock) { byId.values.groupingBy { channelOf(it) }.eachCount() }
+        val counts = locked(lock) { byId.values.groupingBy { channelOf(it) }.eachCount() }
         val out = ArrayList<ChatChannel>()
         out += ChatChannel(DM_ID, decl.dmUser, "", (counts[DM_ID] ?: 0).toLong(), Sources.FEED, "feed", decl.dmLabel)
         if (g != null) {
             for (t in g.topics) out += ChatChannel(FEED_PREFIX + topicChannelName(t.t), topicChannelName(t.t), marker(t.t, t.l, t.o, t.i, t.pin), (counts[FEED_PREFIX + topicChannelName(t.t)] ?: 0).toLong(), Sources.FEED, "feed")
-            val extra = synchronized(lock) { byId.values.filter { it.surface == "group" && it.topic != null && g.topics.none { t -> t.t == it.topic } }.associate { it.topic!! to (it.topicLabel ?: it.topic!!) } }
+            val extra = locked(lock) { byId.values.filter { it.surface == "group" && it.topic != null && g.topics.none { t -> t.t == it.topic } }.associate { it.topic!! to (it.topicLabel ?: it.topic!!) } }
             var o = 100
             for ((t, l) in extra) out += ChatChannel(FEED_PREFIX + topicChannelName(t), topicChannelName(t), marker(t, l, o++, "", false), (counts[FEED_PREFIX + topicChannelName(t)] ?: 0).toLong(), Sources.FEED, "feed")
         }
@@ -189,14 +172,14 @@ class FeedBackend(
         // oldest seq held, a few at most per call; a failure keeps what the phone has.
         var pages = 0
         while (pages < OLDER_PAGES_MAX) {
-            val (mine, oldest) = synchronized(lock) { byId.values.count { channelOf(it) == channelId } to (byId.values.minOfOrNull { it.seq } ?: 0L) }
+            val (mine, oldest) = locked(lock) { byId.values.count { channelOf(it) == channelId } to (byId.values.minOfOrNull { it.seq } ?: 0L) }
             if (mine >= limit || oldest <= 1L || noOlderBefore == oldest) break
             val page = runCatching { api.older(oldest, OLDER_PAGE_SIZE) }.getOrNull() ?: break
             pages++
             if (page.items.isEmpty()) { noOlderBefore = oldest; break }
             ingest(page.items); persist()
         }
-        return synchronized(lock) { byId.values.filter { channelOf(it) == channelId } }.sortedBy { it.atMs }.takeLast(limit).map { post(it) }
+        return locked(lock) { byId.values.filter { channelOf(it) == channelId } }.sortedBy { it.atMs }.takeLast(limit).map { post(it) }
     }
 
     /** #2103 P8 the feed's own server search (the whole stored feed, not only the phone's copy). */
@@ -207,7 +190,7 @@ class FeedBackend(
         val topic = topicOf(channelId)
         if (channelId != DM_ID && topic == null) error("This topic is not on the feed")
         val stored = api.send(text, topic, replyTo.ifEmpty { null }, id)
-        val now = System.currentTimeMillis()
+        val now = nowMs()
         val item = FeedItem(0, stored, now, 1, "owner", if (topic == null) "dm" else "group", "", null, topic, null, "me", text, replyTo.ifEmpty { null })
         return post(item)
     }
@@ -218,27 +201,27 @@ class FeedBackend(
     override fun markRead(channelId: String) {
         store.setRead(channelId, channelsNow().firstOrNull { it.id == channelId }?.total ?: return)
         // #2103 P4 the server keeps the same mark per chat, so another device (or a reinstall) starts from it; best effort.
-        val newest = synchronized(lock) { byId.values.filter { channelOf(it) == channelId }.maxByOrNull { it.seq } } ?: return
+        val newest = locked(lock) { byId.values.filter { channelOf(it) == channelId }.maxByOrNull { it.seq } } ?: return
         runCatching { api.markRead(if (newest.surface == "group") newest.chatId else null, if (newest.surface == "group") newest.threadId else null, newest.seq) }
     }
 
     /** The poll's buttons toggle like Cloud Chat's: pressing an option I hold takes it back; a single-choice poll moves the vote. */
     override fun vote(postId: String, actionId: String) {
-        val item = synchronized(lock) { byId[postId] } ?: error("no such poll")
+        val item = locked(lock) { byId[postId] } ?: error("no such poll")
         val p = item.poll ?: error("not a poll")
         val idx = actionId.removePrefix("a").toIntOrNull()?.takeIf { it in p.options.indices } ?: error("no such option")
         val next = if (idx in p.chosen) p.chosen - idx else if (p.multiple) (p.chosen + idx).sorted() else listOf(idx)
         api.answer(p.pollId, next)
-        synchronized(lock) { byId[postId] = item.copy(poll = p.copy(chosen = next)) }
+        locked(lock) { byId[postId] = item.copy(poll = p.copy(chosen = next)) }
     }
 
     override fun react(postId: String, emoji: String, on: Boolean) {
-        val item = synchronized(lock) { byId[postId] } ?: error("no such item")
+        val item = locked(lock) { byId[postId] } ?: error("no such item")
         api.react(postId, emoji, on)
         // #2103 P6 only my own reactor changes; every other reactor on that emoji stays
         val rs = item.allReactors().map { r -> if (r.emoji == emoji) r.copy(by = if (on) (r.by + FeedItem.ME).distinct() else r.by - FeedItem.ME) else r }
-            .let { l -> if (on && l.none { it.emoji == emoji }) l + com.diegonmarcos.superapp.chat.FeedReactor(emoji, listOf(FeedItem.ME)) else l }.filter { it.by.isNotEmpty() }
-        synchronized(lock) { byId[postId] = item.copy(reactions = rs.map { it.emoji }, reactors = rs) }
+            .let { l -> if (on && l.none { it.emoji == emoji }) l + FeedReactor(emoji, listOf(FeedItem.ME)) else l }.filter { it.by.isNotEmpty() }
+        locked(lock) { byId[postId] = item.copy(reactions = rs.map { it.emoji }, reactors = rs) }
     }
 
     /**
@@ -246,25 +229,25 @@ class FeedBackend(
      * follows at once (the next read brings the relay's own copy with its new seq). A c3-bot message is never editable from the app.
      */
     override fun edit(postId: String, text: String): ChatPost {
-        val item = synchronized(lock) { byId[postId] } ?: error("no such item")
+        val item = locked(lock) { byId[postId] } ?: error("no such item")
         if (item.kind != "owner") error("Only your own messages can be edited")
         if (item.deleted) error("This message was deleted")
         api.edit(postId, text)
-        val now = System.currentTimeMillis()
-        val next = item.copy(text = text, editedAtMs = now, versions = item.versions + com.diegonmarcos.superapp.chat.FeedVersion(item.rev, item.editedAtMs ?: item.atMs, item.text),
+        val now = nowMs()
+        val next = item.copy(text = text, editedAtMs = now, versions = item.versions + FeedVersion(item.rev, item.editedAtMs ?: item.atMs, item.text),
             file = item.file?.copy(caption = text))
-        synchronized(lock) { byId[postId] = next }
+        locked(lock) { byId[postId] = next }
         persist()
         return post(next)
     }
 
     /** #2103 P6 delete my own feed message: a tombstone on the relay (nothing is hard-deleted there), hidden on every device. */
     override fun delete(postId: String) {
-        val item = synchronized(lock) { byId[postId] } ?: error("no such item")
+        val item = locked(lock) { byId[postId] } ?: error("no such item")
         if (item.kind != "owner") error("Only your own messages can be deleted")
         api.delete(postId)
-        synchronized(lock) { byId[postId] = item.copy(deleted = true, deletedAtMs = System.currentTimeMillis(), deletedBy = FeedItem.ME, text = "",
-            versions = item.versions + com.diegonmarcos.superapp.chat.FeedVersion(item.rev, item.editedAtMs ?: item.atMs, item.text)) }
+        locked(lock) { byId[postId] = item.copy(deleted = true, deletedAtMs = nowMs(), deletedBy = FeedItem.ME, text = "",
+            versions = item.versions + FeedVersion(item.rev, item.editedAtMs ?: item.atMs, item.text)) }
         persist()
     }
 
@@ -275,14 +258,14 @@ class FeedBackend(
         if (channelId != DM_ID && topic == null) error("This topic is not on the feed")
         val mime = mimeOf(name)
         val stored = api.sendFile(name, mime, bytes, caption, topic, replyTo.ifEmpty { null }, id)
-        val item = FeedItem(0, stored, System.currentTimeMillis(), 1, "owner", if (topic == null) "dm" else "group", "", null, topic, null, "me", caption, replyTo.ifEmpty { null }, file = FeedFile(name, bytes.size.toLong(), mime, caption))
+        val item = FeedItem(0, stored, nowMs(), 1, "owner", if (topic == null) "dm" else "group", "", null, topic, null, "me", caption, replyTo.ifEmpty { null }, file = FeedFile(name, bytes.size.toLong(), mime, caption))
         return post(item)
     }
 
     /** #2103 P5 a file the relay no longer keeps (404/410) is marked expired on its item (kept in the durable copy) before the failure is passed on. */
     override fun download(file: ChatFile): ByteArray = try { api.file(file.id) } catch (e: FeedException) {
         if (e.code == 404 || e.code == 410) {
-            synchronized(lock) { byId[file.id]?.let { i -> i.file?.let { f -> byId[file.id] = i.copy(file = f.copy(expired = true)) } } }
+            locked(lock) { byId[file.id]?.let { i -> i.file?.let { f -> byId[file.id] = i.copy(file = f.copy(expired = true)) } } }
             persist()
         }
         throw e
@@ -294,10 +277,10 @@ class FeedBackend(
      * run on a device with no copy yet only takes the baseline (the history is not "new"). Never notifies by itself: the caller does.
      */
     fun pull(waitS: Int): List<ChatPost> {
-        val first = synchronized(lock) { byId.isEmpty() && cursor == 0L }
-        val page = api.read(synchronized(lock) { cursor }, if (first) 0 else waitS, if (first) 500 else 200)
+        val first = locked(lock) { byId.isEmpty() && cursor == 0L }
+        val page = api.read(locked(lock) { cursor }, if (first) 0 else waitS, if (first) 500 else 200)
         val got = ingest(page.items)
-        synchronized(lock) { cursor = maxOf(cursor, page.cursor) }
+        locked(lock) { cursor = maxOf(cursor, page.cursor) }
         down = ""
         persist()
         if (first) { if (!store.baselined) { channelsNow().forEach { store.setRead(it.id, it.total) }; store.baselined = true }; return emptyList() }
@@ -309,7 +292,7 @@ class FeedBackend(
         if (channelId == DM_ID) return decl.dmLabel
         val g = group ?: return decl.dmLabel
         val t = topicOf(channelId) ?: return g.gn
-        val label = g.topics.firstOrNull { it.t == t }?.l ?: synchronized(lock) { byId.values.firstOrNull { it.topic == t }?.topicLabel } ?: t
+        val label = g.topics.firstOrNull { it.t == t }?.l ?: locked(lock) { byId.values.firstOrNull { it.topic == t }?.topicLabel } ?: t
         return "${g.gn} $label"
     }
 
@@ -320,33 +303,36 @@ class FeedBackend(
     fun groupKey(): String = group?.g.orEmpty()
 
     /** true when [id] (a post or file id) is one of the feed's items. */
-    fun owns(id: String): Boolean = synchronized(lock) { byId.containsKey(id) }
+    fun owns(id: String): Boolean = locked(lock) { byId.containsKey(id) }
 
-    override fun live(onEvent: (ChatLive) -> Unit, onState: (Boolean) -> Unit): AutoCloseable {
-        val closed = java.util.concurrent.atomic.AtomicBoolean(false)
-        val t = Thread({
-            var attempt = 0
-            while (!closed.get()) {
-                try {
-                    val page = api.read(synchronized(lock) { cursor }, LONG_POLL_S, 200)
-                    onState(true); attempt = 0
-                    val before = channelsNow().map { it.id }.toSet()
-                    val got = ingest(page.items)
-                    synchronized(lock) { cursor = maxOf(cursor, page.cursor) }
-                    down = ""
-                    if (got.isNotEmpty()) persist()
-                    if (channelsNow().any { it.id !in before }) onEvent(ChatLive.ChannelsChanged)
-                    for ((i, known) in got) { val p = post(i); onEvent(if (known) ChatLive.Edited(p) else ChatLive.Posted(p)) }
-                } catch (e: Exception) {
-                    if (closed.get()) break
+    override fun live(onEvent: (ChatLive) -> Unit, onState: (Boolean) -> Unit): AutoCloseable = feedLive(sleep, liveStep(onEvent, onState))
+
+    /**
+     * ONE live read, waiting at most [waitS] seconds at the server. Answers how long to rest before the next one (0 after a good read,
+     * the backoff after a failed one), or null once [closed]: the platform's loop ([feedLive]) decides how the reads are repeated.
+     */
+    internal fun liveStep(onEvent: (ChatLive) -> Unit, onState: (Boolean) -> Unit): FeedStep {
+        var attempt = 0
+        return { waitS, closed ->
+            try {
+                val page = api.read(locked(lock) { cursor }, waitS, 200)
+                onState(true); attempt = 0
+                val before = channelsNow().map { it.id }.toSet()
+                val got = ingest(page.items)
+                locked(lock) { cursor = maxOf(cursor, page.cursor) }
+                down = ""
+                if (got.isNotEmpty()) persist()
+                if (channelsNow().any { it.id !in before }) onEvent(ChatLive.ChannelsChanged)
+                for ((i, known) in got) { val p = post(i); onEvent(if (known) ChatLive.Edited(p) else ChatLive.Posted(p)) }
+                0L
+            } catch (e: Exception) {
+                if (closed()) null else {
                     down = line(decl.botName, e)
                     onState(false); attempt++
-                    runCatching { sleep(minOf(30_000L, 1_000L shl attempt.coerceIn(0, 5))) }
+                    minOf(30_000L, 1_000L shl attempt.coerceIn(0, 5))
                 }
             }
-        }, "si-feed-live")
-        t.isDaemon = true; t.start()
-        return AutoCloseable { closed.set(true); t.interrupt() }
+        }
     }
 
     companion object {
@@ -397,22 +383,5 @@ class FeedBackend(
         const val BEARER_ID = "fleet.bearer"
         /** #2092 P8 the delivery state shown while the vault has not filed the bearer: nothing is typed, Cloud Account files it from the vault bundle on Connect/Import. */
         const val NOT_DELIVERED = "The fleet bearer has not been delivered yet: Cloud Account files it from the vault on its next vault Connect"
-
-        /** Cloud Account's generic "enter it" sentence for a missing credential becomes the delivery state; any other line (refusal, not installed) stays. */
-        fun deliveryLine(c: AppCredentialsContract.Credential): String =
-            if (!c.present && c.line == AppCredentialsContract.missing("The fleet bearer")) NOT_DELIVERED else c.line
-
-        /**
-         * The real feed: the fleet bearer from Cloud Account; #2103 every call over the fleet's shared transport ([FleetFeedTransport]): the
-         * catalogue's c3-public-api pair mesh first, then its c3-pvt public address, then the older edge route ([TopicsDecl.feedPublicBase]).
-         */
-        fun create(ctx: Context, decl: TopicsDecl): FeedBackend {
-            val bearer = {
-                AccountClient.credential(ctx, BEARER_ID, "The fleet bearer").let { it.value to deliveryLine(it) }
-            }
-            FleetFeedPair.ensure(com.diegonmarcos.superapp.fleetendpoints.FleetTransport.router, BuildConfig.FEED_PUBLIC_URL, BuildConfig.FEED_MESH_URL, decl.feedPath)
-            val bases = FleetFeedPair.bases(BuildConfig.FEED_PUBLIC_URL, decl.feedPublicBase, decl.feedPath)
-            return FeedBackend(C3BotFeedClient(bases, FleetFeedTransport()) { bearer().first }, decl, PrefsFeedStore(ctx), bearer)
-        }
     }
 }

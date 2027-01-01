@@ -38,7 +38,7 @@ bj = json.loads(read(os.path.join(app, "build.json")))
 script = read(os.path.join(app, "app/build.gradle"))
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsuperintel")
 cm = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel")   # #2490 the shared half
-feed = read(os.path.join(kt, "FeedBackend.kt")); comp = read(os.path.join(kt, "CompositeBackend.kt")); screen = read(os.path.join(kt, "ui/TopicsScreen.kt")); host = read(os.path.join(kt, "ui/TopicsHost.kt"))
+feed = read(os.path.join(cm, "FeedBackend.kt")) + read(os.path.join(kt, "FeedAndroid.kt")); comp = read(os.path.join(cm, "CompositeBackend.kt")); screen = read(os.path.join(kt, "ui/TopicsScreen.kt")); host = read(os.path.join(kt, "ui/TopicsHost.kt"))
 
 # F1
 f = bj.get("topics", {}).get("feed", {})
@@ -99,7 +99,7 @@ if "sign-in page" not in feed or "e.signIn" not in feed: bad.append("F9 the sign
 # F10
 if re.search(r"isBlank\(\)\) \{ down =", feed) or "if (bearer().first.isBlank()) return emptyList()" in feed: bad.append("F10 FeedBackend stops on a blank bearer (the mesh is token-free)")
 if 'throw FeedException(401, "No fleet bearer", missingBearer = true)' in fc: bad.append("F10 the feed client refuses to send without a bearer (the mesh is token-free)")
-if "val mirrorOwnsGroup =" not in read(os.path.join(kt, "CompositeBackend.kt")): bad.append("F10 CompositeBackend lists the declared C3 Bot channels only while the feed is up")
+if "val mirrorOwnsGroup =" not in read(os.path.join(cm, "CompositeBackend.kt")): bad.append("F10 CompositeBackend lists the declared C3 Bot channels only while the feed is up")
 if "val declared = runCatching { backend.publicChannels() }" not in model: bad.append("F10 TopicsModel lists no declared channels while every source is down")
 for b in bad: print("FAIL " + b)
 sys.exit(1 if bad else 0)
@@ -130,22 +130,22 @@ mutant() {   # mutant <name> <shell edit run in the copy> <needle expected in th
 }
 mutant "the feed path is not declared"     "sed -i 's#\"path\": \"/c3bot/feed\"#\"path\": \"/x\"#' build.json"                      "F1 build.json::topics.feed does not declare"
 mutant "the feed address is hardcoded"     "echo 'val u = \"https://api.diegonmarcos.com/pub/c3bot/feed\"' >> $KT/SiOpen.kt"        "F1 SiOpen.kt spells the feed address"
-mutant "the feed backend uses Mattermost"  "echo '// MattermostSession.connect' >> $KT/FeedBackend.kt"                                "F2 FeedBackend names Mattermost"
-mutant "the feed asks for the chat login"  "echo 'val x = ChatCredentials.ID_LOGIN' >> $KT/FeedBackend.kt"                            "F2 FeedBackend names Mattermost"
+mutant "the feed backend uses Mattermost"  "echo '// MattermostSession.connect' >> $CM/FeedBackend.kt"                                "F2 FeedBackend names Mattermost"
+mutant "the feed asks for the chat login"  "echo 'val x = ChatCredentials.ID_LOGIN' >> $CM/FeedBackend.kt"                            "F2 FeedBackend names Mattermost"
 mutant "the bearer grant is dropped"       "sed -i '/Entry(\"fleet.bearer\"/s/PKG_SUPERINTEL/PKG_ME/' ../$CAT"                       "F3 Cloud Account's catalogue does not grant fleet.bearer"
 mutant "the bearer seed is dropped"        "sed -i 's/cred.fleet.bearer/cred.fleet.nothing/' ../$VLT"                                "F3 the default grant seed"
-mutant "the bearer is not read"            "sed -i 's/AccountClient.credential(ctx, BEARER_ID/Nothing.credential(ctx, BEARER_ID/' $KT/FeedBackend.kt" "F3 FeedBackend does not read fleet.bearer"
-mutant "topics needs both sources up"      "sed -i 's/f is ChatBackend.Link.Up -> f/f is ChatBackend.Link.Down -> f/' $KT/CompositeBackend.kt" "F4 CompositeBackend is not up while the feed alone is up"
-mutant "the mirror is always hidden"       "sed -i 's/if (!feedUp) return false/if (false) return false/' $KT/CompositeBackend.kt"    "F4 the mirror group is hidden even while the feed is down"
+mutant "the bearer is not read"            "sed -i 's/AccountClient.credential(ctx, BEARER_ID/Nothing.credential(ctx, BEARER_ID/' $KT/FeedAndroid.kt" "F3 FeedBackend does not read fleet.bearer"
+mutant "topics needs both sources up"      "sed -i 's/f is ChatBackend.Link.Up -> f/f is ChatBackend.Link.Down -> f/' $CM/CompositeBackend.kt" "F4 CompositeBackend is not up while the feed alone is up"
+mutant "the mirror is always hidden"       "sed -i 's/if (!feedUp) return false/if (false) return false/' $CM/CompositeBackend.kt"    "F4 the mirror group is hidden even while the feed is down"
 mutant "the per-source note is dropped"    "sed -i 's/TopicsTags.sourceNote(src)/TopicsTags.NOTE/' $KT/ui/TopicsScreen.kt"           "F4 the screen has no per-source note"
 mutant "the mesh URL is not baked"         "sed -i 's/FEED_MESH_URL/FEED_X/' app/build.gradle"                                       "F5 build.gradle does not bake FEED_MESH_URL"
 mutant "the public URL is typed, not baked" "sed -i 's/fleetUrl(feedService)/\"x\"/' app/build.gradle"                                 "F5 build.gradle does not bake FEED_MESH_URL"
 mutant "the feed service is not declared"  "sed -i 's/\"service\": \"c3-public-api\",//' build.json"                               "F1 build.json::topics.feed does not declare"
-mutant "a hand-built mesh list is back"    "sed -i 's/val bases = FleetFeedPair.bases(/val bases0 = listOf(BuildConfig.FEED_MESH_URL); val bases = FleetFeedPair.bases(/' $KT/FeedBackend.kt" "F8 FeedBackend builds its own mesh list again"
-mutant "the client skips the transport"    "sed -i 's/C3BotFeedClient(bases, FleetFeedTransport())/C3BotFeedClient(bases)/' $KT/FeedBackend.kt"                                  "F8 FeedBackend.create does not build the client over the shared transport"
+mutant "a hand-built mesh list is back"    "sed -i 's/val bases = FleetFeedPair.bases(/val bases0 = listOf(BuildConfig.FEED_MESH_URL); val bases = FleetFeedPair.bases(/' $KT/FeedAndroid.kt" "F8 FeedBackend builds its own mesh list again"
+mutant "the client skips the transport"    "sed -i 's/C3BotFeedClient(bases, FleetFeedTransport())/C3BotFeedClient(bases)/' $KT/FeedAndroid.kt"                                  "F8 FeedBackend.create does not build the client over the shared transport"
 mutant "the feed transport is plain"       "sed -i 's/FleetHttp.routed(/FleetHttp.plain(/' $KT/FleetFeed.kt"                               "F8 FleetFeedTransport does not go through FleetHttp.routed"
-mutant "a blank bearer stops the feed"    "sed -i 's/        return try {\$/        if (bearer().first.isBlank()) { down = NOT_DELIVERED; return ChatBackend.Link.Down(down) }\n        return try {/' $KT/FeedBackend.kt" "F10 FeedBackend stops on a blank bearer"
-mutant "the declared channels need the feed" "sed -i 's/val mirrorOwnsGroup =/val mirrorOwnsGroupX =/' $KT/CompositeBackend.kt" "F10 CompositeBackend lists the declared"
+mutant "a blank bearer stops the feed"    "sed -i 's/        return try {\$/        if (bearer().first.isBlank()) { down = NOT_DELIVERED; return ChatBackend.Link.Down(down) }\n        return try {/' $CM/FeedBackend.kt" "F10 FeedBackend stops on a blank bearer"
+mutant "the declared channels need the feed" "sed -i 's/val mirrorOwnsGroup =/val mirrorOwnsGroupX =/' $CM/CompositeBackend.kt" "F10 CompositeBackend lists the declared"
 mutant "routed follows redirects"          "sed -i 's/.followRedirects(false).followSslRedirects(false).addNetworkInterceptor/.addNetworkInterceptor/' ../$FHT" "F8 FleetHttp.routed follows redirects"
 mutant "a mesh 4xx stops"                  "sed -i 's/route == EndpointRoute.MESH \&\& r.code !in 200..299/false/' ../$FHT"            "F8 FleetHttp.routed follows redirects or does not let a mesh 4xx fall through"
 mutant "the plain leg follows redirects"   "sed -i 's/c.instanceFollowRedirects = false/c.instanceFollowRedirects = true/' ../$FLG"      "F8 the plain feed leg follows redirects"
@@ -154,11 +154,11 @@ mutant "the endpoints grant is not seeded" "sed -i '/cloudsuperintel\" to listOf
 mutant "the baseline says pending"         "sed -i 's/public_base\trouted/public_base\tpending/' ../$FUB"                             "F8 the fleet URL baseline"
 mutant "no recovery after a refresh"       "sed -i 's/        afterRefresh()$/        Unit/' $CM/TopicsModel.kt"                       "F9 TopicsModel does not recover"
 mutant "no retry on a network change"      "sed -i 's/model.networkChanged()/Unit/' $KT/ui/TopicsHost.kt"                             "F9 the host does not retry"
-mutant "the cursor is memory only"         "sed -i 's/override var cursor: Long/var cursorX: Long/' $KT/FeedBackend.kt"                 "F9 the feed store does not keep"
-mutant "the sign-in redirect reads as a refusal" "sed -i 's/if (e.signIn) return/if (false) return/; s/e.signIn/false/' $KT/FeedBackend.kt" "F9 the sign-in redirect"
+mutant "the cursor is memory only"         "sed -i 's/override var cursor: Long/var cursorX: Long/' $KT/FeedAndroid.kt"                 "F9 the feed store does not keep"
+mutant "the sign-in redirect reads as a refusal" "sed -i 's/if (e.signIn) return/if (false) return/; s/e.signIn/false/' $CM/FeedBackend.kt" "F9 the sign-in redirect"
 mutant "the mesh host is not allowed"      "sed -i '/c3-public-api.mesh/d' app/src/main/res/xml/network_security_config.xml"          "F5 the cleartext allowlist lacks"
-mutant "the feed attach is dropped"        "sed -i 's/override fun attach(/fun attachX(/' $KT/FeedBackend.kt"                          "F7 FeedBackend does not send an attachment"
-mutant "the feed attach uses no feed client" "sed -i 's/api.sendFile(/api.sendFileX(/' $KT/FeedBackend.kt"                             "F7 FeedBackend does not send an attachment"
+mutant "the feed attach is dropped"        "sed -i 's/override fun attach(/fun attachX(/' $CM/FeedBackend.kt"                          "F7 FeedBackend does not send an attachment"
+mutant "the feed attach uses no feed client" "sed -i 's/api.sendFile(/api.sendFileX(/' $CM/FeedBackend.kt"                             "F7 FeedBackend does not send an attachment"
 mutant "the send/file route is renamed"     "sed -i 's#/send/file#/send/fileX#' ../$FCL" "F7 the feed client does not post"
 mutant "the attach action is unwired"      "sed -i 's/onAttach = /onAttachX = /' $KT/ui/TopicsHost.kt"                                "F6 onAttach is not wired"
 mutant "the offline cache is unwired"      "sed -i 's/TopicsFileCache(/TopicsNoCache(/' $KT/ui/TopicsHost.kt"                         "F6 TopicsHost does not use TopicsFileCache("

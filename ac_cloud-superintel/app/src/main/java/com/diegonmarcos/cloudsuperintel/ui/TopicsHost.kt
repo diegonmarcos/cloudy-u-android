@@ -18,6 +18,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.diegonmarcos.cloudsuperintel.CompositeBackend
 import com.diegonmarcos.cloudsuperintel.FeedBackend
+import com.diegonmarcos.cloudsuperintel.create
 import com.diegonmarcos.cloudsuperintel.MattermostBackend
 import com.diegonmarcos.cloudsuperintel.R
 import com.diegonmarcos.cloudsuperintel.TopicsDecl

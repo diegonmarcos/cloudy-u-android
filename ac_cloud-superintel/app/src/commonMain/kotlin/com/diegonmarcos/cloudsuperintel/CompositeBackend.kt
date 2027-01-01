@@ -8,8 +8,8 @@ package com.diegonmarcos.cloudsuperintel
  * messages, one entry); with the feed down the mirror channels bind to the group as before. Every other Cloud Chat conversation stays.
  */
 class CompositeBackend(private val feed: FeedBackend, private val chat: ChatBackend, private val decl: TopicsDecl) : ChatBackend {
-    @Volatile private var feedUp = false
-    @Volatile private var chatUp = false
+    private var feedUp: Boolean by Guarded(false)
+    private var chatUp: Boolean by Guarded(false)
     private var feedLine = ""
     private var chatLine = ""
 
@@ -88,11 +88,11 @@ class CompositeBackend(private val feed: FeedBackend, private val chat: ChatBack
 
     /** Both live streams; a source that cannot start does not stop the other; the state is "up" while any is. */
     override fun live(onEvent: (ChatLive) -> Unit, onState: (Boolean) -> Unit): AutoCloseable {
-        val up = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
-        fun state(k: String, v: Boolean) { up[k] = v; onState(up.values.any { it }) }
+        val up = HashMap<String, Boolean>()
+        fun state(k: String, v: Boolean) { onState(locked(up) { up[k] = v; up.values.any { it } }) }
         val open = ArrayList<AutoCloseable>()
         if (feedUp) runCatching { feed.live(onEvent) { state(Sources.FEED, it) } }.getOrNull()?.let { open += it }
         if (chatUp) runCatching { chat.live(onEvent) { state(Sources.CHAT, it) } }.getOrNull()?.let { open += it }
-        return AutoCloseable { open.forEach { runCatching { it.close() } } }
+        return object : AutoCloseable { override fun close() { open.forEach { runCatching { it.close() } } } }
     }
 }
