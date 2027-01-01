@@ -64,7 +64,7 @@
     "mcps": 1
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-31T15:57:04Z"
+   "last_deploy": "2027-01-01T08:16:02Z"
   },
   {
    "name": "c3-infra",
@@ -74,12 +74,12 @@
    "counts": {
     "agents": 6,
     "skills": 1,
-    "rules": 77,
+    "rules": 78,
     "hooks": 11,
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-31T15:57:04Z"
+   "last_deploy": "2027-01-01T08:16:02Z"
   },
   {
    "name": "c3-infra",
@@ -94,7 +94,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-31T15:57:04Z"
+   "last_deploy": "2027-01-01T08:16:02Z"
   },
   {
    "name": "c3-infra",
@@ -109,7 +109,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-31T15:57:04Z"
+   "last_deploy": "2027-01-01T08:16:02Z"
   },
   {
    "name": "ponytail",
@@ -2451,7 +2451,7 @@
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2027-01-01T08:16:02Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2468,7 +2468,7 @@
    "guard": "scripts/guard.sh checks the agent frontmatter",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2027-01-01T08:16:02Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2485,7 +2485,7 @@
    "guard": "hook no-git-add-all",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2027-01-01T08:16:02Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2502,7 +2502,7 @@
    "guard": "hooks apply to agents too",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2027-01-01T08:16:02Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2519,7 +2519,7 @@
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2027-01-01T08:16:02Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2536,7 +2536,7 @@
    "guard": "guard.sh fails on any other mcp__ tool in an agent definition",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2027-01-01T08:16:02Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2553,7 +2553,7 @@
    "guard": "guard.sh, test-claude-sot.sh (router-only .mcp.json, deny list)",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2027-01-01T08:16:02Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2570,7 +2570,7 @@
    "guard": "cloudy-u-containers test-mcp-catalogue.mjs (both example searches must top-rank), facade.test.ts",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2027-01-01T08:16:02Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2582,12 +2582,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-agents-9",
-   "name": "Agents keep running until the owner writes stop (owner rule 2026-12-18). Only an explicit written stop ends an agent's work. When a container restart, a crash, a context reset or an interrupt of another step kills running agents, the orchestrator relaunches every one at once with a fresh brief, without asking. An agent that goes idle before its work is done (a queued or cancelled build, a decision another agent can take) is resumed or relaunched, never left idle.",
-   "why": "the owner had to ask again and again for work they never stopped.",
+   "name": "Fleet, GitHub and infra operations use the router's tools; a needed tool that does not exist is added to the router (with its test) instead of being worked around.",
+   "why": "owner order.",
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2027-01-01T08:16:02Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2599,12 +2599,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-agents-10",
-   "name": "Follow every build to green with no wait cap: a queued or cancelled run is not an end state; the agent keeps following the next run and fixes any red on the way. Decisions go to Fable, never to the owner; what needs something only the owner holds (a secret value, a private key, a GitHub setting the platform blocks) is recorded as metadata.owner_manual_steps in the ticket.",
-   "why": "hand-backs on pending runs stalled tickets.",
+   "name": "Agents keep running until the owner writes stop (owner rule 2026-12-18). Only an explicit written stop ends an agent's work. When a container restart, a crash, a context reset or an interrupt of another step kills running agents, the orchestrator relaunches every one at once with a fresh brief, without asking. An agent that goes idle before its work is done (a queued or cancelled build, a decision another agent can take) is resumed or relaunched, never left idle.",
+   "why": "the owner had to ask again and again for work they never stopped.",
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2027-01-01T08:16:02Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2616,12 +2616,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-agents-11",
-   "name": "Never loosen, re-baseline or delete another ticket's tests, limits, budgets or ratchets to get green: fix the code, or report the exact conflict.",
-   "why": "loosened checks let regressions through (#2148 be29f1ca).",
+   "name": "Follow every build to green with no wait cap: a queued or cancelled run is not an end state; the agent keeps following the next run and fixes any red on the way. Decisions go to Fable, never to the owner; what needs something only the owner holds (a secret value, a private key, a GitHub setting the platform blocks) is recorded as metadata.owner_manual_steps in the ticket.",
+   "why": "hand-backs on pending runs stalled tickets.",
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2027-01-01T08:16:02Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2633,12 +2633,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-agents-12",
-   "name": "One agent per app at a time (one agent editing Cloud SuperApp, one editing Cloud Store, ...); further work on that app queues behind it. Verification-only agents may run beside it.",
-   "why": "five agents in one app overwrote each other and left conflict markers on main.",
+   "name": "Never loosen, re-baseline or delete another ticket's tests, limits, budgets or ratchets to get green: fix the code, or report the exact conflict.",
+   "why": "loosened checks let regressions through (#2148 be29f1ca).",
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2027-01-01T08:16:02Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2650,12 +2650,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-agents-13",
-   "name": "Before briefing an agent, look up the owning repo of the page or service in `0_registry/repos.json` and name it in the brief, with the repos that only copy its data (e.g. Cloud > WebApps is owned by cloudy-h-webapps-mob, published through diegonmarcos.github.io; the SuperApp only embeds it).",
-   "why": "work was sent to the wrong repo.",
+   "name": "One agent per app at a time (one agent editing Cloud SuperApp, one editing Cloud Store, ...); further work on that app queues behind it. Verification-only agents may run beside it.",
+   "why": "five agents in one app overwrote each other and left conflict markers on main.",
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2027-01-01T08:16:02Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2667,12 +2667,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-agents-14",
-   "name": "Every change to a page the owner approved, a bug fix included, ships with a parity test against the version before it and, for web pages, a live browser check; \"green CI\" alone is not done.",
-   "why": "a fix narrowed WebApps to 17 tiles and the count-only test passed.",
+   "name": "Before briefing an agent, look up the owning repo of the page or service in `0_registry/repos.json` and name it in the brief, with the repos that only copy its data (e.g. Cloud > WebApps is owned by cloudy-h-webapps-mob, published through diegonmarcos.github.io; the SuperApp only embeds it).",
+   "why": "work was sent to the wrong repo.",
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2027-01-01T08:16:02Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2684,12 +2684,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-agents-15",
-   "name": "Follow the existing patterns (owner rule 2026-12-18). Any new page, section, row or card reuses the closest existing component and layout of the same app (or of the fleet's shared libs) as it is: same component, data source, filtering and look. Never invent a new layout when the app already has one for the same kind of content (e.g. Cloud > Apps > Last Apps is Phone > Apps > Last apps: one horizontally scrolling icon row). The brief names the pattern to copy, and the report shows the new UI side by side with it.",
-   "why": "invented layouts (Last Apps as a text list) shipped instead of the obvious existing one.",
+   "name": "Every change to a page the owner approved, a bug fix included, ships with a parity test against the version before it and, for web pages, a live browser check; \"green CI\" alone is not done.",
+   "why": "a fix narrowed WebApps to 17 tiles and the count-only test passed.",
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2027-01-01T08:16:02Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2701,12 +2701,29 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-agents-16",
+   "name": "Follow the existing patterns (owner rule 2026-12-18). Any new page, section, row or card reuses the closest existing component and layout of the same app (or of the fleet's shared libs) as it is: same component, data source, filtering and look. Never invent a new layout when the app already has one for the same kind of content (e.g. Cloud > Apps > Last Apps is Phone > Apps > Last apps: one horizontally scrolling icon row). The brief names the pattern to copy, and the report shows the new UI side by side with it.",
+   "why": "invented layouts (Last Apps as a text list) shipped instead of the obvious existing one.",
+   "guard": "none",
+   "description": "Agents and budget",
+   "version": "2.0.0",
+   "last_deploy": "2027-01-01T08:16:02Z",
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/agents.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-agents-17",
    "name": "One local clone per repo (owner rule 2026-12-18): /home/user/<repo>, never a second clone or scratch copy; agents take detached worktrees of it. The orchestrator still delegates by FOLDER: two agents may work in the same repo but never in the same folder, and every brief names the folders the agent owns.",
    "why": "duplicated clones filled the disk twice and lost work.",
    "guard": "hook no-git-add-all (explicit paths)",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2027-01-01T08:16:02Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -4584,10 +4601,19 @@
   }
  ],
  "mirror_sync": {
-  "checked": 49,
-  "in_sync": 49,
+  "checked": 48,
+  "in_sync": 40,
   "total": 63,
-  "drifted": [],
-  "checked_at": "2026-12-31T18:59:29Z"
+  "drifted": [
+   "lecole-42_back-algo",
+   "lecole-42_back-graphic",
+   "lecole-42_back-system",
+   "lecole-42_ops-mylibs",
+   "lecole-42_ml-agentic",
+   "lecole-42_ml-datascience",
+   "lecole-42_ml-machinelearning",
+   "lecole-42_cyber-cyberwarfare"
+  ],
+  "checked_at": "2027-01-01T08:53:27Z"
  }
 }
