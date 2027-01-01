@@ -1,40 +1,16 @@
 package com.diegonmarcos.cloudsuperintel
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import com.diegonmarcos.cloudsuperintel.res.Res
-import com.diegonmarcos.cloudsuperintel.res.win_cost
-import com.diegonmarcos.cloudsuperintel.res.win_cost_sub
-import com.diegonmarcos.cloudsuperintel.ui.AiPage
+import com.diegonmarcos.cloudsuperintel.ui.SiShell
 import com.diegonmarcos.cloudsuperintel.ui.SiTheme
-import com.diegonmarcos.cloudsuperintel.ui.SiWindow
-import com.diegonmarcos.cloudsuperintel.ui.TopicsScreen
-import com.diegonmarcos.cloudsuperintel.ui.WindowTags
 import com.diegonmarcos.fleet.platform.AppPlatform
-import com.diegonmarcos.fleet.platform.KitUnavailable
 import com.diegonmarcos.superapp.ai.AiWeb
-import com.diegonmarcos.superapp.ai.AiWebAccess
-import com.diegonmarcos.superapp.bottomnav.islandEntries
-import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
-import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
-import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
-import com.diegonmarcos.superapp.navbartop1.titleHierarchy
-import com.diegonmarcos.superapp.navbartop2.NavSectionLayout
-import com.diegonmarcos.superapp.themebg.themeBackground
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.jetbrains.compose.resources.stringResource
 
 /** The documents the generated page entry carries (app/build.gradle's fleetWebDocs), set before anything reads them. */
 internal object WebBaked {
@@ -46,6 +22,8 @@ internal object WebBaked {
     val phonePages: Set<String> by lazy { unavailable.getValue("phone_pages").jsonArray.map { it.jsonPrimitive.content }.toSet() }
 
     val gatewayUrl: String by lazy { Json.parseToJsonElement(doc("web_ai")).jsonObject.getValue("gateway_url").jsonPrimitive.content }
+    val version: String by lazy { Json.parseToJsonElement(doc("web_ai")).jsonObject.getValue("version").jsonPrimitive.content }
+    val sha: String by lazy { Json.parseToJsonElement(doc("web_ai")).jsonObject.getValue("sha").jsonPrimitive.content }
     val routingUrl: String by lazy { Json.parseToJsonElement(doc("web_ai")).jsonObject.getValue("routing_url").jsonPrimitive.content }
     val routerUrl: String by lazy { Json.parseToJsonElement(doc("web_ai")).jsonObject.getValue("router_url").jsonPrimitive.content }
 
@@ -59,10 +37,7 @@ internal object WebBaked {
     val aiPages: Map<String, AiPageSpec> by lazy { AiData.pages(doc("asset:ai/pages.json")) }
 }
 
-/**
- * The browser's MainActivity and shell: the fleet's bars over the same navigation declaration, the shared Topics screen, and on every
- * page whose screen is not in src/commonMain yet the declared notice (build.json::web.unavailable). [start] is "section" or "section/page".
- */
+/** The browser's MainActivity: it hands the page's documents to the libs and draws the same [SiShell]. [start] is "section" or "section/page". */
 @Composable
 fun AppRoot(platform: AppPlatform, start: String?) {
     remember(platform) {
@@ -70,59 +45,5 @@ fun AppRoot(platform: AppPlatform, start: String?) {
         AiWeb.gatewayUrl = WebBaked.gatewayUrl
         AiWeb.assets = WebBaked.assets()
     }
-    SiTheme {
-        val nav = Decl.nav
-        val asked = start?.split('/').orEmpty()
-        var section by rememberSaveable { mutableStateOf(nav.section(asked.getOrNull(0))?.id ?: nav.default()?.id ?: Decl.SECTION_SI) }
-        var page by rememberSaveable { mutableStateOf(asked.getOrNull(1)) }
-        val sec = nav.section(section)
-        val pageId = sec?.shownPage(page, WebBaked.aiPages.keys)
-        val topId = sec?.path(pageId)?.firstOrNull()?.id ?: pageId
-        fun open(sectionId: String, to: String?) { section = sectionId; page = to }
-        Box(Modifier.fillMaxSize().themeBackground(dark = true)) {
-            NavBarTopFirstRowScaffold(
-                title = sec?.label ?: AppConfig.APP_NAME,
-                hierarchy = sec?.let { titleHierarchy(it, pageId) }.orEmpty(),
-                sections = nav.sections,
-                onNavigate = { e -> open(e.sectionId, if (e.depth == 0) null else e.id) },
-                onAccount = rememberAccountLauncher(),
-                onConfigs = { open(Decl.SECTION_CONFIGS, null) },
-                onAi = { open(Decl.SECTION_SI, null) },
-                appName = AppConfig.APP_NAME,
-                dark = true,
-            ) {
-                NavBarBottomHost(entries = nav.islandEntries(), selectedId = section, onSelect = { open(it.id, null) }) {
-                    val body: @Composable () -> Unit = { Box(Modifier.fillMaxSize()) { WebPage(section, pageId, sec?.page(pageId)?.label) { open(section, it) } } }
-                    if (sec != null && sec.pages.isNotEmpty()) {
-                        // a tap on the tab already on (a CGC chat under Cloudy MCP KGs) goes back to that tab's page
-                        NavSectionLayout(sec, topId, onSelect = { if (it.id != topId) open(sec.id, it.id) }, onReselect = { open(sec.id, it.id) }, modifier = Modifier.fillMaxSize(), content = body)
-                    } else body()
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WebPage(section: String, pageId: String?, label: String?, onOpen: (String) -> Unit) {
-    if (section == Decl.SECTION_TOPICS && pageId == Decl.PAGE_TOPICS) {
-        // no chat source is connected in the page yet: the shared screen with nothing loaded, saying why
-        TopicsScreen(TopicsData(TopicsDecl.EMPTY, dm = null, groups = emptyList(), note = WebBaked.notice("topics")), onSend = { _, _ -> }, modifier = Modifier.fillMaxSize())
-    } else if (WebBaked.aiPages[pageId] != null) {
-        AiWebPage(WebBaked.aiPages.getValue(pageId!!), onOpen)
-    } else {
-        KitUnavailable(label, WebBaked.notice(if (pageId in WebBaked.phonePages) "phone" else "not_yet"), Modifier.fillMaxSize())
-    }
-}
-
-/** A declared AI page; the bearer row signs the gateway's status read on the API page, and its Cost button opens the Cost window. */
-@Composable
-private fun AiWebPage(spec: AiPageSpec, onOpen: (String) -> Unit) {
-    var cost by remember { mutableStateOf(false) }
-    val costPage = WebBaked.aiPages["cost"]
-    Column(Modifier.fillMaxSize()) {
-        if (spec.kind == AiData.KIND_APIS || spec.asset == McpDirectory.ASSET) AiWebAccess()
-        AiPage(spec, onCost = costPage?.let { { cost = true } }, onOpen = onOpen)
-    }
-    if (cost && costPage != null) SiWindow(stringResource(Res.string.win_cost), stringResource(Res.string.win_cost_sub), WindowTags.COST, { cost = false }) { AiPage(costPage) }
+    SiTheme { SiShell(start) }
 }

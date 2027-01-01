@@ -1,8 +1,5 @@
 package com.diegonmarcos.cloudsuperintel.ui
 
-import com.diegonmarcos.cloudsuperintel.observe
-import com.diegonmarcos.cloudsuperintel.observePages
-import com.diegonmarcos.cloudsuperintel.readPages
 import com.diegonmarcos.cloudsuperintel.SiOpen
 
 import androidx.compose.foundation.layout.Column
@@ -10,7 +7,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,26 +26,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.cloudsuperintel.AiData
-import com.diegonmarcos.cloudsuperintel.BuildConfig
 import com.diegonmarcos.cloudsuperintel.CgcLayout
 import com.diegonmarcos.cloudsuperintel.Decl
 import com.diegonmarcos.cloudsuperintel.AppConfig
 import com.diegonmarcos.cloudsuperintel.SiColors
 import org.jetbrains.compose.resources.StringResource
 import com.diegonmarcos.cloudsuperintel.SiAi
+import com.diegonmarcos.cloudsuperintel.siGatewayUrl
 import com.diegonmarcos.cloudsuperintel.shownPage
-import com.diegonmarcos.cloudsuperintel.TopicsDecl
-import com.diegonmarcos.cloudsuperintel.baked
-import android.content.Intent
-import android.net.Uri
-import com.diegonmarcos.superapp.fleetdata.FleetData
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import com.diegonmarcos.superapp.ai.AiAttachHost
 import com.diegonmarcos.superapp.ai.AiChatPage
 import com.diegonmarcos.superapp.ai.AiForumChat
@@ -57,6 +44,11 @@ import com.diegonmarcos.superapp.ai.AiCatalogue
 import com.diegonmarcos.superapp.ai.AiChatState
 import com.diegonmarcos.superapp.ai.AiComposerDecl
 import com.diegonmarcos.superapp.ai.AiDesign
+import com.diegonmarcos.superapp.ai.AiCtx
+import com.diegonmarcos.superapp.ai.aiOffMain
+import com.diegonmarcos.cloudsuperintel.bakedSectionsB64
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import com.diegonmarcos.superapp.ai.AiTaskCatalogue
 import com.diegonmarcos.superapp.ai.ForumSessions
 import com.diegonmarcos.superapp.ai.ForumTools
@@ -87,7 +79,6 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Send
-import com.diegonmarcos.cloudsuperintel.NotebookConfig
 import com.diegonmarcos.cloudsuperintel.Persona
 import com.diegonmarcos.superapp.bottomnav.TopBarDrawerWithActions
 import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
@@ -96,13 +87,10 @@ import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
 import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
 import com.diegonmarcos.superapp.navbartop1.titleHierarchy
 import com.diegonmarcos.superapp.navbartop2.NavSectionLayout
-import com.diegonmarcos.superapp.perms.PermsFixChip
-import com.diegonmarcos.superapp.perms.rememberPermsMissing
 import com.diegonmarcos.superapp.themebg.themeBackground
 import com.diegonmarcos.cloudsuperintel.res.Res
 import com.diegonmarcos.cloudsuperintel.res.about_body
 import com.diegonmarcos.cloudsuperintel.res.about_title
-import com.diegonmarcos.cloudsuperintel.res.ai_not_served
 import com.diegonmarcos.cloudsuperintel.res.backend_body
 import com.diegonmarcos.cloudsuperintel.res.backend_gateway
 import com.diegonmarcos.cloudsuperintel.res.backend_title
@@ -166,23 +154,26 @@ fun siAiTheme(): AiTheme = materialAiTheme(
  * The shell: the shared first row (Profile at the top right opens Cloud Account; the hamburger opens the sessions
  * drawer), the second row with the page icons, the bottom nav, the shared page gradient and the shared scroll collapse,
  * all from libs (#1154, #1157). Which sections and pages exist is build.json::ui, read through [Decl.nav].
+ * One shell for the APK and the web page; [start] is the page's "section/page" link there.
  */
+@OptIn(ExperimentalEncodingApi::class)
 @Composable
-fun SiShell() {
-    val ctx = LocalContext.current.applicationContext
+fun SiShell(start: String? = null) {
+    val ctx = siContext()
     // #1547 the personas and the notebook's knobs are served datasets: the default router and the default notebook config show while they load.
     val personas by produceState(SiAi.personas(ctx), ctx) { SiAi.observe(ctx).collect { value = SiAi.personas(ctx) } }
     val siDefault = SiAi.defaultId(ctx)
     val notebooks = remember { NotebookModel(ctx) }
-    LaunchedEffect(notebooks) { NotebookConfig.observe(ctx).collect { if (it != null) notebooks.cfg = it } }
+    LaunchedEffect(notebooks) { siNotebookConfig(ctx).collect { if (it != null) notebooks.cfg = it } }
     val nav = Decl.nav
     // #1562 the page declaration is a served dataset: no Context page until it is served (never a crash), then it appears.
-    val aiPages by produceState(AiData.readPages(ctx), ctx) { AiData.observePages(ctx).collect { if (it != null) value = it } }
-    var section by rememberSaveable { mutableStateOf(nav.default()?.id ?: Decl.SECTION_SI) }
-    var page by rememberSaveable { mutableStateOf<String?>(null) }
+    val aiPages by produceState(siReadPages(ctx), ctx) { siPages(ctx).collect { if (it != null) value = it } }
+    val linked = start?.split('/').orEmpty()
+    var section by rememberSaveable { mutableStateOf(nav.section(linked.getOrNull(0))?.id ?: nav.default()?.id ?: Decl.SECTION_SI) }
+    var page by rememberSaveable { mutableStateOf(linked.getOrNull(1)) }
     // #2503 the app's own Configs, drawn as Settings > Apps Configs: {Models, Backend} | the fleet-default tail (#1630).
     val sec = nav.section(section)?.let { s ->
-        if (s.id == Decl.SECTION_CONFIGS) s.copy(pages = com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions.withTail(s.pages)) else s
+        if (s.id == Decl.SECTION_CONFIGS) siConfigsSection(s) else s
     }
     // #2083 a page may be a container (Context > CGCs holds the persona chats): the page shown is its leaf, the top strip marks its top tab.
     // #2523 a page with its own data is shown as itself (Cloudy MCP KGs holds the CGC experts).
@@ -201,23 +192,22 @@ fun SiShell() {
     val composerDecl by produceState(AiComposerDecl("cloud-superintel", listOf("plus", "task", "specialist", "agent", "model", "effort", "mode", "plugins", "perf", "kg_apps", "weby_apps", "kg_infra", "kg_repos", "skills", "kg_store", "hooks", "more")), ctx) { AiComposerDecl.observe(ctx).collect { if (it != null) value = it } }
     // The Models pages need the model list and the task list the chat page would have loaded.
     if (sec?.id == Decl.SECTION_MODELS) LaunchedEffect(chat) {
-        if (chat.models.isEmpty()) chat.models = withContext(Dispatchers.IO) { runCatching { chat.host().models() }.getOrDefault(emptyList()) }
-        if (chat.tasks.isEmpty()) chat.tasks = withContext(Dispatchers.IO) { runCatching { AiCatalogue.load(ctx).tasks }.getOrDefault(emptyList()).ifEmpty { AiDesign.loadTasks(ctx) } }
+        if (chat.models.isEmpty()) chat.models = aiOffMain { runCatching { chat.host().models() }.getOrDefault(emptyList()) }
+        if (chat.tasks.isEmpty()) chat.tasks = aiOffMain { runCatching { AiCatalogue.load(ctx).tasks }.getOrDefault(emptyList()).ifEmpty { AiDesign.loadTasks(ctx) } }
     }
     val entries = nav.islandEntries()
     // The (+) menu's Files, Image and Camera: their Perms rows are libs:perms' (build.json::perms.needs), shown as "Fix in Perms" while missing.
-    val attachHost = remember { AiAttachHost(missing = { ids -> rememberPermsMissing(ids).map { it.id } }, fix = { ids -> PermsFixChip(ids, ATTACH_FEATURE) }) }
+    val attachHost = remember { AiAttachHost(missing = { ids -> siMissingPerms(ids) }, fix = { ids -> SiPermsFix(ids, ATTACH_FEATURE) }) }
     // #2503 Topics > Telegram is the owner's group topic: opened outside (the Telegram app when installed, else the browser); the page stays.
-    val activity = LocalContext.current
-    val telegramUrl by produceState("", ctx) { TopicsDecl.baked.telegramDataset.takeIf { it.isNotBlank() }?.let { ds -> FleetData.observe(ctx, ds) { TopicsDecl.telegramUrl(it) }.collect { value = it.orEmpty() } } }
-    val code = remember { com.diegonmarcos.cloudsuperintel.CodeLinks.fromSections(String(java.util.Base64.getDecoder().decode(BuildConfig.UI_SECTIONS_B64))) }
-    val tools = remember { com.diegonmarcos.cloudsuperintel.ToolsDecl.fromSections(String(java.util.Base64.getDecoder().decode(BuildConfig.UI_SECTIONS_B64))) }
+    val telegramUrl by produceState("", ctx) { siTelegramUrl(ctx).collect { value = it } }
+    val code = remember { com.diegonmarcos.cloudsuperintel.CodeLinks.fromSections(Base64.Default.decode(bakedSectionsB64).decodeToString()) }
+    val tools = remember { com.diegonmarcos.cloudsuperintel.ToolsDecl.fromSections(Base64.Default.decode(bakedSectionsB64).decodeToString()) }
     fun open(sectionId: String, pageId: String?) {
         // #2503 Tools > Store and Sensors open in Cloud Tools, as a Code page opens in Cloud Code.
-        if (sectionId == Decl.SECTION_TOOLS) tools.links.pages.firstOrNull { it.id == pageId }?.let { openCodeLink(activity, tools.app, it.link) }
+        if (sectionId == Decl.SECTION_TOOLS) tools.links.pages.firstOrNull { it.id == pageId }?.let { openCodeLink(ctx, tools.app, it.link) }
         // #2503 picking a Code page goes to that page of Cloud Code; this side keeps the page's row, which says so when it is not installed.
-        if (sectionId == Decl.SECTION_CODE) code.pages.firstOrNull { it.id == pageId }?.let { openCodeLink(activity, code.app, it.link) }
-        if (pageId == Decl.PAGE_TELEGRAM) openTelegram(activity, telegramUrl) else { section = sectionId; page = pageId }
+        if (sectionId == Decl.SECTION_CODE) code.pages.firstOrNull { it.id == pageId }?.let { openCodeLink(ctx, code.app, it.link) }
+        if (pageId == Decl.PAGE_TELEGRAM) openTelegram(ctx, telegramUrl) else { section = sectionId; page = pageId }
     }
     // The Cost window (#1854): the top-right icon opens it, and so does the SuperApp's AI badge (below).
     val windows = remember(aiPages) { siWindows(aiPages[PAGE_COST]) { AiPage(it) } }
@@ -256,6 +246,8 @@ fun SiShell() {
                 // The hamburger's left drawer: new chat, then the sessions (open, rename, delete).
                 TopBarDrawerWithActions { close -> AiSessionsPanel(chat, theme, onPicked = { if (persona == null) open(Decl.SECTION_SI, siDefault); close() }) }
                 val pageBody: @Composable () -> Unit = {
+                    Column(Modifier.fillMaxSize()) {
+                    SiAccess(sec?.id, pageId?.let { aiPages[it] })
                     Box(Modifier.fillMaxSize()) {
                         when (sec?.id) {
                             // SI (the router tab) is the chat surface: the left rail is the user's chat SESSIONS, the personas are a
@@ -266,7 +258,7 @@ fun SiShell() {
                                 NavSectionLayout(nb, pageId, onSelect = { page = it.id }, modifier = Modifier.fillMaxSize().testTag(SiTags.NOTEBOOK_ROW)) {
                                     NotebookPage(notebooks, pageId.orEmpty(), theme, { page = it }, NotebookIds(Decl.PAGE_NB_NOTEBOOKS, Decl.PAGE_NB_SOURCES, Decl.PAGE_NB_CHAT, Decl.PAGE_NB_STUDIO))
                                 }
-                            } else TopicsHost(Modifier.imePadding())
+                            } else SiTopics(Modifier.imePadding())
                             Decl.SECTION_CODE -> CodePage(code, pageId.orEmpty(), Modifier.fillMaxSize())
                             // #2503 Cloud Tools' pages: a drawn entry keeps its own strip of sub-pages; a linked one is its row into Cloud Tools.
                             Decl.SECTION_TOOLS -> sec?.pages?.firstOrNull { it.id == topId }?.let { top ->
@@ -275,7 +267,7 @@ fun SiShell() {
                                     CodePage(tools.links, top.id, Modifier.fillMaxSize(), Res.string.tools_opens, Res.string.tools_missing)
                                 } else {
                                     NavSectionLayout(com.diegonmarcos.superapp.bottomnav.NavSection(top.id, top.label, top.icon, top.pages), pageId, onSelect = { page = it.id }, modifier = Modifier.fillMaxSize().testTag(ToolsTags.ROW)) {
-                                        ToolsPages(tools, entry, pageId.orEmpty(), Modifier.fillMaxSize())
+                                        SiToolsPages(tools, entry, pageId.orEmpty(), Modifier.fillMaxSize())
                                     }
                                 }
                             }
@@ -298,15 +290,16 @@ fun SiShell() {
                                 Decl.PAGE_TOOLS_PICKERS -> AgentsPage(chat, theme, Modifier.fillMaxSize())
                                 Decl.PAGE_TOOLS_TASKS -> AiTaskCatalogue(chat, theme, composerDecl, Modifier.fillMaxSize())
                                 // #2217 the small models this phone can run locally when the C3 ML Routing gateway is off, per tier.
-                                Decl.PAGE_SPECIALISTS_LITE -> SpecialistsPage(com.diegonmarcos.cloudsuperintel.Specialists.LITE, theme, Modifier.fillMaxSize())
-                                Decl.PAGE_SPECIALISTS_TINY -> SpecialistsPage(com.diegonmarcos.cloudsuperintel.Specialists.TINY, theme, Modifier.fillMaxSize())
-                                "general", "perms", "privacy", "update", "health", "storage", "backup", "export", "agents", "cache", "logcat", "xray", "remote", "notifications" -> com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody(pageId.orEmpty())   // #2031 Cache & Data
+                                Decl.PAGE_SPECIALISTS_LITE -> SiSpecialists(lite = true, theme, Modifier.fillMaxSize())
+                                Decl.PAGE_SPECIALISTS_TINY -> SiSpecialists(lite = false, theme, Modifier.fillMaxSize())
+                                "general", "perms", "privacy", "update", "health", "storage", "backup", "export", "agents", "cache", "logcat", "xray", "remote", "notifications" -> SiConfigsBody(pageId.orEmpty(), sec?.page(pageId)?.label)   // #2031 Cache & Data
                                 Decl.PAGE_MODELS -> TextPage(Res.string.models_title, stringResource(Res.string.models_body)) { AiSettingsPickers(chat, theme) }
                                 Decl.PAGE_ROUTER -> RouterPage(Modifier.fillMaxSize())
-                                Decl.PAGE_BACKEND -> TextPage(Res.string.backend_title, stringResource(Res.string.backend_body) + "\n\n" + stringResource(Res.string.backend_gateway, BuildConfig.AI_GATEWAY_URL))
-                                Decl.PAGE_ABOUT -> TextPage(Res.string.about_title, stringResource(Res.string.about_body, BuildConfig.VERSION_NAME, BuildConfig.GIT_SHORT_SHA))
+                                Decl.PAGE_BACKEND -> TextPage(Res.string.backend_title, stringResource(Res.string.backend_body) + "\n\n" + stringResource(Res.string.backend_gateway, siGatewayUrl()))
+                                Decl.PAGE_ABOUT -> TextPage(Res.string.about_title, stringResource(Res.string.about_body, siVersionName, siShortSha))
                             }
                         }
+                    }
                     }
                 }
                 // The section's child pages in the mode it declares or the user chose in Configs (one row, two rows, side menu).
@@ -317,12 +310,6 @@ fun SiShell() {
             }
         }
     }
-}
-
-/** #2503 Open the declared group topic: Telegram claims the link when installed, else the browser does. */
-internal fun openTelegram(ctx: android.content.Context, url: String) {
-    if (url.isBlank()) android.widget.Toast.makeText(ctx, uiString(Res.string.ai_not_served), android.widget.Toast.LENGTH_LONG).show()
-    else runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 /** The pages.json key of the Cost window (the SuperApp badge's deep link names it too). */
@@ -340,7 +327,7 @@ private const val ATTACH_FEATURE = "chat"
  */
 @Composable
 private fun SiForum(
-    ctx: android.content.Context, personas: List<Persona>, theme: AiTheme, selected: String, onSelect: (String) -> Unit,
+    ctx: AiCtx, personas: List<Persona>, theme: AiTheme, selected: String, onSelect: (String) -> Unit,
     decl: AiComposerDecl, attachHost: AiAttachHost, windows: ForumWindows, modifier: Modifier,
 ) {
     val topics = remember(personas) {

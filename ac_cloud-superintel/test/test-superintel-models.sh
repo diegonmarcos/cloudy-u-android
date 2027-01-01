@@ -81,7 +81,7 @@ fleet = json.loads(read(os.path.join(root, "data/fleet/app-perms.json")))["apps"
 if fleet.get("needs") != needs: bad.append("M5 data/fleet/app-perms.json differs from build.json::perms (rerun cloud-android-perms-guard.py --write)")
 for f in ("AiAttachUi.kt", "AiAttachments.kt", "AiComposerBar.kt"):
     if re.search(r"requestPermissions|RequestPermission|ACTION_APPLICATION_DETAILS|pm grant", code(os.path.join(LK, f))): bad.append("M5 %s asks for a permission itself" % f)
-if "PermsFixChip" not in code(os.path.join(AK, "ui/SiShell.kt")): bad.append("M5 the app does not show the Fix in Perms chip")
+if "PermsFixChip" not in code(os.path.join(AK, "ui/SiSeamsAndroid.kt")) or "SiPermsFix(ids" not in code(os.path.join(CK, "ui/SiShell.kt")): bad.append("M5 the app does not show the Fix in Perms chip")
 
 # M6
 sot = os.environ.get("CLAUDE_SOT_DIR", "")

@@ -67,7 +67,7 @@
     "unavailable": {
       "not_yet": "This page is not in the web build yet. It works in the Cloud SuperIntel app on Android.",
       "phone": "This needs the phone: open it in the Cloud SuperIntel app on Android.",
-      "phone_pages": ["perms", "update", "health", "storage", "backup", "export", "cache", "logcat", "xray", "remote", "notifications", "specialists_lite", "specialists_tiny"],
+      "phone_pages": ["general", "perms", "update", "health", "storage", "backup", "export", "cache", "logcat", "xray", "remote", "notifications", "specialists_lite", "specialists_tiny"],
       "topics": "The web build is not signed in to a chat source yet: Topics works in the Cloud SuperIntel app on Android.",
       "media": "Video and audio play in the Cloud SuperIntel app on Android."
     }

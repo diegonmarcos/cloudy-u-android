@@ -95,7 +95,7 @@ for need in ("KitStoreRowLine(", "KitStoreName(", "KitStoreCaption(", "CloudKitT
     if need not in ui: bad.append("A5 AiScreens does not use %s" % need)
 if re.search(r"\b\d+(\.\d+)?\.sp\b|\bTextUnit\(|fontSize\s*=\s*\d", ui): bad.append("A5 AiScreens spells an sp literal: the type ramp is KitStoreRow's")
 if re.search(r"\bColor\(0x|Color\.(Red|Green|Blue|White|Black)", ui): bad.append("A5 AiScreens spells a colour literal")
-for d, f in ((kt, "AiData.kt"), (cm, "AiPages.kt"), (cm, "Apis.kt"), (cm, "Cost.kt"), (cm, "ui/AiScreens.kt"), (kt, "ui/SiShell.kt")):
+for d, f in ((kt, "AiData.kt"), (cm, "AiPages.kt"), (cm, "Apis.kt"), (cm, "Cost.kt"), (cm, "ui/AiScreens.kt"), (cm, "ui/SiShell.kt")):
     t = code(os.path.join(d, f))
     for name in ("Claude Account", "OpenRouter 1", "Dotfiles", "Plugins", "cloudy-c3-mcp", "settings.project"):
         if name in t: bad.append("A5 %s spells the data name %r: it is data" % (f, name))

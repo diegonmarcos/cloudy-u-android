@@ -59,7 +59,7 @@ for need in ("Agents.rows(Agents.declared(ctx), AiAgents.load(ctx))", "Agents.st
     if need not in pg: bad.append("G3 AgentsPage lacks %s" % need)
 if re.search(r"health\.second\s*\?:\s*return|if\s*\(\s*health\.second\s*==\s*null\s*\)\s*return|rows\s*=\s*if\s*\(health", pg): bad.append("G3 AgentsPage hides its rows behind the gateway")
 if "if (health == null) return AgentLive(AgentState.DOWN)" not in ag: bad.append("G3 a silent gateway must leave the agents listed as down")
-shell = code(os.path.join(kt, "ui/SiShell.kt"))
+shell = code(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/ui/SiShell.kt"))
 if "Decl.PAGE_TOOLS_PICKERS -> AgentsPage(chat, theme" not in shell: bad.append("G3 the Agents page is not the shell's Models > Agents")
 
 # G4
@@ -139,7 +139,7 @@ mutant "the status is not layered"    "sed -i 's/Agents.state(d, health.second)/
 mutant "a silent gateway empties it"  "sed -i 's/if (health == null) return AgentLive(AgentState.DOWN)/if (health == null) return AgentLive(AgentState.CHECKING)/' $CK/Agents.kt" "G3 a silent gateway must leave"
 mutant "Select does nothing"          "sed -i 's/chat.chooseAgent(d.id)/Unit/' $CK/ui/AgentsPage.kt" "G3 AgentsPage lacks chat.chooseAgent"
 mutant "the composer pickers go"      "sed -i 's/AiSettingsPickers(chat, theme)/Unit/' $CK/ui/AgentsPage.kt" "G3 AgentsPage lacks AiSettingsPickers"
-mutant "the shell shows the old page" "sed -i 's/AgentsPage(chat, theme, Modifier.fillMaxSize())/Unit/' $KT/ui/SiShell.kt" "G3 the Agents page is not the shell"
+mutant "the shell shows the old page" "sed -i 's/AgentsPage(chat, theme, Modifier.fillMaxSize())/Unit/' app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/ui/SiShell.kt" "G3 the Agents page is not the shell"
 mutant "OpenRouter account dropped"   "python3 -c \"${PYC}d['accounts']=[a for a in d['accounts'] if a['id']!='openrouter'];json.dump(d,open(p,'w'))\"" "G4 the API accounts lack openrouter"
 mutant "Claude Code account dropped"  "python3 -c \"${PYC}d['accounts']=[a for a in d['accounts'] if a['id']!='claude-code'];json.dump(d,open(p,'w'))\"" "G4 the API accounts lack claude-code"
 mutant "Google AGY account dropped"   "python3 -c \"${PYC}d['accounts']=[a for a in d['accounts'] if a['id']!='google-agy'];json.dump(d,open(p,'w'))\"" "G4 the API accounts lack google-agy"

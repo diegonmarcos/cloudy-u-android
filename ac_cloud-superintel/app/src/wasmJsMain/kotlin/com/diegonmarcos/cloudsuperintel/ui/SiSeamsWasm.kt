@@ -1,5 +1,19 @@
 package com.diegonmarcos.cloudsuperintel.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import com.diegonmarcos.cloudsuperintel.AiData
+import com.diegonmarcos.cloudsuperintel.AiPageSpec
+import com.diegonmarcos.cloudsuperintel.Decl
+import com.diegonmarcos.cloudsuperintel.McpDirectory
+import com.diegonmarcos.cloudsuperintel.ToolsDecl
+import com.diegonmarcos.cloudsuperintel.ToolsEntry
+import com.diegonmarcos.cloudsuperintel.TopicsData
+import com.diegonmarcos.cloudsuperintel.TopicsDecl
+import com.diegonmarcos.fleet.platform.KitUnavailable
+import com.diegonmarcos.superapp.ai.AiTheme
+import com.diegonmarcos.superapp.ai.AiWebAccess
+import com.diegonmarcos.superapp.bottomnav.NavSection
 import androidx.compose.runtime.remember
 import com.diegonmarcos.cloudsuperintel.OpenRouterModels
 import com.diegonmarcos.cloudsuperintel.OrSnapshot
@@ -100,3 +114,47 @@ internal fun siToolsModels(ctx: AiCtx): Flow<ModelsData?> = flowOf(runCatching {
 internal fun siToolsFleet(ctx: AiCtx): Flow<String?> = flowOf(WebBaked.doc("constellation-fleet"))
 
 internal actual fun siStamp(atMs: Long): String = kotlin.time.Instant.fromEpochMilliseconds(atMs).toString().take(16).replace('T', ' ') + " UTC"
+
+internal actual fun siReadPages(ctx: AiCtx): Map<String, AiPageSpec> = WebBaked.aiPages
+internal actual fun siPages(ctx: AiCtx): Flow<Map<String, AiPageSpec>?> = flowOf(WebBaked.aiPages)
+
+/** The served notebook config is a fleet dataset: the page keeps the default. */
+internal actual fun siNotebookConfig(ctx: AiCtx): Flow<NotebookConfig?> = flowOf(null)
+
+/** The group topic's link is fleet-private: no public page carries it. */
+internal actual fun siTelegramUrl(ctx: AiCtx): Flow<String> = flowOf("")
+internal actual fun openTelegram(ctx: AiCtx, url: String) = Unit
+
+internal actual fun siConfigsSection(section: NavSection): NavSection = section
+
+@Composable
+internal actual fun SiConfigsBody(pageId: String, label: String?) =
+    KitUnavailable(label, WebBaked.notice(if (pageId in WebBaked.phonePages) "phone" else "not_yet"), Modifier.fillMaxSize())
+
+/** A browser has its own permission prompts: nothing to fix ahead of a pick. */
+@Composable
+internal actual fun siMissingPerms(ids: List<String>): List<String> = emptyList()
+
+@Composable
+internal actual fun SiPermsFix(ids: List<String>, feature: String) = Unit
+
+@Composable
+internal actual fun SiTopics(modifier: Modifier) {
+    // no chat source is connected in the page yet: the shared screen with nothing loaded, saying why
+    TopicsScreen(TopicsData(TopicsDecl.EMPTY, dm = null, groups = emptyList(), note = WebBaked.notice("topics")), onSend = { _, _ -> }, modifier = modifier.fillMaxSize())
+}
+
+@Composable
+internal actual fun SiToolsPages(tools: ToolsDecl, entry: ToolsEntry, pageId: String, modifier: Modifier) = ToolsPages(tools, entry, pageId, modifier)
+
+@Composable
+internal actual fun SiSpecialists(lite: Boolean, theme: AiTheme, modifier: Modifier) = KitUnavailable(null, WebBaked.notice("phone"), modifier)
+
+/** The chat, the models and the pages that ask the fleet take the bearer the person gives this page. */
+@Composable
+internal actual fun SiAccess(sectionId: String?, page: AiPageSpec?) {
+    if (sectionId == Decl.SECTION_SI || sectionId == Decl.SECTION_MODELS || page?.kind == AiData.KIND_APIS || page?.asset == McpDirectory.ASSET) AiWebAccess()
+}
+
+internal actual val siVersionName: String get() = WebBaked.version
+internal actual val siShortSha: String get() = WebBaked.sha

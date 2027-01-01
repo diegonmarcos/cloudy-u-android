@@ -32,7 +32,7 @@ got = [(p["label"], p["icon"], [(c["label"], c["icon"]) for c in p["pages"] + p.
 if got != want: bad.append("T2 the Tools pages are not Cloud Tools' bar: %r != %r" % (got, want))
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsuperintel")
 page = read(os.path.join(kt, "ui/ToolsPages.kt")) + read(os.path.join(kt, "ui/SiSeamsAndroid.kt"))
-shell = read(os.path.join(kt, "ui/SiShell.kt"))
+shell = read(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/ui/SiShell.kt"))
 toolshell = read(os.path.join(tools_dir, "app/src/main/java/com/diegonmarcos/cloudtoolssmallllms/ui/ToolsShell.kt"))
 for name in ("ModelsPage", "MlsPage", "AppsPage"):
     imp = "import com.diegonmarcos.cloudtoolssmallllms.ui.%s\n" % name
