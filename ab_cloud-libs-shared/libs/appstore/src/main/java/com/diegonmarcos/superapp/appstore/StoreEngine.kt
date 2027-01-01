@@ -66,7 +66,7 @@ object StoreEngine {
                 onBusy = { BatchForeground.begin(app) },
                 onIdle = { BatchForeground.end(app); pruneAsync(app); StoreQueueControl.noteHistory(app) },
                 held = { pkg -> StoreQueueControl.downloadHeld(app, pkg) },
-                maxRounds = DownloadEngine.DEFAULT_ROUNDS,
+                maxRounds = maxRounds,
                 online = { online(app) },
             )
             engine = e
@@ -86,8 +86,11 @@ object StoreEngine {
     private fun online(ctx: Context): Boolean =
         runCatching { ctx.getSystemService(ConnectivityManager::class.java).activeNetwork != null }.getOrDefault(true)
 
-    /** Tests only: drop the process-wide engine so the next [get] binds the CURRENT app's files dir and cache (each Robolectric test has its own). */
-    fun resetForTest() = synchronized(this) { engine = null; asked.clear() }
+    private var maxRounds = DownloadEngine.DEFAULT_ROUNDS
+
+    /** Tests only: drop the process-wide engine so the next [get] binds the CURRENT app's files dir and cache (each Robolectric test
+     *  has its own). [rounds] 0: a failed download is reported at once, not after minutes of retries (DownloadEngineTest covers those). */
+    fun resetForTest(rounds: Int = 0) = synchronized(this) { engine = null; asked.clear(); maxRounds = rounds }
 
     /** The engine if this process has built it yet, else null (never builds it). */
     fun engineOrNull(): DownloadEngine? = engine
