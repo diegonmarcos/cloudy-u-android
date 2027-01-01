@@ -45,8 +45,16 @@ import com.diegonmarcos.cloudmediacenter.pages.Section
 import com.diegonmarcos.cloudmediacenter.pages.library
 import com.diegonmarcos.cloudmediacenter.pages.places
 import com.diegonmarcos.cloudmediacenter.pages.section
+import com.diegonmarcos.cloudmediacenter.store.AppStore
+import com.diegonmarcos.cloudmediacenter.store.TabCfg
+import com.diegonmarcos.cloudmediacenter.sync.ParsedSources
+import com.diegonmarcos.cloudmediacenter.sync.SyncLibrary
+import com.diegonmarcos.cloudmediacenter.sync.dueForSync
+import com.diegonmarcos.cloudmediacenter.sync.parseSources
+import com.diegonmarcos.cloudmediacenter.sync.syncNow
 import com.diegonmarcos.cloudmediacenter.unavailable
 import com.diegonmarcos.fleet.platform.AppPlatform
+import com.diegonmarcos.fleet.platform.FleetClock
 import com.diegonmarcos.fleet.platform.PlatformTarget
 import kotlinx.coroutines.launch
 
@@ -67,12 +75,30 @@ fun AppRoot(platform: AppPlatform, start: String?) {
         val first = MediaState.start(catalog)
         mutableStateOf(if (start != null && catalog.tabs.any { it.id == start }) first.open(start) else first)
     }
+    var settings by remember { mutableStateOf(false) }
     val tab = catalog.tab(state.tab)
+    // #1469 the scheduled sync runs when the app is opened and the last one is older than the interval
+    LaunchedEffect(Unit) {
+        val store = AppStore(platform)
+        val due = store.schedule()
+        if (!dueForSync(due.schedule, due.last, FleetClock.nowMs())) return@LaunchedEffect
+        val repo = DataRepo(platform, dataUrl)
+        var parsed: ParsedSources? = null
+        repo.load("media-sources") { parsed = parseSources(it) }
+        parsed?.let { runCatching { syncNow(platform, repo, it) } }
+    }
     val page = tab.pages.firstOrNull { it.id == state.page() }
     MaterialTheme(colorScheme = darkColorScheme()) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
-                Text(state.address(catalog), Modifier.padding(12.dp))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.SpaceBetween) {
+                    Text(state.address(catalog), Modifier.padding(top = 12.dp))
+                    TextButton(onClick = { settings = true }) { Text("Settings") }
+                }
+                if (settings) {
+                    Settings(platform, DataRepo(platform, dataUrl)) { settings = false }
+                    return@Column
+                }
                 Strip {
                     FilterChip(page == null, { state = state.openPage(MediaState.FAVOURITES) }, { Text(tab.favourites.label) })
                     tab.pages.forEach { p -> FilterChip(p.id == page?.id, { state = state.openPage(p.id) }, { Text(p.label) }) }
@@ -103,7 +129,7 @@ fun AppRoot(platform: AppPlatform, start: String?) {
 }
 
 @Composable
-private fun Strip(content: @Composable () -> Unit) {
+internal fun Strip(content: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -142,6 +168,8 @@ private fun Favourites(platform: AppPlatform, dataUrl: String, tab: String) {
     var query by remember(tab) { mutableStateOf(Query()) }
     var movie by remember(tab) { mutableStateOf("") }
     var store by remember { mutableStateOf(MusicStore()) }
+    var cfg by remember(tab) { mutableStateOf(TabCfg()) }
+    var synced by remember { mutableStateOf(SyncLibrary()) }
     var folder by remember(tab) { mutableStateOf("") }
     var opened by remember(tab) { mutableStateOf<Opened?>(null) }
     var ask by remember(tab) { mutableStateOf<Ask?>(null) }
@@ -150,11 +178,21 @@ private fun Favourites(platform: AppPlatform, dataUrl: String, tab: String) {
 
     LaunchedEffect(tab, attempt) {
         offline = false
-        if (tab == "music") store = MusicStore.parse(platform.files.readText(STORE_FILE))
+        val kept = AppStore(platform)
+        cfg = kept.cfg(tab)
+        if (tab == "music") {
+            store = MusicStore.parse(platform.files.readText(STORE_FILE))
+            synced = kept.library()
+        }
         val known = repo.load(file) { text ->
             runCatching {
-                content = section(tab, text)
-                if (tab == "music") music = PageJson.decodeFromString(MusicData.serializer(), text)
+                val page = section(tab, text, cfg)
+                content = page
+                query = query.copy(section = page.chips.firstOrNull { it.label == cfg.start || it.id == cfg.start }?.id.orEmpty())
+                if (tab == "music") {
+                    val data = PageJson.decodeFromString(MusicData.serializer(), text)
+                    music = if (cfg.search.isEmpty()) data else data.copy(search = cfg.search)
+                }
             }.onFailure { failed = it.message.orEmpty() }
         }
         offline = !known
@@ -179,7 +217,7 @@ private fun Favourites(platform: AppPlatform, dataUrl: String, tab: String) {
         }
         return
     }
-    val lib = remember(music) { music?.let { library(it) } }
+    val lib = remember(music, synced) { music?.let { library(it, synced) } }
     val model = music?.let { data -> lib?.let { l -> MusicModel(data, l, store) { next ->
         store = next
         scope.launch { platform.files.writeText(STORE_FILE, next.text()) }
@@ -224,7 +262,7 @@ private fun Favourites(platform: AppPlatform, dataUrl: String, tab: String) {
             model != null && open != null -> {
                 if (open.type == "artist") Text(artistLine(meta, stream, open.ref), Modifier.padding(horizontal = 12.dp), color = dim())
                 TextButton(onClick = { ask = Ask.Menu(open.type, open.ref) }) { Text("⋯ Folders") }
-                Page(openedBlocks(model, open), taps)
+                Page(openedBlocks(model, open), taps, cfg)
             }
             model != null && model.store.view == "folders" && query.playlist.isEmpty() -> FoldersView(
                 model, folder, query.q,
@@ -251,7 +289,7 @@ private fun Favourites(platform: AppPlatform, dataUrl: String, tab: String) {
                     ChartView(s, placed, query.q) { opened = Opened("artist", it) }
                 }
             }
-            else -> Page(shown.blocks(query), taps)
+            else -> Page(shown.blocks(query), taps, cfg)
         }
     }
     val dialog = ask
@@ -261,6 +299,6 @@ private fun Favourites(platform: AppPlatform, dataUrl: String, tab: String) {
 }
 
 @Composable
-private fun Page(blocks: List<com.diegonmarcos.cloudmediacenter.pages.Block>, taps: Taps) {
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp)) { blockItems(blocks, taps) }
+private fun Page(blocks: List<com.diegonmarcos.cloudmediacenter.pages.Block>, taps: Taps, cfg: TabCfg) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp)) { blockItems(blocks, taps, cfg) }
 }

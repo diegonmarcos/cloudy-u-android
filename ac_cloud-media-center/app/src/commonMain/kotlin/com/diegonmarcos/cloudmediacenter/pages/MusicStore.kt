@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudmediacenter.pages
 
+import com.diegonmarcos.cloudmediacenter.sync.SyncLibrary
+
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -144,25 +146,25 @@ data class Library(
 /** An album's ref: artist, a unit separator, album (as the web page stored it). */
 const val ALBUM_SEP = "\u001F"
 
-fun library(data: MusicData): Library {
+fun library(data: MusicData, synced: SyncLibrary = SyncLibrary()): Library {
     val lists = LinkedHashMap<String, LibPlaylist>()
     val artists = LinkedHashMap<String, MutableList<List<String>>>()
     val albums = LinkedHashMap<String, MutableList<List<String>>>()
-    data.sections.forEach { s ->
-        s.folders.forEach { f ->
-            f.playlists.forEach { p ->
-                val ref = "${f.name}/${p.name}"
-                lists[ref] = LibPlaylist(p.name, f.name, lists[ref]?.items.orEmpty() + p.items)
-                p.items.forEach { t ->
-                    val artist = t.getOrElse(1) { "" }
-                    if (artist.isNotEmpty()) {
-                        artists.getOrPut(artist) { mutableListOf() }.add(t)
-                        val album = t.getOrElse(2) { "" }
-                        if (album.isNotEmpty()) albums.getOrPut(artist + ALBUM_SEP + album) { mutableListOf() }.add(t)
-                    }
-                }
+    fun add(ref: String, name: String, sub: String, items: List<List<String>>) {
+        lists[ref] = LibPlaylist(name, sub, lists[ref]?.items.orEmpty() + items)
+        items.forEach { t ->
+            val artist = t.getOrElse(1) { "" }
+            if (artist.isNotEmpty()) {
+                artists.getOrPut(artist) { mutableListOf() }.add(t)
+                val album = t.getOrElse(2) { "" }
+                if (album.isNotEmpty()) albums.getOrPut(artist + ALBUM_SEP + album) { mutableListOf() }.add(t)
             }
         }
+    }
+    data.sections.forEach { s -> s.folders.forEach { f -> f.playlists.forEach { add("${f.name}/${it.name}", it.name, f.name, it.items) } } }
+    // synced music playlists are part of the library
+    synced.playlists.filter { it.area == "music" }.forEach { p ->
+        add(p.id, p.title, p.source, p.items.map { listOf(it.title, it.artist, it.album) })
     }
     return Library(lists, artists, albums)
 }

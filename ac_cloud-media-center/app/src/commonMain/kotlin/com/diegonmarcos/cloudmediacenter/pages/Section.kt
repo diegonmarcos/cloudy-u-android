@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudmediacenter.pages
 
+import com.diegonmarcos.cloudmediacenter.store.TabCfg
+
 /** One tab's favourites page: its data, its header, its chips and what it draws. */
 class Section(
     val sub: String,
@@ -19,24 +21,24 @@ private const val IMDB = "https://www.imdb.com/title/"
 
 private fun chips(names: List<String>) = names.map { SectionChip(it, it) }
 
-fun section(tab: String, text: String): Section = when (tab) {
+fun section(tab: String, text: String, cfg: TabCfg = TabCfg()): Section = when (tab) {
     "music" -> PageJson.decodeFromString(MusicData.serializer(), text).let { d ->
         Section(
             "${plural(d.profile.tracks, "track")} on TIDAL", "Search tracks or artists",
-            chips(d.sections.map { it.name }), { musicBlocks(d, it) },
+            chips(d.sections.map { it.name }), { musicBlocks(if (cfg.search.isEmpty()) d else d.copy(search = cfg.search), it) },
         )
     }
     "videos" -> PageJson.decodeFromString(VideosData.serializer(), text).let { d ->
         Section(
             "${plural(d.playlists.size, "playlist")} on YouTube", "Search videos",
-            chips(d.playlists.map { it.name }), { videoBlocks(d, it) },
+            chips(d.playlists.map { it.name }), { videoBlocks(d, it, cfg.durations) },
         )
     }
     "gallery" -> PageJson.decodeFromString(GalleryData.serializer(), text).let { d ->
-        Section("${plural(d.boards.size, "board")} on Pinterest", "Search boards", emptyList(), { galleryBlocks(d, it) })
+        Section("${plural(d.boards.size, "board")} on Pinterest", "Search boards", emptyList(), { galleryBlocks(if (cfg.profileUrl.isEmpty()) d else d.copy(profileUrl = cfg.profileUrl), it) })
     }
     "books" -> PageJson.decodeFromString(BooksData.serializer(), text).let { d ->
-        Section("${plural(d.books.size, "book")} on the shelf", "Search title or author", emptyList(), { bookBlocks(d, it) })
+        Section("${plural(d.books.size, "book")} on the shelf", "Search title or author", emptyList(), { bookBlocks(d, it, cfg.covers) })
     }
     "feed" -> PageJson.decodeFromString(FeedData.serializer(), text).let { d ->
         val kinds = d.items.map { mapOf("markdown" to "Article", "article" to "Link", "tweet" to "Post", "rss" to "RSS")[it.type] ?: it.type }

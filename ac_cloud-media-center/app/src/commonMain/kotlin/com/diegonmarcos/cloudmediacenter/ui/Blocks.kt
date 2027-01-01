@@ -40,6 +40,7 @@ import com.diegonmarcos.cloudmediacenter.pages.Card
 import com.diegonmarcos.cloudmediacenter.pages.PostView
 import com.diegonmarcos.cloudmediacenter.pages.Shape
 import com.diegonmarcos.cloudmediacenter.pages.Track
+import com.diegonmarcos.cloudmediacenter.store.TabCfg
 
 /** What a tap inside a page does. */
 class Taps(val open: (String) -> Unit, val playlist: (String) -> Unit, val movie: (String) -> Unit, val back: () -> Unit)
@@ -54,7 +55,17 @@ fun colorOf(text: String): Color = when {
     else -> Color(0xFF2A3142L)
 }
 
-fun LazyListScope.blockItems(blocks: List<Block>, taps: Taps) {
+/** Cards per row for the chosen card size. */
+private fun columns(shape: Shape, size: String): Int {
+    val normal = if (shape == Shape.POSTER) POSTER_COLUMNS else COLUMNS
+    return when (size) {
+        "small" -> normal + 1
+        "large" -> normal - 1
+        else -> normal
+    }
+}
+
+fun LazyListScope.blockItems(blocks: List<Block>, taps: Taps, cfg: TabCfg = TabCfg()) {
     blocks.forEach { block ->
         when (block) {
             is Block.Heading -> item { SectionTitle(block.text) }
@@ -65,7 +76,7 @@ fun LazyListScope.blockItems(blocks: List<Block>, taps: Taps) {
                     }
                 }
             } else {
-                val columns = if (block.shape == Shape.POSTER) POSTER_COLUMNS else COLUMNS
+                val columns = columns(block.shape, cfg.size)
                 items(block.cards.chunked(columns)) { row ->
                     Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         row.forEach { CardTile(it, block.shape, taps, Modifier.weight(1f)) }
@@ -74,7 +85,7 @@ fun LazyListScope.blockItems(blocks: List<Block>, taps: Taps) {
                 }
             }
             is Block.Tracks -> items(block.rows) { TrackRow(it, taps) }
-            is Block.Article -> item { Article(block.post, taps) }
+            is Block.Article -> item { Article(block.post, taps, cfg.expand) }
             is Block.Back -> item { TextButton(onClick = taps.back) { Text(block.label) } }
             is Block.Link -> item { Button(onClick = { taps.open(block.url) }) { Text(block.label) } }
             is Block.Empty -> item {
@@ -161,8 +172,8 @@ fun markdownLines(source: String): List<Pair<String, String>> {
 }
 
 @Composable
-private fun Article(post: PostView, taps: Taps) {
-    var open by remember(post.id) { mutableStateOf(false) }
+private fun Article(post: PostView, taps: Taps, expand: Boolean) {
+    var open by remember(post.id, expand) { mutableStateOf(expand) }
     Column(
         Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant).padding(14.dp),
