@@ -32,6 +32,7 @@ ai = os.path.join(app, "app/src/main/assets/ai")
 fx = os.path.join(app, "test/fixtures")   # #1566 fleet-private served datasets (apis, cost): synthetic sample fixtures
 fl = os.path.join(app, "../data/fleet/app/com.diegonmarcos.cloudsuperintel")   # #1562 pages, mcp and plugins are served datasets
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsuperintel")
+cm = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel")   # #2490 the shared half
 lib = os.path.join(app, "..", "ab_cloud-libs-shared", "libs", "ai", "src", "main")
 sections = {s["id"]: s for s in bj["ui"]["sections"]}
 def pages(sec): return [p["id"] for p in sections.get(sec, {"pages": []})["pages"]]
@@ -79,7 +80,7 @@ if mcp_tools != [("ai/mcp.json", [".*"])]: bad.append("P2 MCP-Tools must be the 
 rows_total = sum(len(g["rows"]) for a in ("mcp.json", "dotfiles.json", "plugins.json") for g in groups(a))
 rows_shown = sum(len(g["rows"]) for (a, t), homes in shown.items() if a in ("mcp.json", "dotfiles.json", "plugins.json") for g in groups(a) if g["title"] == t)
 if rows_total != rows_shown: bad.append("P2 %d rows of the derived assets, %d shown" % (rows_total, rows_shown))
-aidata = code(os.path.join(kt, "AiData.kt")); screens = code(os.path.join(kt, "ui/AiScreens.kt"))
+aidata = code(os.path.join(kt, "AiData.kt")) + code(os.path.join(cm, "AiPages.kt")); screens = code(os.path.join(kt, "ui/AiScreens.kt"))
 if "keep.isEmpty() || keep.any { it.matches(" not in aidata: bad.append("P2 AiData no longer selects groups by full match")
 if "spec.sources.flatMap" not in screens: bad.append("P2 the rows page does not draw its declared sources")
 
@@ -141,7 +142,7 @@ if "tabExtra?.invoke(tab" not in lp: bad.append("P5 the catalogue does not draw 
 # P6 MCP-KG = the composer's KG homes, read from the shared design (no baked copy), so the page and the chips cannot drift
 if pj.get("mcp_kg") != {"kind": "kg"}: bad.append("P6 MCP-KG must be the kg page (the composer's KG homes)")
 if os.path.exists(os.path.join(ai, "mcp-kg.json")) or os.path.exists(os.path.join(fl, "mcp-kg.json")): bad.append("P6 mcp-kg.json is a baked copy of the design: the page reads libs:ai's design")
-for need in ("fun kgGroups(buckets: List<AiMcpBucket>, tabs: List<AiKgTab>)", "b.known.map", "it.kind != \"mcp\""):
+for need in ("fun AiData.kgGroups(buckets: List<AiMcpBucket>, tabs: List<AiKgTab>)", "b.known.map", "it.kind != \"mcp\""):
     if need not in aidata: bad.append("P6 AiData.kgGroups lost %s" % need)
 if "AiData.kgGroups(it.mcpBuckets, it.kgStoreTabs)" not in screens: bad.append("P6 the kg page does not read the composer's buckets and KG-Store tabs")
 if not design["mcp"]["buckets"] or not all(b["known"] for b in design["mcp"]["buckets"]): bad.append("P6 the design's KG buckets must each list their known servers")
@@ -168,6 +169,7 @@ mutant() {   # mutant <name> <shell edit run in the copy> <needle expected in th
   if out="$(check "$W/ac_cloud-superintel" 2>&1)"; then bad "mutant '$1' stayed green"; elif grep -q -- "$3" <<<"$out"; then ok "mutant '$1' is red ($3)"; else bad "mutant '$1' is red for the wrong reason: $out"; fi
 }
 KT=app/src/main/java/com/diegonmarcos/cloudsuperintel
+CM=app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel
 AI=app/src/main/assets/ai
 FX=test/fixtures
 FL=../data/fleet/app/com.diegonmarcos.cloudsuperintel
@@ -181,7 +183,7 @@ mutant "a Context page is renamed"   "sed -i 's/\"MCP-Tools\"/\"MCP\"/' build.js
 mutant "a dotfiles group is orphaned" "python3 -c \"${PYP}d['pages']['hooks']['sources'][1]['groups'].remove('.* · Permissions');json.dump(d,open(p,'w'))\"" "P2 group 'settings.project.json · Permissions' of dotfiles.json is on 0 Context pages"
 mutant "a group is shown twice"      "python3 -c \"${PYP}d['pages']['skills']['sources'][0]['groups'].append('Hooks');json.dump(d,open(p,'w'))\"" "P2 group 'Hooks' of plugins.json is on 2 Context pages"
 mutant "MCP-Tools drops a group"     "python3 -c \"${PYP}d['pages']['mcp']['sources'][0]['groups']=['Default.*'];json.dump(d,open(p,'w'))\"" "P2 MCP-Tools must be the whole"
-mutant "the page selection is lost"  "sed -i 's/keep.isEmpty() || keep.any { it.matches(/keep.isEmpty() || keep.all { it.matches(/' $KT/AiData.kt" "P2 AiData no longer selects"
+mutant "the page selection is lost"  "sed -i 's/keep.isEmpty() || keep.any { it.matches(/keep.isEmpty() || keep.all { it.matches(/' $CM/AiPages.kt" "P2 AiData no longer selects"
 mutant "Cost page is lost"           "python3 -c \"${PYP}del d['pages']['cost'];json.dump(d,open(p,'w'))\"" "P3 pages.json lost the cost page"
 mutant "a Cost row is lost"          "python3 -c \"${PYP}p='$FX/cost.json';d=json.load(open(p));d['rows']=[r for r in d['rows'] if r['openrouter']!='est_30d'];json.dump(d,open(p,'w'))\"" "P3 cost.json lost the est_30d row"
 mutant "the Daily table is lost"     "sed -i 's/AiTags.COST_DAILY/AiTags.COST_DAILX/g' $KT/ui/AiScreens.kt" "P3 AiScreens no longer draws AiTags.COST_DAILY"

@@ -1,5 +1,8 @@
 package com.diegonmarcos.cloudsuperintel.ui
 
+import com.diegonmarcos.cloudsuperintel.observe
+import com.diegonmarcos.cloudsuperintel.observePages
+import com.diegonmarcos.cloudsuperintel.readPages
 import com.diegonmarcos.cloudsuperintel.SiOpen
 
 import androidx.compose.foundation.layout.Column

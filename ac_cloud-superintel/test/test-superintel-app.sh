@@ -157,7 +157,7 @@ if bj["android"]["application_id"] != "com.diegonmarcos.cloudsuperintel": bad.ap
 # B6
 nb = data("notebook.json")
 if not nb["refusal"].strip() or "{{refusal}}" not in nb["grounding"]["system"]: bad.append("B6 the notebook declares no refusal line in its grounding prompt")
-notebook_kt = code(os.path.join(kt, "Notebook.kt"))
+notebook_kt = code(os.path.join(cm, "Notebook.kt"))
 if "fun check(" not in notebook_kt or "cfg.refusal" not in notebook_kt: bad.append("B6 Notebook.kt does not hold answers to their citations")
 for dp, dn, fn in [w for s_ in ("main", "commonMain") for w in os.walk(os.path.join(app, "app/src", s_))]:
     for f in fn:

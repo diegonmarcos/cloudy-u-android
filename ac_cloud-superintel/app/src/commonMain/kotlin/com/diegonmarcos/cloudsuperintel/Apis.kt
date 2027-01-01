@@ -1,7 +1,6 @@
 package com.diegonmarcos.cloudsuperintel
 
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.superapp.chat.json.*
 
 data class ApiLink(val label: String, val url: String)
 
@@ -48,4 +47,15 @@ object Apis {
     /** The token of one row, only from the private source and only when asked (a tap); a sample row has none to reveal. */
     fun reveal(cfg: ApiConfig, src: PrivateSource, r: ApiRow): String? =
         if (r.sample) null else src.get(cfg.tokenKey.replace("{id}", r.id))
+}
+
+/**
+ * The private store: where the values that must never be in this public repo come from at runtime (the cloud-me-pvt-configs
+ * private-data rule). The SuperApp's accountdata `secret` method is the one door (#2159; Cloud Account is retired) (the same one the other apps read the fleet bearer
+ * through, behind CONSTELLATION_DATA and the owner's per-package grant). Null when it is not reachable or holds no such key.
+ */
+fun interface PrivateSource {
+    fun get(key: String): String?
+
+    companion object
 }

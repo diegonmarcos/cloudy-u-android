@@ -1,10 +1,6 @@
 package com.diegonmarcos.cloudsuperintel
 
-import android.content.Context
-import com.diegonmarcos.superapp.fleetdata.FleetData
-import kotlinx.coroutines.flow.Flow
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.superapp.chat.json.*
 import kotlin.math.ln
 
 /** A user source: [kind] is note | url | doc; [text] is its full text, kept on the phone. */
@@ -57,11 +53,6 @@ data class NotebookConfig(
             urlMaxChars = 200000, docMime = listOf("text/plain", "text/markdown", "text/html", "text/csv", "application/json"),
         )
 
-        /** The served config, now and after every update Cloud Store announces; null while nothing valid is served (the caller shows [DEFAULT]). */
-        fun observe(ctx: Context): Flow<NotebookConfig?> = FleetData.observe(ctx, DATASET, own = true) { runCatching { parse(it) }.getOrNull() }
-
-        /** One blocking read of the served config (a few ms), else [DEFAULT]. */
-        fun current(ctx: Context): NotebookConfig = FleetData.get(ctx, DATASET, own = true) { runCatching { parse(it) }.getOrNull() } ?: DEFAULT
         fun parse(text: String): NotebookConfig {
             val r = JSONObject(text)
             val ret = r.getJSONObject("retrieval"); val g = r.getJSONObject("grounding"); val gen = r.getJSONObject("generators")
@@ -71,11 +62,11 @@ data class NotebookConfig(
             }.toList()
             val s = r.getJSONObject("sources")
             val sem = ret.optJSONObject("semantic")?.let { o ->
-                Semantic(o.getString("embed_model"), o.getString("rerank_model"), o.getInt("candidates"), o.getDouble("min_rerank"), o.getDouble("min_cosine"),
+                Semantic(o.getString("embed_model"), o.getString("rerank_model"), o.getInt("candidates"), o.getString("min_rerank").toDouble(), o.getString("min_cosine").toDouble(),
                     o.getInt("embed_batch"), o.getInt("probe_ms"), o.getInt("read_ms"), o.getInt("pdf_read_ms"), o.getLong("retry_after_ms"))
             }
             return NotebookConfig(
-                ret.getInt("chunk_chars"), ret.getInt("overlap_chars"), ret.getInt("top_k"), ret.getDouble("min_coverage"), ret.getDouble("k1"), ret.getDouble("b"),
+                ret.getInt("chunk_chars"), ret.getInt("overlap_chars"), ret.getInt("top_k"), ret.getString("min_coverage").toDouble(), ret.getString("k1").toDouble(), ret.getString("b").toDouble(),
                 refusal, g.getString("system").replace("{{refusal}}", refusal), g.getString("user"),
                 gen.getInt("max_source_chars"), gen.getString("system").replace("{{refusal}}", refusal), gens,
                 s.getInt("url_max_chars"), s.getJSONArray("doc_mime").let { a -> (0 until a.length()).map { a.getString(it) } },
@@ -244,28 +235,28 @@ data class ChatTurn(val role: String, val text: String, val grounded: Boolean = 
     val fromUser: Boolean get() = role == "user"
 }
 
-/** The notebooks in one JSON file (filesDir), read and written whole. */
-class NotebookStore(private val file: java.io.File) {
-    @Synchronized fun all(): List<NotebookDoc> = runCatching { parse(file.readText()) }.getOrDefault(emptyList())
-    @Synchronized fun put(d: NotebookDoc) = write(listOf(d) + all().filterNot { it.id == d.id })
-    @Synchronized fun delete(id: String) = write(all().filterNot { it.id == id })
-    private fun write(l: List<NotebookDoc>) { file.parentFile?.mkdirs(); file.writeText(toJson(l)) }
+/** The notebooks in one JSON file (filesDir on Android), read and written whole. */
+class NotebookStore(private val read: () -> String, private val save: (String) -> Unit) {
+    fun all(): List<NotebookDoc> = locked(this) { runCatching { parse(read()) }.getOrDefault(emptyList()) }
+    fun put(d: NotebookDoc) = locked(this) { write(listOf(d) + all().filterNot { it.id == d.id }) }
+    fun delete(id: String) = locked(this) { write(all().filterNot { it.id == id }) }
+    private fun write(l: List<NotebookDoc>) = save(toJson(l))
 
     companion object {
-        fun toJson(l: List<NotebookDoc>): String = JSONArray(l.map { d ->
+        fun toJson(l: List<NotebookDoc>): String = jsonArray(l.map { d ->
             JSONObject().put("id", d.id).put("name", d.name)
-                .put("sources", JSONArray(d.sources.map { JSONObject().put("id", it.id).put("title", it.title).put("kind", it.kind).put("text", it.text).put("origin", it.origin) }))
+                .put("sources", jsonArray(d.sources.map { JSONObject().put("id", it.id).put("title", it.title).put("kind", it.kind).put("text", it.text).put("origin", it.origin) }))
                 .put("chat", turns(d.chat)).put("outputs", turns(d.outputs))
         }).toString()
 
-        private fun turns(l: List<ChatTurn>) = JSONArray(l.map {
-            JSONObject().put("role", it.role).put("text", it.text).put("grounded", it.grounded).put("cited", JSONArray(it.cited)).put("title", it.title).put("passages", JSONArray(it.passages))
+        private fun turns(l: List<ChatTurn>) = jsonArray(l.map {
+            JSONObject().put("role", it.role).put("text", it.text).put("grounded", it.grounded).put("cited", jsonArray(it.cited)).put("title", it.title).put("passages", jsonArray(it.passages))
         })
 
         private fun readTurns(a: JSONArray?): List<ChatTurn> = a?.let { x ->
             (0 until x.length()).map { x.getJSONObject(it) }.map { o ->
                 ChatTurn(o.getString("role"), o.getString("text"), o.optBoolean("grounded", true),
-                    o.optJSONArray("cited")?.let { c -> (0 until c.length()).map { c.getInt(it) } } ?: emptyList(), o.optString("title"),
+                    o.optJSONArray("cited")?.let { c -> (0 until c.length()).map { c.getString(it).toInt() } } ?: emptyList(), o.optString("title"),
                     o.optJSONArray("passages")?.let { c -> (0 until c.length()).map { c.getString(it) } } ?: emptyList())
             }
         } ?: emptyList()

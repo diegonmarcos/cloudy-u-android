@@ -1,9 +1,6 @@
 package com.diegonmarcos.cloudsuperintel
 
-import android.content.Context
-import com.diegonmarcos.superapp.fleetdata.FleetData
-import kotlinx.coroutines.flow.Flow
-import org.json.JSONObject
+import com.diegonmarcos.superapp.chat.json.*
 
 /** One SI persona as the served `personas` dataset declares it. */
 data class Persona(
@@ -55,9 +52,6 @@ object Personas {
         require(all.any { it.id == d }) { "default persona $d is not declared" }
         return Served(all, d)
     }
-
-    fun observe(ctx: Context): Flow<Served?> = FleetData.observe(ctx, DATASET, own = true) { runCatching { parseServed(it) }.getOrNull() }
-    fun read(ctx: Context): Served? = FleetData.get(ctx, DATASET, own = true) { runCatching { parseServed(it) }.getOrNull() }
 
     fun parse(text: String): List<Persona> {
         val a = JSONObject(text).getJSONArray("personas")

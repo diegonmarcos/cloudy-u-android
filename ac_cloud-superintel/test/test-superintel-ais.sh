@@ -58,7 +58,7 @@ for r in apis["rows"]:
     if set(r) - {"id", "label", "provider", "login", "key_name", "token_masked", "created", "last_used", "links"}: bad.append("A2 row %s carries a field beyond the masked set (a token?)" % r.get("id"))
     if not r.get("login", "").endswith("@example.invalid"): bad.append("A2 row %s login is not a fake address" % r.get("id"))
 if not apis.get("private", {}).get("authority") or "{id}" not in apis["private"].get("token_key", ""): bad.append("A2 no private source declared for the real rows and the token")
-apis_kt = code(os.path.join(kt, "Apis.kt"))
+apis_kt = code(os.path.join(cm, "Apis.kt"))
 if "if (r.sample) null else src.get(" not in apis_kt: bad.append("A2 reveal does not come only from the private source")
 
 # A3
@@ -83,8 +83,8 @@ if os.path.isdir(sa):
 if "import com.diegonmarcos.superapp.notificationcenter.AiUsageClient" not in cost_kt or "import com.diegonmarcos.superapp.notificationcenter.AiUsageModel" not in cost_kt: bad.append("A4 Cost does not use the shared client and model")
 if "AiUsageClient.fetchAny" not in cost_kt: bad.append("A4 Cost does not fetch through AiUsageClient")
 for pat in (r"/ai/usage", r"HttpURLConnection", r"URL\(", r"OkHttp", r"https?://"):
-    for f in ("AiData.kt", "Apis.kt", "Cost.kt", "ui/AiScreens.kt"):
-        if re.search(pat, code(os.path.join(kt, f))): bad.append("A4 %s has its own %s: Cost reads through libs:ai-usage only" % (f, pat))
+    for d, f in ((kt, "AiData.kt"), (cm, "AiPages.kt"), (cm, "Apis.kt"), (kt, "Cost.kt"), (kt, "ui/AiScreens.kt")):
+        if re.search(pat, code(os.path.join(d, f))): bad.append("A4 %s has its own %s: Cost reads through libs:ai-usage only" % (f, pat))
 if "libs:ai-usage" not in bj["modules"] or "libs:ai-usage" not in bj["modules"]["app"]["depends_on"]: bad.append("A4 build.json does not link libs:ai-usage")
 if "project(':libs:ai-usage')" not in code(os.path.join(app, "app/build." + "gradle")): bad.append("A4 the app's build script does not link libs:ai-usage")
 if os.path.isdir(sa) and "project(':libs:ai-usage')" not in code(os.path.join(sa, "app/build." + "gradle")): bad.append("A4 the SuperApp's build script does not link libs:ai-usage")
@@ -95,8 +95,8 @@ for need in ("KitStoreRowLine(", "KitStoreName(", "KitStoreCaption(", "CloudKitT
     if need not in ui: bad.append("A5 AiScreens does not use %s" % need)
 if re.search(r"\b\d+(\.\d+)?\.sp\b|\bTextUnit\(|fontSize\s*=\s*\d", ui): bad.append("A5 AiScreens spells an sp literal: the type ramp is KitStoreRow's")
 if re.search(r"\bColor\(0x|Color\.(Red|Green|Blue|White|Black)", ui): bad.append("A5 AiScreens spells a colour literal")
-for f in ("AiData.kt", "Apis.kt", "Cost.kt", "ui/AiScreens.kt", "ui/SiShell.kt"):
-    t = code(os.path.join(kt, f))
+for d, f in ((kt, "AiData.kt"), (cm, "AiPages.kt"), (cm, "Apis.kt"), (kt, "Cost.kt"), (kt, "ui/AiScreens.kt"), (kt, "ui/SiShell.kt")):
+    t = code(os.path.join(d, f))
     for name in ("Claude Account", "OpenRouter 1", "Dotfiles", "Plugins", "cloudy-c3-mcp", "settings.project"):
         if name in t: bad.append("A5 %s spells the data name %r: it is data" % (f, name))
 if "pages.json" in code(os.path.join(cm, "Decl.kt")) or re.search(r'PAGE_(APIS|MCP|MCP_KG|DOTFILES|PLUGINS|HOOKS|SKILLS|COST)', code(os.path.join(cm, "Decl.kt"))): bad.append("A5 Decl.kt names an AIs or Cost page: they are data")
@@ -152,7 +152,7 @@ mutant "an API row is renamed"    "sed -i 's/OpenRouter 2/OpenRouter 3/' $FX/api
 mutant "a token is unmasked"      "sed -i '0,/••••-sample/s//plain/' $FX/apis.json"                            "A2 row .* token is not masked"
 mutant "a token field appears"    "sed -i '0,/\"token_masked\"/s//\"token\": \"x\", \"token_masked\"/' $FX/apis.json" "A2 row .* beyond the masked set"
 mutant "sample label dropped"     "sed -i 's/SAMPLE data only/data only/' $FX/apis.json"                       "A2 the bundled APIs are not labelled sample"
-mutant "reveal leaves the store"  "sed -i 's/if (r.sample) null else src.get(/if (r.sample) null else cfg.get(/' $KT/Apis.kt"  "A2 reveal does not come only"
+mutant "reveal leaves the store"  "sed -i 's/if (r.sample) null else src.get(/if (r.sample) null else cfg.get(/' $CM/Apis.kt"  "A2 reveal does not come only"
 mutant "a key shape is planted"   "echo '{\"k\": \"sk-or-v1-aaaaaaaaaaaaaaaaaaaaaaaa\"}' > $AI/planted.json"      "A3 planted.json holds a secret-shaped value"
 mutant "a bearer is planted"      "echo '// Bearer abcdefghijklmnopqrstuvwxyz012345' >> $KT/Cost.kt"           "A3 Cost.kt holds a secret-shaped value"
 mutant "badge base not in Cost"   "sed -i 's#/c3-infra-api#/other-api#' $FX/cost.json"                          "A4 the badge's endpoint"
@@ -163,7 +163,7 @@ mutant "lib not linked"           "sed -i \"s/project(':libs:ai-usage')/project(
 mutant "an sp literal creeps in"  "echo 'val x = 12.sp' >> $KT/ui/AiScreens.kt"                                 "A5 AiScreens spells an sp literal"
 mutant "a colour literal"         "echo 'val x = Color(0xFF000000)' >> $KT/ui/AiScreens.kt"                     "A5 AiScreens spells a colour literal"
 mutant "rows leave the Store row" "sed -i 's/KitStoreRowLine(/Foo(/g' $KT/ui/AiScreens.kt"                      "A5 AiScreens does not use KitStoreRowLine("
-mutant "a name is spelled"        "echo 'val n = \"Claude Account 1\"' >> $KT/Apis.kt"                          "A5 Apis.kt spells the data name"
+mutant "a name is spelled"        "echo 'val n = \"Claude Account 1\"' >> $CM/Apis.kt"                          "A5 Apis.kt spells the data name"
 mutant "a page id in Decl"        "echo 'const val PAGE_MCP = \"mcp\"' >> $CM/Decl.kt"                          "A5 Decl.kt names an AIs or Cost page"
 mutant "an env value appears"     "sed -i '0,/\"name only, value never shown\"/s//\"x\"/' $AI/dotfiles.json"    "A6 env row"
 mutant "an address appears"       "sed -i '0,/\"title\"/s//\"u\": \"http:\\/\\/10.0.0.6\", \"title\"/' $FL/mcp.json" "A6 mcp.json spells an address"
