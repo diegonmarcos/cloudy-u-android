@@ -35,6 +35,7 @@ import com.diegonmarcos.cloudsuperintel.ModelsDecl
 import com.diegonmarcos.cloudsuperintel.OrSnapshot
 import com.diegonmarcos.cloudsuperintel.UsageRow
 import com.diegonmarcos.cloudsuperintel.bakedSectionsB64
+import com.diegonmarcos.cloudsuperintel.nowMs
 import com.diegonmarcos.superapp.ai.AiChatState
 import com.diegonmarcos.superapp.ai.AiModelTabs
 import com.diegonmarcos.superapp.ai.AiTheme
@@ -46,7 +47,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
-import kotlin.time.Clock
 import kotlin.time.Instant
 
 /** The test tags of the #2524 Models pages. */
@@ -201,9 +201,6 @@ private fun <T> gateway(path: String, parse: (String) -> T?): Pair<Boolean, T?> 
     val v by produceState<Pair<Boolean, T?>>(false to null, path) { value = true to siGateway(ctx, path)?.let(parse) }
     return v
 }
-
-@OptIn(kotlin.time.ExperimentalTime::class)
-private fun nowMs(): Long = Clock.System.now().toEpochMilliseconds()
 
 private const val NO_ANSWER = "The router did not answer (mesh off, or no fleet bearer on this device)."
 

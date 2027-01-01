@@ -51,8 +51,8 @@ internal expect suspend fun siGateway(ctx: AiCtx, path: String): String?
 /** #2524 One keyless GET of a public address; null on any failure. */
 internal expect suspend fun siPublicGet(ctx: AiCtx, url: String): String?
 
-/** #2524 The fleet's ML catalogue where this platform is served it. */
-internal expect suspend fun siMlCatalog(ctx: AiCtx): com.diegonmarcos.superapp.fleetdata.MlCatalog?
+/** #2524 The tasks of the fleet's ML catalogue; null where this platform is not served it. */
+internal expect suspend fun siMlTasks(ctx: AiCtx): List<com.diegonmarcos.cloudsuperintel.MlTask>?
 
 /** #2524 Cloud Tools' model data (its apps), as the platform reads it. */
 internal expect fun siToolsModels(ctx: AiCtx): kotlinx.coroutines.flow.Flow<com.diegonmarcos.cloudtoolssmallllms.data.ModelsData?>

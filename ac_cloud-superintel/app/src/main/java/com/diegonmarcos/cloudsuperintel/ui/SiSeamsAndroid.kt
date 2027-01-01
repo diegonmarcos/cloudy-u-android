@@ -111,7 +111,10 @@ internal actual suspend fun siGateway(ctx: AiCtx, path: String): String? = withC
 
 internal actual suspend fun siPublicGet(ctx: AiCtx, url: String): String? = withContext(Dispatchers.IO) { runCatching { AiPublicFetch.get(url) }.getOrNull() }
 
-internal actual suspend fun siMlCatalog(ctx: AiCtx): com.diegonmarcos.superapp.fleetdata.MlCatalog? = withContext(Dispatchers.IO) { com.diegonmarcos.cloudsuperintel.Specialists.catalog(ctx) }
+internal actual suspend fun siMlTasks(ctx: AiCtx): List<com.diegonmarcos.cloudsuperintel.MlTask>? = withContext(Dispatchers.IO) {
+    com.diegonmarcos.cloudsuperintel.Specialists.catalog(ctx)?.rows?.filter { it.task.isNotBlank() }?.groupBy { it.task }?.entries?.sortedBy { it.key }
+        ?.map { (task, rows) -> com.diegonmarcos.cloudsuperintel.MlTask(task, rows.map { it.tier }.distinct(), rows.map { it.id }) }
+}
 
 @Composable
 internal actual fun rememberOrList(): OrList {
