@@ -55,8 +55,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-browser/"
    ],
-   "sha": "b6501f8d",
-   "date": "2026-12-31T15:41:38Z"
+   "sha": "c1418a20",
+   "date": "2026-12-31T22:41:57Z"
   },
   {
    "name": "cloud-c3",
@@ -75,8 +75,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-c3/"
    ],
-   "sha": "632a48ed",
-   "date": "2026-12-31T19:19:12Z"
+   "sha": "41df7e57",
+   "date": "2026-12-31T21:00:17Z"
   },
   {
    "name": "cloud-c3-webserver",
@@ -115,8 +115,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-calc/"
    ],
-   "sha": "d28ba6d9",
-   "date": "2026-12-31T16:19:00Z"
+   "sha": "fea3d5d4",
+   "date": "2026-12-31T21:02:27Z"
   },
   {
    "name": "cloud-camera",
@@ -249,8 +249,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-drive/"
    ],
-   "sha": "e90e435e",
-   "date": "2026-12-31T19:17:30Z"
+   "sha": "51e7b3e3",
+   "date": "2027-01-01T06:27:45Z"
   },
   {
    "name": "cloud-gallery",
@@ -363,8 +363,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-me/"
    ],
-   "sha": "16f917f7",
-   "date": "2026-12-31T19:23:14Z"
+   "sha": "82fec814",
+   "date": "2027-01-01T06:35:05Z"
   },
   {
    "name": "cloud-media-center",
@@ -519,8 +519,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-search/"
    ],
-   "sha": "86d9863a",
-   "date": "2026-12-31T12:48:47Z"
+   "sha": "bf2c5702",
+   "date": "2026-12-31T19:43:23Z"
   },
   {
    "name": "cloud-shopping",
@@ -589,14 +589,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "container",
-   "target": "calendar-radicale",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
+   "target": "",
    "reason": "",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-tasks/"
+   ],
+   "sha": "eb9d51d1",
+   "date": "2026-12-31T20:41:05Z"
   },
   {
    "name": "cloud-terminal-termux",
@@ -615,8 +617,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-terminal-termux/"
    ],
-   "sha": "0472bbbf",
-   "date": "2026-12-31T05:10:57Z"
+   "sha": "cd18e909",
+   "date": "2026-12-31T21:49:07Z"
   },
   {
    "name": "cloud-tools-small-llms",
@@ -635,8 +637,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-tools-small-llms/"
    ],
-   "sha": "ebb4e1ff",
-   "date": "2026-12-31T04:27:01Z"
+   "sha": "0b8eb7bd",
+   "date": "2026-12-31T21:48:44Z"
   },
   {
    "name": "cloud-vault",
@@ -673,8 +675,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-wallet/"
    ],
-   "sha": "4cd927cd",
-   "date": "2026-12-31T13:55:06Z"
+   "sha": "541ff96e",
+   "date": "2026-12-31T21:48:52Z"
   },
   {
    "name": "cloud-wiki",
@@ -693,8 +695,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-wiki/"
    ],
-   "sha": "1d532014",
-   "date": "2026-12-31T04:35:29Z"
+   "sha": "c8406b99",
+   "date": "2026-12-31T21:49:40Z"
   },
   {
    "name": "cg-omniverse",
@@ -773,8 +775,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/hardtech-biomed/"
    ],
-   "sha": "1a318d51",
-   "date": "2026-12-31T11:14:49Z"
+   "sha": "ca3b6b08",
+   "date": "2026-12-31T22:22:37Z"
   },
   {
    "name": "hardtech-cad",
@@ -793,8 +795,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/hardtech-cad/"
    ],
-   "sha": "4f138ddb",
-   "date": "2026-12-31T11:38:11Z"
+   "sha": "b438c488",
+   "date": "2026-12-31T22:24:07Z"
   }
  ],
  "js": [
@@ -1021,6 +1023,19 @@
    ]
   },
   {
+   "name": "pakriti",
+   "repo": "cloud-me-pub-profiles-prf-prs",
+   "path": "c_Circus/pakriti",
+   "project": "Unix_Cloud Me",
+   "cat1": "Profiles",
+   "cat2": "Pub",
+   "cat3": "",
+   "framework": "HTML",
+   "urls": [
+    "diegonmarcos.github.io/pakriti/"
+   ]
+  },
+  {
    "name": "cloud-browser",
    "repo": "cloudy-h-webapps-desk",
    "path": "",
@@ -1073,7 +1088,7 @@
    ]
   },
   {
-   "name": "cloud-code",
+   "name": "cloud-canvas",
    "repo": "cloudy-h-webapps-desk",
    "path": "",
    "project": "Unix_Cloudy-C3",
@@ -1082,11 +1097,11 @@
    "cat3": "",
    "framework": "HTML",
    "urls": [
-    "cloud-code.diegonmarcos.com/"
+    "cloud-canvas.diegonmarcos.com/"
    ]
   },
   {
-   "name": "cloud-dialer",
+   "name": "cloud-contacts",
    "repo": "cloudy-h-webapps-desk",
    "path": "",
    "project": "Unix_Cloudy-C3",
@@ -1095,7 +1110,7 @@
    "cat3": "",
    "framework": "HTML",
    "urls": [
-    "cloud-dialer.diegonmarcos.com/"
+    "cloud-contacts.diegonmarcos.com/"
    ]
   },
   {
@@ -1109,6 +1124,32 @@
    "framework": "HTML",
    "urls": [
     "cloud-drive.diegonmarcos.com/"
+   ]
+  },
+  {
+   "name": "cloud-inbox",
+   "repo": "cloudy-h-webapps-desk",
+   "path": "",
+   "project": "Unix_Cloudy-C3",
+   "cat1": "Repos",
+   "cat2": "WebApps",
+   "cat3": "",
+   "framework": "HTML",
+   "urls": [
+    "cloud-inbox.diegonmarcos.com/"
+   ]
+  },
+  {
+   "name": "cloud-mail",
+   "repo": "cloudy-h-webapps-desk",
+   "path": "",
+   "project": "Unix_Cloudy-C3",
+   "cat1": "Repos",
+   "cat2": "WebApps",
+   "cat3": "",
+   "framework": "HTML",
+   "urls": [
+    "cloud-mail.diegonmarcos.com/"
    ]
   },
   {
@@ -1164,32 +1205,6 @@
    ]
   },
   {
-   "name": "cloud-notes",
-   "repo": "cloudy-h-webapps-desk",
-   "path": "",
-   "project": "Unix_Cloudy-C3",
-   "cat1": "Repos",
-   "cat2": "WebApps",
-   "cat3": "",
-   "framework": "HTML",
-   "urls": [
-    "cloud-notes.diegonmarcos.com/"
-   ]
-  },
-  {
-   "name": "cloud-office",
-   "repo": "cloudy-h-webapps-desk",
-   "path": "",
-   "project": "Unix_Cloudy-C3",
-   "cat1": "Repos",
-   "cat2": "WebApps",
-   "cat3": "",
-   "framework": "HTML",
-   "urls": [
-    "cloud-office.diegonmarcos.com/"
-   ]
-  },
-  {
    "name": "cloud-search",
    "repo": "cloudy-h-webapps-desk",
    "path": "",
@@ -1200,6 +1215,19 @@
    "framework": "HTML",
    "urls": [
     "cloud-search.diegonmarcos.com/"
+   ]
+  },
+  {
+   "name": "cloud-shopping",
+   "repo": "cloudy-h-webapps-desk",
+   "path": "",
+   "project": "Unix_Cloudy-C3",
+   "cat1": "Repos",
+   "cat2": "WebApps",
+   "cat3": "",
+   "framework": "HTML",
+   "urls": [
+    "cloud-shopping.diegonmarcos.com/"
    ]
   },
   {
@@ -1216,6 +1244,32 @@
    ]
   },
   {
+   "name": "cloud-terminal-nix",
+   "repo": "cloudy-h-webapps-desk",
+   "path": "",
+   "project": "Unix_Cloudy-C3",
+   "cat1": "Repos",
+   "cat2": "WebApps",
+   "cat3": "",
+   "framework": "HTML",
+   "urls": [
+    "cloud-terminal-nix.diegonmarcos.com/"
+   ]
+  },
+  {
+   "name": "cloud-terminal-termux",
+   "repo": "cloudy-h-webapps-desk",
+   "path": "",
+   "project": "Unix_Cloudy-C3",
+   "cat1": "Repos",
+   "cat2": "WebApps",
+   "cat3": "",
+   "framework": "HTML",
+   "urls": [
+    "cloud-terminal-termux.diegonmarcos.com/"
+   ]
+  },
+  {
    "name": "cloud-tools-small-llms",
    "repo": "cloudy-h-webapps-desk",
    "path": "",
@@ -1226,19 +1280,6 @@
    "framework": "HTML",
    "urls": [
     "cloud-tools-small-llms.diegonmarcos.com/"
-   ]
-  },
-  {
-   "name": "cloud-vault",
-   "repo": "cloudy-h-webapps-desk",
-   "path": "",
-   "project": "Unix_Cloudy-C3",
-   "cat1": "Repos",
-   "cat2": "WebApps",
-   "cat3": "",
-   "framework": "HTML",
-   "urls": [
-    "cloud-vault.diegonmarcos.com/"
    ]
   },
   {
@@ -1266,6 +1307,19 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/",
     "mail.diegonmarcos.com"
+   ]
+  },
+  {
+   "name": "cloud-wiki",
+   "repo": "cloudy-h-webapps-desk",
+   "path": "",
+   "project": "Unix_Cloudy-C3",
+   "cat1": "Repos",
+   "cat2": "WebApps",
+   "cat3": "",
+   "framework": "HTML",
+   "urls": [
+    "cloud-wiki.diegonmarcos.com/"
    ]
   },
   {
@@ -1530,7 +1584,7 @@
    ]
   },
   {
-   "name": "cloud-code",
+   "name": "cloud-canvas",
    "repo": "diegonmarcos.github.io",
    "path": "",
    "project": "",
@@ -1539,7 +1593,20 @@
    "cat3": "",
    "framework": "HTML",
    "urls": [
-    "cloud-code.diegonmarcos.com/"
+    "cloud-canvas.diegonmarcos.com/"
+   ]
+  },
+  {
+   "name": "cloud-contacts",
+   "repo": "diegonmarcos.github.io",
+   "path": "",
+   "project": "",
+   "cat1": "",
+   "cat2": "",
+   "cat3": "",
+   "framework": "HTML",
+   "urls": [
+    "cloud-contacts.diegonmarcos.com/"
    ]
   },
   {
@@ -1569,6 +1636,19 @@
    ]
   },
   {
+   "name": "cloud-inbox",
+   "repo": "diegonmarcos.github.io",
+   "path": "",
+   "project": "",
+   "cat1": "",
+   "cat2": "",
+   "cat3": "",
+   "framework": "HTML",
+   "urls": [
+    "cloud-inbox.diegonmarcos.com/"
+   ]
+  },
+  {
    "name": "cloud-keyboard",
    "repo": "diegonmarcos.github.io",
    "path": "",
@@ -1579,6 +1659,19 @@
    "framework": "HTML",
    "urls": [
     "cloud-keyboard.diegonmarcos.com/"
+   ]
+  },
+  {
+   "name": "cloud-mail",
+   "repo": "diegonmarcos.github.io",
+   "path": "",
+   "project": "",
+   "cat1": "",
+   "cat2": "",
+   "cat3": "",
+   "framework": "HTML",
+   "urls": [
+    "cloud-mail.diegonmarcos.com/"
    ]
   },
   {
@@ -1647,19 +1740,6 @@
    ]
   },
   {
-   "name": "cloud-notes",
-   "repo": "diegonmarcos.github.io",
-   "path": "",
-   "project": "",
-   "cat1": "",
-   "cat2": "",
-   "cat3": "",
-   "framework": "HTML",
-   "urls": [
-    "cloud-notes.diegonmarcos.com/"
-   ]
-  },
-  {
    "name": "cloud-office",
    "repo": "diegonmarcos.github.io",
    "path": "",
@@ -1686,6 +1766,19 @@
    ]
   },
   {
+   "name": "cloud-shopping",
+   "repo": "diegonmarcos.github.io",
+   "path": "",
+   "project": "",
+   "cat1": "",
+   "cat2": "",
+   "cat3": "",
+   "framework": "HTML",
+   "urls": [
+    "cloud-shopping.diegonmarcos.com/"
+   ]
+  },
+  {
    "name": "cloud-store",
    "repo": "diegonmarcos.github.io",
    "path": "",
@@ -1709,6 +1802,19 @@
    "framework": "HTML",
    "urls": [
     "cloud-superapp.diegonmarcos.com/"
+   ]
+  },
+  {
+   "name": "cloud-superintel",
+   "repo": "diegonmarcos.github.io",
+   "path": "",
+   "project": "",
+   "cat1": "",
+   "cat2": "",
+   "cat3": "",
+   "framework": "HTML",
+   "urls": [
+    "cloud-superintel.diegonmarcos.com/"
    ]
   },
   {
@@ -1751,19 +1857,6 @@
    ]
   },
   {
-   "name": "cloud-vault",
-   "repo": "diegonmarcos.github.io",
-   "path": "",
-   "project": "",
-   "cat1": "",
-   "cat2": "",
-   "cat3": "",
-   "framework": "HTML",
-   "urls": [
-    "cloud-vault.diegonmarcos.com/"
-   ]
-  },
-  {
    "name": "cloud-wallet",
    "repo": "diegonmarcos.github.io",
    "path": "",
@@ -1774,6 +1867,19 @@
    "framework": "HTML",
    "urls": [
     "cloud-wallet.diegonmarcos.com/"
+   ]
+  },
+  {
+   "name": "cloud-wiki",
+   "repo": "diegonmarcos.github.io",
+   "path": "",
+   "project": "",
+   "cat1": "",
+   "cat2": "",
+   "cat3": "",
+   "framework": "HTML",
+   "urls": [
+    "cloud-wiki.diegonmarcos.com/"
    ]
   },
   {
@@ -1933,6 +2039,19 @@
    ]
   },
   {
+   "name": "search",
+   "repo": "diegonmarcos.github.io",
+   "path": "",
+   "project": "",
+   "cat1": "",
+   "cat2": "",
+   "cat3": "",
+   "framework": "HTML",
+   "urls": [
+    "search.diegonmarcos.com/"
+   ]
+  },
+  {
    "name": "suite",
    "repo": "diegonmarcos.github.io",
    "path": "",
@@ -1943,6 +2062,19 @@
    "framework": "HTML",
    "urls": [
     "suite.diegonmarcos.com/"
+   ]
+  },
+  {
+   "name": "lib-chronos",
+   "repo": "lib-chronos",
+   "path": ".",
+   "project": "Wiki_ModernSc",
+   "cat1": "Library-KG",
+   "cat2": "Library-KG",
+   "cat3": "",
+   "framework": "HTML",
+   "urls": [
+    "diegonmarcos.github.io/lib-chronos/"
    ]
   },
   {
@@ -1959,16 +2091,68 @@
    ]
   },
   {
-   "name": "Projects-Library-KG",
-   "repo": "Projects-Library-KG",
-   "path": ".",
-   "project": "",
-   "cat1": "",
-   "cat2": "",
+   "name": "creativelab-sauna",
+   "repo": "Projects-endeavours",
+   "path": "a_Companies/creativelab-sauna",
+   "project": "Projects_Endeavours",
+   "cat1": "Endeavours",
+   "cat2": "Endeavours",
    "cat3": "",
    "framework": "HTML",
    "urls": [
-    "diegonmarcos.github.io/lib-chronos/"
+    "diegonmarcos.github.io/creativelab-sauna/"
+   ]
+  },
+  {
+   "name": "education-sustainability",
+   "repo": "Projects-endeavours",
+   "path": "a_Companies/education-sustainability",
+   "project": "Projects_Endeavours",
+   "cat1": "Endeavours",
+   "cat2": "Endeavours",
+   "cat3": "",
+   "framework": "HTML",
+   "urls": [
+    "diegonmarcos.github.io/education-sustainability/"
+   ]
+  },
+  {
+   "name": "kombuchaspirits",
+   "repo": "Projects-endeavours",
+   "path": "a_Companies/kombuchaspirits",
+   "project": "Projects_Endeavours",
+   "cat1": "Endeavours",
+   "cat2": "Endeavours",
+   "cat3": "",
+   "framework": "HTML",
+   "urls": [
+    "diegonmarcos.github.io/kombuchaspirits/"
+   ]
+  },
+  {
+   "name": "terrariumsai",
+   "repo": "Projects-endeavours",
+   "path": "a_Companies/terrariumsai",
+   "project": "Projects_Endeavours",
+   "cat1": "Endeavours",
+   "cat2": "Endeavours",
+   "cat3": "",
+   "framework": "HTML",
+   "urls": [
+    "diegonmarcos.github.io/terrariumsai/"
+   ]
+  },
+  {
+   "name": "wellness-retreats",
+   "repo": "Projects-endeavours",
+   "path": "a_Companies/wellness-retreats",
+   "project": "Projects_Endeavours",
+   "cat1": "Endeavours",
+   "cat2": "Endeavours",
+   "cat3": "",
+   "framework": "HTML",
+   "urls": [
+    "diegonmarcos.github.io/wellness-retreats/"
    ]
   }
  ]
