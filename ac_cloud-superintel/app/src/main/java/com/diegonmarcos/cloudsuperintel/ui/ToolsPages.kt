@@ -4,10 +4,12 @@ import com.diegonmarcos.cloudsuperintel.PlatformBackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -71,7 +73,8 @@ fun ToolsPages(tools: ToolsDecl, entry: ToolsEntry, pageId: String, modifier: Mo
     val data by produceState<ModelsData?>(null, ctx) { siToolsModels(ctx).collect { value = it } }
     val fleet by produceState<String?>(null, ctx) { siToolsFleet(ctx).collect { value = it } }
     var view by remember { mutableStateOf(ModelsView.TABLE) }
-    Column(modifier) {
+    // the shared pages' uncoloured text takes the content colour, which no Surface sets under the shell
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { Column(modifier) {
         if (entry.kind == ToolsDecl.KIND_MLS) {
             val parsed = remember(fleet, tools) { fleet?.let { f -> runCatching { MlCatalogue.parse(f, tools.mlPages) } } }
             MlsPage(parsed?.getOrNull().orEmpty(), pageId, parsed?.exceptionOrNull()?.message ?: stringResource(Res.string.tools_loading).takeIf { parsed == null })
@@ -97,5 +100,5 @@ fun ToolsPages(tools: ToolsDecl, entry: ToolsEntry, pageId: String, modifier: Mo
             TextButton(onClick = open, modifier = Modifier.testTag(ToolsTags.OPEN)) { Text(stringResource(Res.string.tools_open_app)) }
             AppsPage(apps, pageId) { PlatformBackHandler(true, it) }
         }
-    }
+    } }
 }

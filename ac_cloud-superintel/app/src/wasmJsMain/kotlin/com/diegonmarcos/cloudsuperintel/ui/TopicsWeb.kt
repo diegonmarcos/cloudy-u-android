@@ -71,8 +71,11 @@ internal fun WebTopics(modifier: Modifier) {
         model.start()
         onDispose { model.stop() }
     }
+    // the feed words a missing bearer for the phone; a page is given it in the row above
+    fun here(line: String) = if (line == FeedBackend.NOT_DELIVERED) WebBaked.notice("topics") else line
+    val data = model.data.copy(note = here(model.data.note), sourceNotes = model.data.sourceNotes.mapValues { here(it.value) })
     TopicsScreen(
-        model.data, onSend = { c, t -> model.send(c, t) }, onOpen = model::opened, onVote = model::vote, modifier = modifier.fillMaxSize(),
+        data, onSend = { c, t -> model.send(c, t) }, onOpen = model::opened, onVote = model::vote, modifier = modifier.fillMaxSize(),
         onReply = { c, t, r -> model.send(c, t, r) }, onReact = model::react,
         onAttach = { c -> scope.launch { FleetPlatform.current.files.pick()?.let { f -> model.attach(c, f.name, f.bytes) {} } } },
         onLoadOlder = model::loadOlder, onRetry = model::flushOutbox, onDiscard = model::discard,

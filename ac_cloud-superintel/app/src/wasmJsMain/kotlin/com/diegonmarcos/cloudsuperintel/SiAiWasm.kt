@@ -14,9 +14,9 @@ import kotlinx.coroutines.flow.flowOf
 
 /* The browser's half of [SiAi]. */
 
-/** The served personas are a fleet dataset no public page carries: the SI router alone ([Personas.DEFAULT]). */
-internal actual fun siReadPersonas(ctx: AiCtx): Personas.Served? = null
-internal actual fun siObservePersonas(ctx: AiCtx): Flow<Personas.Served?> = flowOf(null)
+/** The personas as this build declares them (the file Cloud Store serves the phone, packed with the page): the router and the CGC experts. */
+internal actual fun siReadPersonas(ctx: AiCtx): Personas.Served? = runCatching { Personas.parseServed(WebBaked.doc("personas")) }.getOrNull()
+internal actual fun siObservePersonas(ctx: AiCtx): Flow<Personas.Served?> = flowOf(siReadPersonas(ctx))
 internal actual fun siSessions(ctx: AiCtx): AiSessionStore = AiFileSessions(AiFile("ai-sessions.json"))
 actual fun Agents.declared(ctx: AiCtx): List<AgentDecl> = AiWeb.assets[Agents.ASSET]?.let { runCatching { Agents.parse(it.decodeToString()) }.getOrNull() }.orEmpty()
 

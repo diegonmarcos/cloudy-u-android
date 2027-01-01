@@ -46,10 +46,11 @@
     "gh_asset": "Cloud-SuperIntel.wasm.zip",
     "portal_slug": "cloud-superintel",
     "size_budget_mb": 20,
-    "inputs": ["../ab_cloud-libs-shared/libs/ai/src/main/assets", "../aa_cloud-superapp/data/fleet-endpoints.json", "../aa_cloud-superapp/data/constellation-fleet.json", "../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "../ac_cloud-tools-small-llms/build.json"],
+    "inputs": ["../ab_cloud-libs-shared/libs/ai/src/main/assets", "../aa_cloud-superapp/data/fleet-endpoints.json", "../aa_cloud-superapp/data/constellation-fleet.json", "../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "../ac_cloud-tools-small-llms/build.json", "../data/fleet/app/com.diegonmarcos.cloudsuperintel/personas.json"],
     "ai": {"gateway_service": "ai-gateway", "_doc": "The gateway's public browser_url in the fleet declaration; the page holds no key, the person gives it the fleet bearer."},
     "docs": {
       "tools-models": "../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json",
+      "personas": "../data/fleet/app/com.diegonmarcos.cloudsuperintel/personas.json",
       "constellation-fleet": "../aa_cloud-superapp/data/constellation-fleet.json",
       "asset:agents/agents.json": "app/src/main/assets/agents/agents.json",
       "asset:ai/api-accounts.json": "app/src/main/assets/ai/api-accounts.json",
