@@ -83,7 +83,7 @@ object DlText {
 
     /** The one line a row or the Downloads panel shows for [j]. */
     fun line(j: DlJob): String = when (j.state) {
-        DlState.QUEUED -> if (j.failures > 0) "retrying (${j.failures}) · ${j.error}" else "queued"
+        DlState.QUEUED -> if (j.failures > 0) "retrying (${j.failures}) · ${j.error}" else j.error.ifEmpty { "queued" }
         DlState.RUNNING -> listOf(if (j.percent >= 0) "${j.percent}%" else "downloading", size(j.bytes) + (if (j.total > 0) " of " + size(j.total) else ""), speedEta(j)).filter { it.isNotEmpty() }.joinToString(" · ")
         DlState.VERIFYING -> "verifying"
         DlState.PAUSED -> "paused · " + size(j.bytes) + " kept"

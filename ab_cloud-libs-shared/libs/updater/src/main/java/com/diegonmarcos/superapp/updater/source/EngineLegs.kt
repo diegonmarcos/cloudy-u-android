@@ -19,7 +19,7 @@ object EngineLegs {
             val size = Fleet.releaseSize(app)
             // Same rule as ReleaseSource: no digest degrades to the declared length, never to no check.
             // #2504 with neither, the leg fails as WHY the sidecar could not be read (DNS, timeout, HTTP status).
-            val sha = try { Fleet.sidecarSha256(app) } catch (e: Exception) { if (size <= 0L) throw e; null }
+            val sha = Fleet.publishedSha256(app, size)
             Plan(app.abiReleaseUrl, emptyMap(), sha, size)
         },
         Leg("mesh") {

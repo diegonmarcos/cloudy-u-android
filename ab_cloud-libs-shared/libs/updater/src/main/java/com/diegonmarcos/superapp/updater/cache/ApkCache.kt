@@ -221,7 +221,10 @@ object ApkCache {
 
     fun noteOf(ctx: Context, pkg: String): Note? = runCatching {
         val parts = notes(ctx).getString(pkg, null)?.split('\n', limit = 3) ?: return null
-        Note(parts[0], parts[2], parts[1].toLong())
+        val at = parts[1].toLong()
+        // A download failure written by an OLDER build of this app says nothing about this one: it stayed on the row for ever.
+        if (parts[0] == STAGE_DOWNLOAD && at < ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime) return null
+        Note(parts[0], parts[2], at)
     }.getOrNull()
 
     fun clearNote(ctx: Context, pkg: String) {
