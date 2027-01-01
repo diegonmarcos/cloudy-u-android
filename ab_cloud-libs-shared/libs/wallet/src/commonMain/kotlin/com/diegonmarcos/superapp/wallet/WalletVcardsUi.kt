@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.diegonmarcos.superapp.vcard.VCardView
 import com.diegonmarcos.superapp.vcard.VCards
+import com.diegonmarcos.superapp.vcard.ids
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,14 +25,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** #2514 the VCards tab: the two two-sided cards of libs:vcard (the ones Cloud Me shows), over the served contact. */
+/** #2514 the VCards tab: the two VCards of libs:vcard and (#2515) its two ID cards, the ones Cloud Me shows, over the served contact. */
 @Composable
 internal fun WalletVcardsTab() {
     val env = LocalWalletEnv.current
     val served by env.qrManifest()
-    val cards = remember(served) { if (env.vcardsJson.isBlank()) emptyList() else VCards.parse(env.vcardsJson, served?.text) }
+    val cards = remember(served) { if (env.vcardsJson.isBlank()) emptyList() else VCards.parse(env.vcardsJson, served?.text) + VCards.ids(env.vcardsJson, served?.text) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        cards.forEach { VCardView(it, notice = if (served?.text == null) "Phone, address and birthday are not served yet: they come from your account." else null) }
+        cards.forEach {
+            val missing = if (it.identity == null) "Phone, address and birthday are" else "The phone is"
+            VCardView(it, notice = if (served?.text == null) "$missing not served yet: from your account." else null)
+        }
     }
 }
 

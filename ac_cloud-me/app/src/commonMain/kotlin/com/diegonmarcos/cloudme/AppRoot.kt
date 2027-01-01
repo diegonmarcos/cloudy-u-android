@@ -3,6 +3,7 @@ package com.diegonmarcos.cloudme
 import com.diegonmarcos.superapp.vcard.QrCode
 import com.diegonmarcos.superapp.vcard.VCardView
 import com.diegonmarcos.superapp.vcard.VCards
+import com.diegonmarcos.superapp.vcard.ids
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -244,8 +245,8 @@ private fun Blocks(platform: AppPlatform, blocks: List<JsonObject>, title: Strin
                 }
                 // #2514 the browser has no sign-in (#2494): the card draws its public values
                 "vcard" -> {
-                    val card = remember(o) { VCards.parse(platform.docs.require(VCards.ASSET), null).firstOrNull { it.id == o.str("id") } }
-                    if (card != null) VCardView(card, notice = "Phone, address and birthday show in Cloud Me on Android: the browser has no sign-in.")
+                    val card = remember(o) { platform.docs.require(VCards.ASSET).let { VCards.parse(it, null) + VCards.ids(it, null) }.firstOrNull { it.id == o.str("id") } }
+                    if (card != null) VCardView(card, notice = if (card.identity == null) "Phone, address and birthday show in Cloud Me on Android: the browser has no sign-in." else "The phone shows in Cloud Me on Android: the browser has no sign-in.")
                 }
                 "qr_links" -> {
                     Titles(o)

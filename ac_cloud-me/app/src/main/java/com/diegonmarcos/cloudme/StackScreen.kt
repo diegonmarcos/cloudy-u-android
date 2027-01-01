@@ -2,6 +2,7 @@ package com.diegonmarcos.cloudme
 
 import com.diegonmarcos.superapp.vcard.VCardView
 import com.diegonmarcos.superapp.vcard.VCards
+import com.diegonmarcos.superapp.vcard.ids
 import com.diegonmarcos.superapp.vcard.vcardDeclaration
 import android.content.Context
 import android.graphics.drawable.BitmapDrawable
@@ -131,8 +132,9 @@ private fun VCardBlock(id: String) {
     val synced = CloudMeApiData.version
     androidx.compose.runtime.LaunchedEffect(Unit) { CloudMeApiData.sync(ctx) }
     val data = remember(synced) { CloudMeApiData.text(ctx, CloudMeApiData.PERSONAL_VCARD).ifBlank { null } }
-    val card = remember(data) { VCards.parse(vcardDeclaration(ctx), data).firstOrNull { it.id == id } } ?: return
-    VCardView(card, notice = if (data == null) "Phone, address and birthday are not synced yet: they come from your account." else null)
+    val card = remember(data) { vcardDeclaration(ctx).let { VCards.parse(it, data) + VCards.ids(it, data) }.firstOrNull { it.id == id } } ?: return
+    val missing = if (card.identity == null) "Phone, address and birthday are" else "The phone is"
+    VCardView(card, notice = if (data == null) "$missing not synced yet: from your account." else null)
 }
 
 /** A square photo grid, three across — the shape a picture feed has. Coil

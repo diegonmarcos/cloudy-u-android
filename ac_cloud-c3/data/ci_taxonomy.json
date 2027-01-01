@@ -182,6 +182,7 @@
    "finterm-perf-portfolios-refresh.yml": "DATA/Generated & regen",
    "deploys-data-regen.yml": "DATA/Generated & regen",
    "finterm-snapshots-refresh.yml": "DATA/Generated & regen",
+   "id-visa-counts.yml": "DATA/Generated & regen",
    "finterm-tables-emulator.yml": "TESTS/Emulator & walk",
    "finterm-terminal-emulator.yml": "TESTS/Emulator & walk",
    "fleet-agents-guard.yml": "GUARDS/Repo rules",

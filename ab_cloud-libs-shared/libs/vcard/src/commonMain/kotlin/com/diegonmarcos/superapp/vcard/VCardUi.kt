@@ -160,11 +160,12 @@ private suspend fun GraphicsLayer.png(): ByteArray {
 
 @Composable
 private fun Side(card: VCard, modifier: Modifier, content: @Composable () -> Unit) {
-    Box(modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(card.palette.map { Color(it) }))) { content() }
+    Box(modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(if (card.identity != null) PAPER else card.palette.map { Color(it) }))) { content() }
 }
 
 @Composable
 private fun Front(card: VCard, onCode: (VCardCode) -> Unit) {
+    if (card.identity != null) return IdFront(card.identity)
     val all = remember(card) { codes(card).first() }
     BoxWithConstraints(Modifier.fillMaxSize().padding(12.dp)) {
         val qr = maxWidth * 0.24f
@@ -232,6 +233,7 @@ private fun Mark(card: VCard, entry: VCardEntry, size: Dp) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Back(card: VCard, onCode: (VCardCode) -> Unit, onCopy: (VCardCode) -> Unit, onDownload: () -> Unit) {
+    if (card.identity != null) return IdBack(card, card.identity, onCode, onDownload)
     val all = remember(card) { codes(card) }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 40.dp, top = 10.dp, bottom = 10.dp)) {
@@ -267,7 +269,7 @@ private fun Back(card: VCard, onCode: (VCardCode) -> Unit, onCopy: (VCardCode) -
 
 /** Black on white with the four-module quiet zone. */
 @Composable
-private fun Qr(value: String, label: String, modifier: Modifier) {
+internal fun Qr(value: String, label: String, modifier: Modifier) {
     val m = remember(value) { QrCode.matrix(value) }
     Canvas(modifier.background(Color.White).semantics { contentDescription = "QR code: $label" }) {
         val cell = size.minDimension / (m.size + 8)

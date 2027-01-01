@@ -1,0 +1,310 @@
+package com.diegonmarcos.superapp.vcard
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+// #2515 the universal ID cards: the declaration's `ids`, drawn as the two-sided card of [VCardView] (flip, full-screen code, copy, save, share).
+
+data class IdField(val label: String, val value: String, val wide: Boolean = false)
+
+data class IdColumn(val title: String, val fields: List<IdField>)
+
+/** What an ID card draws and a VCard does not. [flags] already holds the residence flag, present only when it differs from the citizenship. */
+data class IdFace(
+    val title: String, val subtitle: String, val accent: Long, val stripe: List<Long>, val flags: List<String>, val signature: String,
+    val front: List<IdField>, val back: List<IdColumn>, val micro: String, val frontMap: String, val backMap: String, val fill: Boolean,
+)
+
+private fun JsonElement?.obj() = this as? JsonObject ?: JsonObject(emptyMap())
+private fun JsonElement?.list() = (this as? JsonArray).orEmpty()
+private fun JsonElement?.text() = (this as? JsonPrimitive)?.content.orEmpty()
+private fun argb(hex: String) = 0xFF000000L or hex.removePrefix("#").toLong(16)
+
+/** The tourist counts of one passport, as the scheduled job wrote them; in the order the card names them. */
+private val TOURIST = listOf("visaFree" to "Visa-free", "onArrival" to "On arrival", "eVisa" to "e-Visa", "eta" to "eTA")
+
+/** The Visas column: the permanent rights proven by a document, then the tourist counts of [passport] with their source and date. */
+private fun visas(permanent: List<JsonElement>, passport: String, data: JsonObject): IdColumn {
+    val held = permanent.map { it.obj() }.map { IdField(it["country"].text() + " · " + it["type"].text(), "since " + it["since"].text() + " · until " + it["until"].text()) }
+    val fields = held.ifEmpty { listOf(IdField("Permanent", "none on file")) }
+    val counts = data["counts"].obj()[passport].obj()
+    val asOf = data["asOf"].text()
+    val tourist = if (asOf.isEmpty()) emptyList() else TOURIST.mapNotNull { (key, label) -> counts[key].text().takeIf { it.isNotEmpty() }?.let { IdField("Tourist · $label", "$it destinations") } }
+    return IdColumn("VISAS", if (tourist.isEmpty()) fields else fields + tourist + IdField("Source · as of $asOf", data["source"].text()))
+}
+
+/** The ID cards of [declaration]; [dataset] is the served personal/qrcodes text the `from` values come out of (null = not served). */
+fun VCards.ids(declaration: String, dataset: String?): List<VCard> {
+    val root = Json.parseToJsonElement(declaration).obj()
+    val data = dataset?.let { runCatching { Json.parseToJsonElement(it).obj() }.getOrNull() }.obj()
+    return root["ids"].list().map { it.obj() }.map { c ->
+        val entries = ArrayList<VCardEntry>()
+        val columns = c["back"].list().map { it.obj() }.map { column ->
+            IdColumn(column["title"].text(), column["fields"].list().map { it.obj() }.mapNotNull { f ->
+                val from = f["from"].text()
+                val value = if (from.isEmpty()) f["value"].text() else from.split('.').fold(data as JsonElement?) { node, k -> node.obj()[k] }.text()
+                val kind = f["kind"].text()
+                if (value.isBlank()) return@mapNotNull null
+                if (kind.isNotEmpty()) entries.add(VCardEntry("contact", f["label"].text().uppercase(), f["label"].text().uppercase(), value, kind, ""))
+                IdField(f["label"].text(), value)
+            })
+        }
+        val citizenship = c["citizenship"].text()
+        val residence = c["residence"].text()
+        val accent = argb(c["accent"].text())
+        VCard(
+            id = c["id"].text(), label = c["label"].text(), title = c["title"].text(), palette = listOf(accent, accent, accent),
+            given = c["given"].text(), family = c["family"].text(), titles = emptyList(), work = false,
+            sections = listOf(VCardSection("contact", "CONTACT", entries)), address = emptyList(), icons = emptyMap(),
+            identity = IdFace(
+                title = c["title"].text(), subtitle = c["subtitle"].text(), accent = accent, stripe = c["stripe"].list().map { argb(it.text()) },
+                flags = c["flags"].list().map { it.text() } + listOf(citizenship, residence.takeIf { it != citizenship }.orEmpty()).filter { it.isNotEmpty() },
+                signature = c["signature"].text(), front = c["front"].list().map { it.obj() }.map { IdField(it["label"].text(), it["value"].text(), it["wide"].text() == "true") },
+                back = columns + visas(c["permanent"].list(), c["passport"].text(), root["visas"].obj()),
+                micro = c["micro"].text(), frontMap = c["frontMap"].text(), backMap = c["backMap"].text(), fill = c["fill"].text() == "true",
+            ),
+        )
+    }
+}
+
+internal val PAPER = listOf(Color(0xFFFBF3E6), Color(0xFFF6EAD8), Color(0xFFF3E6E2), Color(0xFFEFE3D1))
+private val Ink = Color(0xFF1C1B1F)
+private val Faded = Color(0xFF7A604F)
+
+/** The security print under the text: the country outline (the mock's 600 by 400 space), the guilloche (856 by 540) and the moving sheen. */
+@Composable
+private fun Print(face: IdFace, map: String, fill: Boolean) {
+    val outline = remember(map) { PathParser().parsePathString(map).toPath() }
+    val accent = Color(face.accent)
+    val sheen by rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(3000, easing = LinearEasing), RepeatMode.Reverse))
+    Canvas(Modifier.fillMaxSize()) {
+        val fit = if (fill) maxOf(size.width / 600f, size.height / 400f) else minOf(size.width / 600f, size.height / 400f)
+        translate((size.width - 600f * fit) / 2f, (size.height - 400f * fit) / 2f) {
+            scale(fit, fit, Offset.Zero) { drawPath(outline, accent, alpha = 0.13f); drawPath(outline, Faded, alpha = 0.13f, style = Stroke(1.5f)) }
+        }
+        scale(size.width / 856f, size.height / 540f, Offset.Zero) { guilloche(accent) }
+        val at = size.width * (2f * sheen - 0.5f)
+        drawRect(
+            Brush.linearGradient(
+                listOf(Color.Transparent, Color(0xAAFF7AD9), Color(0xAA7FE9FF), Color(0xAAC9FF8A), Color(0xAAFFD27A), Color.Transparent),
+                start = Offset(at - size.width / 2f, 0f), end = Offset(at + size.width / 2f, size.height),
+            ),
+            blendMode = BlendMode.Softlight,
+        )
+    }
+}
+
+private fun DrawScope.guilloche(color: Color) {
+    val line = Stroke(0.55f)
+    for (i in 0 until 34) rotate(i * 6f, Offset(560f, 300f)) {
+        drawOval(color, Offset(560f - 40 - i * 13, 300f - 22 - i * 7), Size(2f * (40 + i * 13), 2f * (22 + i * 7)), alpha = 0.3f, style = line)
+    }
+    for (i in 0 until 30) {
+        val y = 10f + i * 18
+        val wave = Path().apply { moveTo(0f, y); cubicTo(200f, y - 40, 380f, y + 40, 560f, y); cubicTo(740f, y - 40, 760f, y - 30, 856f, y) }
+        drawPath(wave, color, alpha = 0.3f, style = line)
+    }
+}
+
+/** eu, es, de, br and sp (the city of São Paulo, without its arms: no coat of arms is drawn on these cards). */
+@Composable
+private fun Flag(code: String) {
+    Box(Modifier.size(27.dp, 18.dp).clip(RoundedCornerShape(2.dp)).semantics { contentDescription = "Flag $code" }.testTag("idcard:flag:$code"), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            fun band(color: Long, top: Float, height: Float) = drawRect(Color(color), Offset(0f, top * h), Size(w, height * h))
+            when (code) {
+                "es" -> { band(0xFFAA151B, 0f, 1f); band(0xFFF1BF00, 0.25f, 0.5f) }
+                "de" -> { band(0xFF000000, 0f, 1f); band(0xFFDD0000, 1f / 3, 1f / 3); band(0xFFFFCE00, 2f / 3, 1f / 3) }
+                "eu" -> {
+                    band(0xFF003399, 0f, 1f)
+                    for (i in 0 until 12) {
+                        val a = i * PI / 6
+                        drawCircle(Color(0xFFFFCC00), w * 0.035f, Offset(w * (0.5f + 0.28f * cos(a).toFloat()), h * (0.5f + 0.4f * sin(a).toFloat())))
+                    }
+                }
+                "br" -> {
+                    band(0xFF00843D, 0f, 1f)
+                    drawPath(Path().apply { moveTo(w / 2, h * 0.14f); lineTo(w * 0.9f, h / 2); lineTo(w / 2, h * 0.86f); lineTo(w * 0.1f, h / 2); close() }, Color(0xFFFFD400))
+                    drawCircle(Color(0xFF002776), h * 0.22f)
+                }
+                "sp" -> {
+                    band(0xFFFFFFFF, 0f, 1f)
+                    band(0xFFC8102E, 0.4f, 0.2f)
+                    drawRect(Color(0xFFC8102E), Offset(w / 2 - h * 0.1f, 0f), Size(h * 0.2f, h))
+                    drawCircle(Color.White, h * 0.28f)
+                    drawCircle(Color(0xFFC8102E), h * 0.28f, style = Stroke(h * 0.06f))
+                }
+            }
+        }
+        if (code == "eu" || code == "br") Text(code.uppercase(), color = Color.White, fontSize = 6.sp, lineHeight = 7.sp, fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+@Composable
+private fun Field(field: IdField, modifier: Modifier = Modifier, small: Boolean = false) {
+    Column(modifier) {
+        Text(field.label.uppercase(), color = Faded, fontSize = 6.sp, lineHeight = 7.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(field.value, color = Ink, fontSize = if (small) 8.sp else 10.sp, lineHeight = if (small) 10.sp else 12.sp, fontWeight = FontWeight.SemiBold, maxLines = if (small) 3 else 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+internal fun IdFront(face: IdFace) {
+    Box(Modifier.fillMaxSize()) {
+        Print(face, face.frontMap, face.fill)
+        BoxWithConstraints(Modifier.fillMaxSize().padding(12.dp)) {
+            val portrait = maxWidth * 0.27f
+            Column(Modifier.fillMaxSize()) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    face.flags.forEach { Flag(it) }
+                    Column(Modifier.padding(start = 4.dp)) {
+                        Text(face.title, color = Color(face.accent), fontSize = 15.sp, lineHeight = 17.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp, maxLines = 1)
+                        Text(face.subtitle, color = Faded, fontSize = 6.sp, lineHeight = 8.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, maxLines = 1)
+                    }
+                }
+                Row(Modifier.padding(vertical = 5.dp).fillMaxWidth().height(2.dp)) { face.stripe.forEach { Box(Modifier.weight(1f).height(2.dp).background(Color(it))) } }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.width(portrait), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Silhouette(Modifier.fillMaxWidth().aspectRatio(3.5f / 4.5f).clip(RoundedCornerShape(6.dp)))
+                        Text(face.signature, color = Color(0xFF23324D), fontSize = 12.sp, fontStyle = FontStyle.Italic, fontFamily = FontFamily.Cursive, maxLines = 1)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        pairs(face.front).forEach { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                row.forEach { Field(it, Modifier.weight(1f)) }
+                                if (row.size == 1 && !row[0].wide) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+            // the ghost portrait and the colour-shift patch
+            Row(Modifier.align(Alignment.BottomEnd).padding(bottom = 9.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+                Box(Modifier.size(24.dp).clip(CircleShape).background(Brush.sweepGradient(listOf(Color(0x99FF9AD8), Color(0x999FE7FF), Color(0x99C6FF9A), Color(0x99FFE08A), Color(0x99FF9AD8)))))
+                Silhouette(Modifier.size(24.dp, 31.dp).clip(RoundedCornerShape(3.dp)), alpha = 0.28f)
+            }
+            Text(face.micro, color = Faded.copy(alpha = 0.8f), fontSize = 4.sp, lineHeight = 5.sp, letterSpacing = 1.sp, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth())
+        }
+    }
+}
+
+/** A wide field takes a row, the others go two to a row, in declaration order. */
+private fun pairs(fields: List<IdField>): List<List<IdField>> {
+    val rows = ArrayList<MutableList<IdField>>()
+    for (f in fields) {
+        val last = rows.lastOrNull()
+        if (!f.wide && last != null && last.size == 1 && !last[0].wide) last.add(f) else rows.add(mutableListOf(f))
+    }
+    return rows
+}
+
+/** Where a portrait would be: no photograph is published. */
+@Composable
+private fun Silhouette(modifier: Modifier, alpha: Float = 1f) {
+    Canvas(modifier) {
+        drawRect(Brush.linearGradient(listOf(Color(0xFFC7CCD6), Color(0xFF8D97AB))), alpha = alpha)
+        val shape = Color(0xFFEEF1F6)
+        drawCircle(shape, size.width * 0.17f, Offset(size.width / 2, size.height * 0.38f), alpha = alpha)
+        drawOval(shape, Offset(size.width * 0.16f, size.height * 0.62f), Size(size.width * 0.68f, size.height * 0.76f), alpha = alpha)
+    }
+}
+
+/** The back: chip, download-all, the card's own codes (real ones only), then the declared columns two to a row. */
+@Composable
+internal fun IdBack(card: VCard, face: IdFace, onCode: (VCardCode) -> Unit, onDownload: () -> Unit) {
+    val all = remember(card) { codes(card) }
+    Box(Modifier.fillMaxSize()) {
+        Print(face, face.backMap, false)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Box(Modifier.size(34.dp, 27.dp).clip(RoundedCornerShape(5.dp)).background(Brush.linearGradient(listOf(Color(0xFFC79A3E), Color(0xFFF6DC90), Color(0xFFB88A32)))))
+                Box(
+                    Modifier.size(24.dp).clip(CircleShape).background(Color.White).clickable { onDownload() }.semantics { contentDescription = "Download all" }.testTag("vcard:${card.id}:download-all"),
+                    contentAlignment = Alignment.Center,
+                ) { Text("⤓", color = Color(face.accent), fontSize = 15.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold) }
+                Spacer(Modifier.weight(1f))
+                all.forEach { code ->
+                    Column(Modifier.width(44.dp).clip(RoundedCornerShape(5.dp)).background(Color.White).clickable { onCode(code) }.padding(2.dp).testTag("vcard:${card.id}:${code.file}"), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Qr(code.value, code.label, Modifier.size(40.dp))
+                        Text(code.label, color = Faded, fontSize = 6.sp, lineHeight = 7.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            face.back.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { column ->
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(column.title, color = Color(face.accent), fontSize = 7.sp, lineHeight = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(face.accent).copy(alpha = 0.27f)))
+                            column.fields.forEach { Field(it, small = true) }
+                        }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}

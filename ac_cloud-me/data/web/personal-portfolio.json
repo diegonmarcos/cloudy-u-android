@@ -178,6 +178,20 @@
       "label": "VCard Personal",
       "visibility": "external",
       "target": "page:pers/pers-vcard-personal"
+    },
+    {
+      "id": "pers-id-es",
+      "group": "connect",
+      "label": "EU Spain ID",
+      "visibility": "device",
+      "target": "page:pers/pers-id-es"
+    },
+    {
+      "id": "pers-id-br",
+      "group": "connect",
+      "label": "Brasil ID",
+      "visibility": "device",
+      "target": "page:pers/pers-id-br"
     }
   ]
 }
