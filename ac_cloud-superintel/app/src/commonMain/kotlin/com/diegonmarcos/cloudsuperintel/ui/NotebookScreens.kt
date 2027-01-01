@@ -1,10 +1,5 @@
 package com.diegonmarcos.cloudsuperintel.ui
 
-import android.content.Context
-import android.net.Uri
-import android.provider.OpenableColumns
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,27 +22,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudsuperintel.ChatTurn
-import com.diegonmarcos.cloudsuperintel.FleetRank
 import com.diegonmarcos.cloudsuperintel.Notebook
 import com.diegonmarcos.cloudsuperintel.NotebookConfig
 import com.diegonmarcos.cloudsuperintel.NotebookDoc
-import com.diegonmarcos.cloudsuperintel.NotebookStore
 import com.diegonmarcos.cloudsuperintel.SiAi
 import com.diegonmarcos.cloudsuperintel.Source
+import com.diegonmarcos.superapp.ai.AiCtx
 import com.diegonmarcos.superapp.ai.AiMarkdownText
 import com.diegonmarcos.superapp.ai.AiTheme
 import com.diegonmarcos.superapp.ai.AiUrlHttp
-import kotlinx.coroutines.Dispatchers
+import com.diegonmarcos.superapp.ai.aiOffMain
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.util.UUID
 import com.diegonmarcos.cloudsuperintel.res.Res
 import com.diegonmarcos.cloudsuperintel.res.chat_send
 import com.diegonmarcos.cloudsuperintel.res.nb_add
@@ -82,9 +74,9 @@ object NotebookTags {
     fun open(id: String) = "nb_open_$id"
 }
 
-/** The notebooks of the process, in `<filesDir>/notebooks.json`; the open one is [selected]. */
-class NotebookModel(ctx: Context) {
-    private val store = NotebookStore(File(ctx.applicationContext.filesDir, "notebooks.json"))
+/** The notebooks of the process (the phone: `<filesDir>/notebooks.json`; the browser: its own store); the open one is [selected]. */
+class NotebookModel(ctx: AiCtx) {
+    private val store = siNotebookStore(ctx)
     /** The served notebook config (#1547); [NotebookConfig.DEFAULT] while it loads or is not served, replaced when it arrives ([SiShell] collects [NotebookConfig.observe] into it). */
     var cfg by mutableStateOf(NotebookConfig.DEFAULT)
     var docs by mutableStateOf(store.all())
@@ -93,7 +85,7 @@ class NotebookModel(ctx: Context) {
     val current: NotebookDoc? get() = docs.firstOrNull { it.id == selected }
 
     fun save(d: NotebookDoc) { store.put(d); docs = store.all() }
-    fun create(name: String): NotebookDoc = NotebookDoc(UUID.randomUUID().toString(), name.trim()).also { save(it); selected = it.id }
+    fun create(name: String): NotebookDoc = NotebookDoc(newId(), name.trim()).also { save(it); selected = it.id }
     fun delete(id: String) { store.delete(id); docs = store.all(); if (selected == id) selected = null }
 }
 
@@ -143,7 +135,6 @@ private fun NotebookList(model: NotebookModel, go: (String) -> Unit, ids: Notebo
 
 @Composable
 private fun SourcesPage(model: NotebookModel, d: NotebookDoc) {
-    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var noteTitle by remember { mutableStateOf("") }
     var noteText by remember { mutableStateOf("") }
@@ -151,11 +142,8 @@ private fun SourcesPage(model: NotebookModel, d: NotebookDoc) {
     var status by remember { mutableStateOf("") }
     val unsupported = stringResource(Res.string.nb_unsupported)
     val failed = stringResource(Res.string.nb_failed)
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null) scope.launch {
-            val s = withContext(Dispatchers.IO) { runCatching { readDocument(ctx, uri, model.cfg) }.getOrNull() }
-            if (s == null) status = unsupported else { model.save(d.copy(sources = d.sources + s)); status = "" }
-        }
+    val pick = rememberDocPicker(model.cfg) { s ->
+        if (s == null) status = unsupported else { model.save(d.copy(sources = d.sources + s)); status = "" }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Text(d.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface) }
@@ -166,7 +154,7 @@ private fun SourcesPage(model: NotebookModel, d: NotebookDoc) {
                     val u = url.trim()
                     if (u.startsWith("http://") || u.startsWith("https://")) scope.launch {
                         status = ""
-                        val s = withContext(Dispatchers.IO) { runCatching { fetchUrl(u, model.cfg) }.getOrNull() }
+                        val s = runCatching { aiOffMain { fetchUrl(u, model.cfg) } }.getOrNull()
                         if (s == null) status = failed else { model.save(d.copy(sources = d.sources + s)); url = "" }
                     }
                 }, Modifier.testTag(NotebookTags.ADD_URL)) { Text(stringResource(Res.string.nb_add)) }
@@ -180,13 +168,13 @@ private fun SourcesPage(model: NotebookModel, d: NotebookDoc) {
                 OutlinedTextField(noteText, { noteText = it }, Modifier.weight(1f), label = { Text(stringResource(Res.string.nb_note)) })
                 Button({
                     if (noteText.isNotBlank()) {
-                        model.save(d.copy(sources = d.sources + Source(UUID.randomUUID().toString(), noteTitle.ifBlank { noteText.take(32) }, "note", noteText.trim())))
+                        model.save(d.copy(sources = d.sources + Source(newId(), noteTitle.ifBlank { noteText.take(32) }, "note", noteText.trim())))
                         noteTitle = ""; noteText = ""
                     }
                 }, Modifier.testTag(NotebookTags.ADD_NOTE)) { Text(stringResource(Res.string.nb_add)) }
             }
         }
-        item { OutlinedButton({ picker.launch(arrayOf("*/*")) }) { Text(stringResource(Res.string.nb_file)) } }
+        item { OutlinedButton({ pick() }) { Text(stringResource(Res.string.nb_file)) } }
         if (status.isNotEmpty()) item { Text(status, color = MaterialTheme.colorScheme.error) }
         if (d.sources.isEmpty()) item { Hint(stringResource(Res.string.nb_no_sources)) }
         items(d.sources, key = { it.id }) { s ->
@@ -202,36 +190,17 @@ private fun SourcesPage(model: NotebookModel, d: NotebookDoc) {
     }
 }
 
-/**
- * A document the user picked (any provider, Drive included, through the system picker); null when it is not readable text.
- * A PDF goes to the fleet extractor ([FleetRank.pdfText], mesh only): null when that does not answer.
- */
-private fun readDocument(ctx: Context, uri: Uri, cfg: NotebookConfig): Source? {
-    val r = ctx.contentResolver
-    val mime = r.getType(uri).orEmpty()
-    val name = r.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: uri.lastPathSegment.orEmpty()
-    if (mime == "application/pdf" || (mime.isEmpty() && name.endsWith(".pdf", ignoreCase = true))) {
-        val bytes = r.openInputStream(uri)?.use { it.readBytes() } ?: return null
-        val pdf = FleetRank.shared(cfg)?.pdfText(bytes)?.take(cfg.urlMaxChars) ?: return null
-        return Source(UUID.randomUUID().toString(), name, "doc", pdf, uri.toString())
-    }
-    if (!(mime.startsWith("text/") || mime in cfg.docMime)) return null
-    val raw = r.openInputStream(uri)?.bufferedReader()?.use { it.readText() }?.take(cfg.urlMaxChars) ?: return null
-    val text = if (mime == "text/html") Notebook.htmlText(raw) else raw
-    return if (text.isBlank()) null else Source(UUID.randomUUID().toString(), name, "doc", text, uri.toString())
-}
-
 private fun fetchUrl(url: String, cfg: NotebookConfig): Source? {
-    val r = AiUrlHttp.get(url, mapOf("User-Agent" to "Mozilla/5.0 (Android) CloudSuperIntel"), 30000)
+    val r = AiUrlHttp.get(url, siFetchHeaders, 30000)
     if (r.code !in 200..299) return null
     val html = r.body.take(cfg.urlMaxChars)
     val text = if (html.contains("<html", ignoreCase = true) || html.contains("<body", ignoreCase = true)) Notebook.htmlText(html) else html
-    return if (text.isBlank()) null else Source(UUID.randomUUID().toString(), Notebook.title(html, url), "url", text, url)
+    return if (text.isBlank()) null else Source(newId(), Notebook.title(html, url), "url", text, url)
 }
 
 @Composable
 private fun NotebookChat(model: NotebookModel, d: NotebookDoc, theme: AiTheme) {
-    val ctx = LocalContext.current
+    val ctx = siContext()
     val scope = rememberCoroutineScope()
     var ask by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -252,8 +221,8 @@ private fun NotebookChat(model: NotebookModel, d: NotebookDoc, theme: AiTheme) {
                     val withQ = d.copy(chat = d.chat + ChatTurn("user", q))
                     model.save(withQ)
                     scope.launch {
-                        val g = withContext(Dispatchers.IO) {
-                            runCatching { Notebook.answerWith(q, d.sources, model.cfg, FleetRank.shared(model.cfg)) { sys, user -> SiAi.complete(ctx, sys, user).getOrThrow() } }
+                        val g = runCatching {
+                            aiOffMain { Notebook.answerWith(q, d.sources, model.cfg, siRanker(model.cfg)) { sys, user -> SiAi.complete(ctx, sys, user).getOrThrow() } }
                         }
                         g.onSuccess { r ->
                             val t = ChatTurn("assistant", r.answer, r.grounded, r.cited.map { it.n }.distinct(), passages = r.cited.map { "${it.source.title}: ${it.text.take(240)}" })
@@ -289,7 +258,7 @@ private fun Turn(t: ChatTurn, theme: AiTheme) {
 
 @Composable
 private fun StudioPage(model: NotebookModel, d: NotebookDoc, theme: AiTheme) {
-    val ctx = LocalContext.current
+    val ctx = siContext()
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -302,7 +271,7 @@ private fun StudioPage(model: NotebookModel, d: NotebookDoc, theme: AiTheme) {
                             busy = g.id; error = null
                             scope.launch {
                                 val (sys, user) = Notebook.generatorPrompt(g, d.sources, model.cfg)
-                                val r = withContext(Dispatchers.IO) { SiAi.complete(ctx, sys, user) }
+                                val r = aiOffMain { SiAi.complete(ctx, sys, user) }
                                 r.onSuccess { model.save(d.copy(outputs = listOf(ChatTurn("assistant", it, title = g.label)) + d.outputs)) }
                                 r.onFailure { error = it.message ?: it.javaClass.simpleName }
                                 busy = null
@@ -324,3 +293,6 @@ private fun StudioPage(model: NotebookModel, d: NotebookDoc, theme: AiTheme) {
         }
     }
 }
+
+@OptIn(ExperimentalUuidApi::class)
+private fun newId(): String = Uuid.random().toString()

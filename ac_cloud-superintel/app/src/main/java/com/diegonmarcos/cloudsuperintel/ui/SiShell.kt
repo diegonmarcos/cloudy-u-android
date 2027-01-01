@@ -284,7 +284,7 @@ fun SiShell() {
                                 // #2083 Context > CGCs: the experts keep their two rows (six groups), every expert the same shared single chat page over its own persona.
                                 NavSectionLayout(cg, pageId, onSelect = { page = it.id }, modifier = Modifier.fillMaxSize().testTag(SiTags.CGC_ROWS)) {
                                     persona?.let { p ->
-                                        LaunchedEffect(p.id) { withContext(Dispatchers.IO) { SiAi.tune(ctx, p, chat) } }
+                                        LaunchedEffect(p.id) { SiAi.tune(p, chat) }
                                         AiChatPage(
                                             chat, theme.copy(strings = theme.strings.copy(hello = p.label, helloSub = p.role)),
                                             Modifier.imePadding().testTag(SiTags.CHAT), suggestions = p.suggestions, attach = attachHost,
@@ -356,7 +356,7 @@ private fun SiForum(
     }
     val current = personas.firstOrNull { it.id == selected } ?: personas.first()
     val chat = topics.first { it.id == current.id }.chat
-    LaunchedEffect(current.id) { withContext(Dispatchers.IO) { SiAi.tune(ctx, current, chat) } }
+    LaunchedEffect(current.id) { SiAi.tune(current, chat) }
     var tick by remember { mutableIntStateOf(0) }
     // The hamburger opens the all-chats drawer (every chat, searchable, in named groups that persist).
     val groups = remember { AiSessionGroups.prefs(ctx, "cloud-superintel") }

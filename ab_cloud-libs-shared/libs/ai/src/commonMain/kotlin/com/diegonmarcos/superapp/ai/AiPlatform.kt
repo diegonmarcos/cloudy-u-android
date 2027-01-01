@@ -80,6 +80,9 @@ internal expect fun <K : Any, V : Any> aiSharedMap(): MutableMap<K, V>
 
 internal expect fun <T> aiSharedList(): MutableList<T>
 
+/** [aiIo] for an app's own shared code: the IO dispatcher on the phone; in a browser [block] is re-run as each request it makes is answered. */
+suspend fun <T> aiOffMain(block: () -> T): T = aiIo(block)
+
 /** A blocking call off the main thread. */
 internal expect suspend fun <T> aiIo(block: () -> T): T
 

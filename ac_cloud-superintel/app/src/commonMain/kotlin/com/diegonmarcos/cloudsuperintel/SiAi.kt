@@ -11,6 +11,7 @@ import com.diegonmarcos.superapp.ai.AiMemoryPrefs
 import com.diegonmarcos.superapp.ai.AiRequest
 import com.diegonmarcos.superapp.ai.AiSessionStore
 import com.diegonmarcos.superapp.ai.AiStandardHost
+import com.diegonmarcos.superapp.ai.aiOffMain
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonArray
@@ -80,16 +81,17 @@ object SiAi {
     private var sessions: AiSessionStore? = null
     private fun store(ctx: AiCtx): AiSessionStore = locked(this) { sessions ?: siSessions(ctx).also { sessions = it } }
 
-    /** Applies the persona's preferred model once per process, from what the gateway lists. Blocking. */
-    fun tune(ctx: AiCtx, p: Persona, chat: AiChatState) {
+    /** Applies the persona's preferred model once per process, from what the gateway lists. */
+    suspend fun tune(p: Persona, chat: AiChatState) {
         if (p.models.isEmpty() || locked(this) { !tuned.add(p.id) }) return
-        val listed = runCatching { chat.host().models().map { it.id } }.getOrDefault(emptyList())
+        val listed = aiOffMain { runCatching { chat.host().models().map { it.id } }.getOrDefault(emptyList()) }
         Personas.preferredModel(p, listed)?.let { chat.pick(it) }
     }
 
     /**
      * One non-streamed completion through the gateway with the agent and model the SI chat has picked (notebook
      * answers, studio outputs and news summaries). [Result] carries the text or the reason there is none.
+     * Blocking: call it inside libs:ai's [aiOffMain], which never blocks the page in a browser.
      */
     fun complete(ctx: AiCtx, system: String, user: String): Result<String> {
         val chat = chat(ctx)
