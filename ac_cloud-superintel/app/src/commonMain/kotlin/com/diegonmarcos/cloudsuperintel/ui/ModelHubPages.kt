@@ -290,10 +290,10 @@ private fun ActivityTab(theme: AiTheme) {
 }
 
 private fun alertWords(a: com.diegonmarcos.cloudsuperintel.CapAlert?): String = when {
-    a == null -> "Alert to the c3-bot · the router does not report it"
-    !a.configured -> "Alert at ${a.atPct.toInt()}% to the c3-bot · not configured on the router"
-    a.sentAt != null -> "Alert at ${a.atPct.toInt()}% to the c3-bot · sent ${Instant.fromEpochSeconds(a.sentAt).toString().take(10)}"
-    else -> "Alert at ${a.atPct.toInt()}% to the c3-bot · on, not sent this month"
+    a == null -> "Alert to the fleet bot · the router does not report it"
+    !a.configured -> "Alert at ${a.atPct.toInt()}% to the fleet bot · not configured on the router"
+    a.sentAt != null -> "Alert at ${a.atPct.toInt()}% to the fleet bot · sent ${Instant.fromEpochSeconds(a.sentAt).toString().take(10)}"
+    else -> "Alert at ${a.atPct.toInt()}% to the fleet bot · on, not sent this month"
 }
 
 /** Models > OpenRouter API, above the declared accounts page: credits and spend, models listed, limits; read through the router. */
