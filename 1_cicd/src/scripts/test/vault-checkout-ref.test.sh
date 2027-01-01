@@ -65,5 +65,8 @@ mapfile -t SRCS < <(grep -rl 'repository: .*vault' "$ROOT/1_cicd/src/cicd" "$ROO
 bad="$(scan "${SRCS[@]}")"
 [ -z "$bad" ] && ok "every vault checkout names ref, fetch-depth, persist-credentials" || { fail "vault checkouts incomplete"; printf '%s\n' "$bad"; }
 
+# #2517 while the vault's Shared/ becomes Secrets/, the apps already moved must resolve the shared key under both.
+out="$(bash "$ROOT/1_cicd/src/scripts/test/vault-secrets-signing.test.sh" "$ROOT")" && ok "signing resolves under Shared/ and Secrets/" || { fail "vault dir parity"; printf '%s\n' "$out"; }
+
 [ "$FAILURES" -eq 0 ] && { echo "vault-checkout-ref: all green"; exit 0; }
 echo "vault-checkout-ref: $FAILURES failure(s)"; exit 1
