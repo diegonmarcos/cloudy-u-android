@@ -225,6 +225,13 @@ stage_fix
 out="$(python3 "$GUARD" "$T")"; rc=$?
 if [ "$rc" -eq 0 ]; then ok "an app importing its own package and libs:platform, with no web root declared, passes"
 else fail "an app with no web root is red (rc=$rc)"; printf '%s\n' "$out" | grep FAIL; fi
+# #2490 libs:ai has commonMain and wasmJs sources: an app's commonMain may name it (as libs:chat's json and libs:news.core); an Android-only lib stays refused
+stage_fix; python3 -c "import sys; p=sys.argv[1]; s=open(p).read().replace('fixtwo.ui.Page','superapp.ai.AiChatState'); open(p,'w').write(s)" "$T/$FKT"
+out="$(python3 "$GUARD" "$T")"; rc=$?
+if [ "$rc" -eq 0 ] && grep -qF 'superapp.ai.AiChatState' "$T/$FKT"; then ok "an app importing the multiplatform libs:ai passes"
+else fail "libs:ai in an app's commonMain is red (rc=$rc)"; printf '%s\n' "$out" | grep FAIL; fi
+mutfix "a lib that is not multiplatform (libs:ai-usage)" "$FKT" "s=s.replace('fixtwo.ui.Page','superapp.notificationcenter.AiUsageModel')" "is not wasm-pure: import com.diegonmarcos."
+mutfix "a lib package that only starts like libs:ai (libs:ai-engine)" "$FKT" "s=s.replace('fixtwo.ui.Page','superapp.aiengine.AiEngine')" "is not wasm-pure: import com.diegonmarcos."
 mutfix "another app's package in this app's commonMain" "$FKT" "s=s.replace('fixtwo.ui.Page','cloudc3.Declarations')" "is not wasm-pure: import com.diegonmarcos."
 mutfix "a package that only starts like the app's own" "$FKT" "s=s.replace('fixtwo.ui.Page','fixtwomore.Page')" "is not wasm-pure: import com.diegonmarcos."
 mutfix "the app's own R imported into commonMain" "$FKT" "s=s.replace('fixtwo.ui.Page','fixtwo.R')" "is not wasm-pure: import com.diegonmarcos.fixtwo.R"
