@@ -175,6 +175,8 @@ _resolve_signing() {
     exit 1
   fi
   vault="${VAULT_DIR:-$HOME/git/cloud-vault}"
+  # #2517 the vault's Shared/ is becoming Secrets/: read whichever the checkout has.
+  if [ -d "$vault/Secrets" ]; then ks_rel="${ks_rel/#Shared\//Secrets/}"; sec_rel="${sec_rel/#Shared\//Secrets/}"; fi
   ks="$vault/$ks_rel"
   if [ ! -f "$ks" ]; then
     errlog "FATAL signing: the ONE shared constellation keystore is missing at $ks"
@@ -246,6 +248,7 @@ _resolve_media_keys() {
   sec_rel="$(_release_var '.keyboard_media.vault_secrets')"
   [ -z "$sec_rel" ] && return 0
   vault="${VAULT_DIR:-$HOME/git/cloud-vault}"
+  if [ -d "$vault/Secrets" ]; then sec_rel="${sec_rel/#Shared\//Secrets/}"; fi   # #2517 Shared/ is becoming Secrets/
   sec="$vault/$sec_rel"
   [ -f "$sec" ] || { log "media: no GIF key file at vault/$sec_rel — GIF tab off (stickers unaffected)"; return 0; }
   command -v sops >/dev/null 2>&1 || { log "media: sops not on PATH — skipping GIF API keys"; return 0; }

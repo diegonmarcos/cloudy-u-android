@@ -91,6 +91,14 @@ class VaultSourceTest {
         }
     }
 
+    /** #2517 the same folder after the vault's Shared/ became Secrets/, with the declared path unchanged. */
+    @Test fun read_from_a_folder_follows_the_rename() {
+        val root = repo(false, "moved")
+        assertTrue(java.io.File(root, "vault/Shared").renameTo(java.io.File(root, "vault/Secrets")))
+        val r = VaultSource.readFrom(VaultSource.FileTree(java.io.File(root, "vault")), decls[1], "Shared/configs/profile-secrets.json", "picked", "NOW")
+        assertEquals("""{"schema":1}""", String((r as VaultSource.Read.Ok).bytes))
+    }
+
     @Test fun a_missing_repo_or_file_fails_with_the_missing_step_named() {
         val miss = VaultSource.readFrom(VaultSource.FileTree(tmp.newFolder("none")), decls[1], "Shared/x.json", "none", "NOW")
         assertTrue(miss is VaultSource.Read.Fail && miss.why.contains("no vault folder"))
