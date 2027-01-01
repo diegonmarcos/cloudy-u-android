@@ -1,6 +1,7 @@
 {
  "_doc": "#1547 THE baseline of the runtime-data guard (cloud-android-runtime-data-guard.py): everything that is still baked into an APK, listed so a NEW baked JSON, gradle asset injection or BuildConfig base64 field fails CI. It only shrinks: migrate a dataset to the fleet data framework (libs:fleet-data-client, providers Cloud Store / Cloud Account), then drop its line here and lower the ceilings. json: path -> tier (1 personal -> Cloud Account personal/, 2 fleet/infra -> Cloud Account fleet/, 3 app defaults -> Cloud Store, 4 static reference -> Cloud Store pack or seed, mock = removed from release builds) and its target provider. The phase-2 order is in ticket #1547.",
  "seed_allowlist": {
+    "ac_cloud-socials/app/src/main/assets/socials/socials.json": "#2527 the ONE declaration of the social apps and accounts the ticket asks to be a data file in the app (adding an account is a JSON edit); public handles and public addresses only, no secret, no personal data.",
     "ab_cloud-libs-shared/libs/vcard/src/main/assets/vcards.json": "#2514 the layout of the two VCards and their public links, the one declaration Cloud Me and Cloud Wallet read; every private value (phone, street, birthday) is a `from` path into the served dataset personal/qrcodes and is not in it.",
   "ac_cloud-drive/app/src/main/assets/seed/": "#1562 cold-start SEEDS of Cloud Drive's declarations (sync, files, manage, general, legacy routes, mount keeper, auth applies): each a byte copy of the served dataset data/fleet/app/com.diegonmarcos.clouddrive/decl-*.json, which Cloud Store serves and which ALWAYS overrides the seed once present. Drive must show its shell, Files, Sync and Mounts pages on the first run, offline and with no Cloud Store installed. build.json stays the source: tools/gen-decl-seeds.py derives both copies and DeclSeedTest pins them. Public declarations, no secret, no personal data.",
   "ac_cloud-vault/app/src/main/assets/fido2_privileged_community.json": "#1562 owner-delegated decision 2026-12-14: the FIDO2 privileged-browser allow-list (which browsers may use passkeys with Cloud Vault) is a SECURITY allow-list and must not depend on a fetch: it stays bundled and is the authority offline and on first run. Public browser package names and signing fingerprints only, no secret, no personal data.",
@@ -336,6 +337,7 @@
   "ac_cloud-notes/packages/frontend/apps/android/App/app/build.gradle": 2,
   "ac_cloud-search/app/build.gradle": 6,
   "ac_cloud-shopping/app/build.gradle": 1,
+  "ac_cloud-socials/app/build.gradle": 1,
   "ac_cloud-store/app/build.gradle": 2,
   "ac_cloud-superintel/app/build.gradle": 1,
   "ac_cloud-tasks/app/build.gradle": 3,

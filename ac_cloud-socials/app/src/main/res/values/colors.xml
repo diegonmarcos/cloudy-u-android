@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The fleet palette, dark by default (#336); libs:ui-kit's CloudKitTheme paints from these roles (ui/AppTheme.kt). -->
+    <color name="app_background">#FF0B0B0F</color>
+    <color name="app_surface">#FF181820</color>
+    <color name="app_surface_raised">#FF262633</color>
+    <color name="app_text">#FFEEEEEE</color>
+    <color name="app_text_secondary">#FF9A9AA5</color>
+    <color name="app_outline">#FF333333</color>
+    <color name="app_accent">#FFE50914</color>
+    <color name="app_on_accent">#FFFFFFFF</color>
+</resources>

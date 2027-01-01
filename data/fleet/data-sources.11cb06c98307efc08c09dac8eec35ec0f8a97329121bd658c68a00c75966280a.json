@@ -784,6 +784,11 @@
    "app": "ac_cloud-inbox",
    "data_sources": [],
    "none_reason": "Reads the Matrix and Mattermost servers of the accounts the user connects; no repository is its database"
+  },
+  "com.diegonmarcos.cloudsocials": {
+   "app": "ac_cloud-socials",
+   "data_sources": [],
+   "none_reason": "Embeds the platforms and reads the counts the public mySocials page serves; no repository is its database"
   }
  }
 }

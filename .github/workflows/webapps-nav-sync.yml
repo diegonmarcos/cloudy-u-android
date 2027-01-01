@@ -44,6 +44,7 @@ on:
       - "Ship → Cloud Nix-on-Droid*"
       - "Ship → Cloud Search APK*"
       - "Ship → Cloud Shopping APK*"
+      - "Ship → Cloud Socials APK*"
       - "Ship → Cloud Store APK*"
       - "Ship → Cloud SuperIntel APK*"
       - "Ship → Cloud Tasks APK*"

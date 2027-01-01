@@ -5,7 +5,10 @@
 Sources, both public: Natural Earth 1:50m admin-0 (public domain) and the IBGE municipalities of Sao Paulo state as published by
 tbrugz/geodata-br (Sao Paulo city = id 3550308). Never edit `maps` by hand: run `python3 id-maps.py` from anywhere in the repo.
 Each map is a list of layers in a 600 x 400 space: `d` an SVG path, `color` (empty = the card's accent) and `alpha` of its fill."""
-import json, math, os, urllib.request
+import json, math, os, sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from cloud_ci_fetch import ci_fetch   # #2443 the one way a CI file reads over HTTPS
 
 NE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson"
 IBGE = "https://raw.githubusercontent.com/tbrugz/geodata-br/master/geojson/geojs-35-mun.json"
@@ -14,8 +17,7 @@ WHOLE = (0.0, 0.0, 600.0, 400.0)
 
 
 def load(url):
-    with urllib.request.urlopen(url, timeout=120) as r:
-        return json.load(r)
+    return json.loads(ci_fetch(url, timeout=120))
 
 
 def rings(features):

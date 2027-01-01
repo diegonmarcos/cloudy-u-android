@@ -1,0 +1,172 @@
+plugins {
+    id 'com.android.application'
+    id 'fleet.kmp.app'   // #2463 Kotlin Multiplatform: androidTarget, src/commonMain, AppConfig from build.json
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+def buildJson = new groovy.json.JsonSlurper().parse(file('../build.json'))
+
+// Version code: minutes since 2026-01-01 UTC over a 3,000,000 base — the fleet encoding
+// (ac_cloud-calc / ac_cloud-c3), so an update is never refused as older.
+// #1783 P5: deterministic version. The SOURCE commit time (FLEET_SOURCE_TIME 'yyyyMMdd.HHmmss' UTC, else COMMS_BUILD_TIMESTAMP,
+// else the HEAD commit's committer time, else the wall clock for a local build): the same commit always builds the same code,
+// floored at 3462240 (1_cicd/src/data/version-floor.json, above every code published before) so an installed app is never offered a lower one.
+def fleetSourceTime = { ->
+    def fmt = java.time.format.DateTimeFormatter.ofPattern('yyyyMMdd.HHmmss')
+    def stamp = System.getenv('FLEET_SOURCE_TIME') ?: System.getenv('COMMS_BUILD_TIMESTAMP')
+    if (stamp) {
+        try { return java.time.LocalDateTime.parse(stamp, fmt) } catch (ignored) { }
+    }
+    try {
+        def ct = providers.exec {
+            commandLine 'git', 'show', '-s', '--format=%ct', 'HEAD'
+            ignoreExitValue = true
+        }.standardOutput.asText.get().trim()
+        if (ct) return java.time.LocalDateTime.ofEpochSecond(Long.parseLong(ct), 0, java.time.ZoneOffset.UTC)
+    } catch (ignored) { }
+    return java.time.LocalDateTime.now(java.time.ZoneOffset.UTC)
+}()
+// #2049 counted in 1-second ticks (version-floor.json::rule.tick_seconds): two commits made in the same tick share a code.
+def codeFinal = { ->
+    def base = java.time.LocalDateTime.of(2026, 1, 1, 0, 0)
+    long mins = Math.floorDiv(java.time.Duration.between(base, fleetSourceTime).getSeconds(), 1L)
+    return (int) Math.max(3462240L, 3000000L + mins)
+}()
+// #2049 the fleet version rule (1_cicd/src/data/version-floor.json::rule): versionName = "<declared MAJOR.MINOR>.<minute>", the minute
+// being the one versionCode counts (codeFinal - 3000000), so every published build bumps it. An undeclared version fails the build.
+def fleetVersionName = { declared ->
+    def m = ((declared ?: '') as String) =~ /^v?(\d+)(?:\.(\d+))?/
+    if (!m.find()) throw new GradleException("#2049 build.json::android.version_name is not declared (semantic MAJOR.MINOR[.PATCH]): '${declared}'")
+    return "${m.group(1)}.${m.group(2) ?: '0'}.${codeFinal - 3000000}"
+}
+
+def shortSha = (System.getenv('GITHUB_SHA')
+                ?: providers.exec {
+                       commandLine 'git', 'rev-parse', '--short=8', 'HEAD'
+                       ignoreExitValue = true
+                   }.standardOutput.asText.get().trim())
+                .take(8)
+
+def buildTimestamp = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss 'UTC'").with {
+    setTimeZone(java.util.TimeZone.getTimeZone('UTC'))
+    format(java.util.Date.from(fleetSourceTime.toInstant(java.time.ZoneOffset.UTC)))
+}
+
+def logSinkUrl    = (buildJson.diagnostics?.log_sink_url    ?: '')
+def logSinkStream = (buildJson.diagnostics?.log_sink_stream ?: 'cloud-socials')
+
+def b64 = { obj -> groovy.json.JsonOutput.toJson(obj).bytes.encodeBase64().toString() }
+
+// ── the declarations, baked ────────────────────────────────────────────────
+// #868 ui.bottom_nav + ui.sections + ui.default_section are THE navigation declaration (libs:bottomnav's NavDecl).
+if (!buildJson.ui?.bottom_nav || !buildJson.ui?.sections)
+    throw new GradleException("build.json::ui.bottom_nav / ui.sections missing — the island would draw nothing (#868)")
+def uiSectionsB64    = b64(buildJson.ui.sections)
+def uiBottomNav      = buildJson.ui.bottom_nav.join(',')
+def uiDefaultSection = (buildJson.ui.default_section ?: buildJson.ui.bottom_nav[0]).toString()
+
+android {
+    namespace 'com.diegonmarcos.cloudsocials'
+    compileSdk 36
+
+    defaultConfig {
+        // Launcher label = build.json::name, the application's one name (#351).
+        resValue "string", "app_name", buildJson.display_name
+        applicationId 'com.diegonmarcos.cloudsocials'
+        minSdk 26
+        targetSdk 35
+        // English is the fleet's base language (#299).
+        resConfigs "en"
+        versionCode codeFinal
+        versionName "${fleetVersionName(buildJson.android.version_name)} (sha-${shortSha})"
+        ndk {
+            def abiOverride = System.getenv('CLOUDSOCIALS_ABIS')
+            def abis = (abiOverride?.trim()) \
+                ? abiOverride.split(',').collect { it.trim() }.findAll { it } \
+                : (buildJson.android.abi_filters ?: ['arm64-v8a'])
+            abiFilters.addAll(abis as List)
+        }
+        buildConfigField "String", "GIT_SHORT_SHA",      "\"${shortSha}\""
+        buildConfigField "String", "BUILD_TIMESTAMP",    "\"${buildTimestamp}\""
+        buildConfigField "String", "LOG_SINK_URL",       "\"${logSinkUrl}\""
+        buildConfigField "String", "LOG_SINK_STREAM",    "\"${logSinkStream}\""
+        buildConfigField "String", "UI_SECTIONS_B64",    "\"${uiSectionsB64}\""
+        buildConfigField "String", "UI_BOTTOM_NAV",      "\"${uiBottomNav}\""
+        buildConfigField "String", "UI_DEFAULT_SECTION", "\"${uiDefaultSection}\""
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+
+    buildFeatures {
+        buildConfig = true
+        compose = true
+    }
+
+    // ONE shared Cloud-constellation key — same key as every other app in the fleet.
+    signingConfigs {
+        debug {
+            def envStore = System.getenv("ANDROID_KEYSTORE_FILE")
+            if (envStore == null || envStore.isEmpty() || !file(envStore).exists()) {
+                throw new GradleException("ONE shared constellation key required; run via build.sh / set ANDROID_KEYSTORE_FILE; no fallback")
+            }
+            storeFile     file(envStore)
+            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias      System.getenv("ANDROID_KEY_ALIAS")
+            keyPassword   System.getenv("ANDROID_KEY_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        debug   { debuggable true;  signingConfig signingConfigs.debug }
+        release { debuggable true; minifyEnabled false
+                  proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+                  signingConfig signingConfigs.debug }
+    }
+
+    packaging {
+        resources {
+            excludes += ['META-INF/NOTICE.md', 'META-INF/LICENSE.md',
+                         'META-INF/NOTICE',    'META-INF/LICENSE']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
+    implementation project(':libs:core')
+    implementation project(':libs:fleet-endpoints-android')   // FleetBoot: the bearer path of libs:core's log upload
+    implementation project(':libs:bottomnav')
+    implementation project(':libs:ui-icons')
+    implementation project(':libs:ui-nav-bars')
+    implementation project(':libs:fleetconfigs-agents')
+    implementation project(':libs:fleetconfigs-logcat')
+    implementation project(':libs:fleetconfigs-xray')
+    implementation project(':libs:theme-background')
+    implementation project(':libs:ui-kit')
+    implementation project(':libs:platform')
+    // the account pages: libs:web-core's one WebView factory (and androidx.webkit's named profiles through it)
+    implementation project(':libs:web-core')
+
+    implementation platform('androidx.compose:compose-bom:2025.11.01')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.activity:activity-compose:1.9.3'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+    implementation 'androidx.core:core-ktx:1.15.0'
+    // themes.xml's parent, Theme.Material3.Dark.NoActionBar, lives here.
+    implementation 'com.google.android.material:material:1.12.0'
+
+    testImplementation 'junit:junit:4.13.2'
+}
+
+// ── #2463 the web build (-Pfleet.wasm=true): :app:wasmJsBrowserDistribution, from the same src/commonMain as the APK ──
+if (findProperty('fleet.wasm') == 'true') {
+    apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page; the root declares the version
+    apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
+}

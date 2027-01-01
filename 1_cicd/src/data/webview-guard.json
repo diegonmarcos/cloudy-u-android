@@ -13,6 +13,7 @@
   "pending": [],
   "usages": [
     {"app": "Cloud-Media-Center", "usage": "#2526 once, on the first start after the update from the Tauri app: an empty page at that app's origin, to read what its webview kept in localStorage (WebStorageImport); nothing is shown or fetched", "profile": "APP_PAGE", "file": "ac_cloud-media-center/app/src/androidMain/kotlin/com/diegonmarcos/cloudmediacenter/WebStorageImport.kt", "chrome": "none"},
+    {"app": "Cloud Socials", "usage": "#2527 each declared account's third-party page embedded in the app, every account in its own named WebView profile (its own sign-in store)", "profile": "WEB_WORLD", "file": "ac_cloud-socials/app/src/androidMain/kotlin/com/diegonmarcos/cloudsocials/SocialsPlatformAndroid.kt", "chrome": "none"},
     {"app": "Hardtech-CAD", "usage": "#2511 the Sailytics page of Hardtech-CAD (a `web` entry of its build.json ui.stacks): the public simulator site drawn inside the app, from the WebView's cache without a network", "profile": "WEB_WORLD", "file": "ad_Hardtech-CAD/app/src/androidMain/kotlin/com/diegonmarcos/hardtechcad/PlatformAndroid.kt", "chrome": "none"},
     {"app": "libs:ui-nav-bars", "usage": "#2484 the embedded web shell of Settings > Source: the app's own published Html-Wasm or Html-Js build, unpacked into app storage and served over WebViewAssetLoader", "profile": "APP_PAGE", "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/webShell/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetWebView.kt", "chrome": "none"},
     {

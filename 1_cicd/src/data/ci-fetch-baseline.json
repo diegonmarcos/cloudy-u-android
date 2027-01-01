@@ -115,6 +115,7 @@
   "ac_cloud-search/app/tools/phosphor2vd.py": 1,
   "ac_cloud-search/build.sh": 4,
   "ac_cloud-shopping/build.sh": 4,
+  "ac_cloud-socials/build.sh": 4,
   "ac_cloud-store/build.sh": 4,
   "ac_cloud-store/test/check-store-catalogue-icons.py": 1,
   "ac_cloud-store/test/emulator-store-torrent.sh": 2,
