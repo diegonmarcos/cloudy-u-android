@@ -138,7 +138,7 @@ internal actual fun siConfigsSection(section: NavSection): NavSection = section
 
 @Composable
 internal actual fun SiConfigsBody(pageId: String, label: String?) =
-    KitUnavailable(label, WebBaked.notice(if (pageId in WebBaked.phonePages) "phone" else "not_yet"), Modifier.fillMaxSize())
+    KitHost { KitUnavailable(label, WebBaked.notice(if (pageId in WebBaked.phonePages) "phone" else "not_yet"), Modifier.fillMaxSize()) }
 
 /** A browser has its own permission prompts: nothing to fix ahead of a pick. */
 @Composable
@@ -154,7 +154,7 @@ internal actual fun SiTopics(modifier: Modifier) = WebTopics(modifier)
 internal actual fun SiToolsPages(tools: ToolsDecl, entry: ToolsEntry, pageId: String, modifier: Modifier) = ToolsPages(tools, entry, pageId, modifier)
 
 @Composable
-internal actual fun SiSpecialists(lite: Boolean, theme: AiTheme, modifier: Modifier) = KitUnavailable(null, WebBaked.notice("phone"), modifier)
+internal actual fun SiSpecialists(lite: Boolean, theme: AiTheme, modifier: Modifier) = KitHost { KitUnavailable(null, WebBaked.notice("phone"), modifier) }
 
 /** Topics, the chat, the models and the pages that ask the fleet take the bearer the person gives this page. */
 @Composable

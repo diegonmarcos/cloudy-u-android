@@ -116,7 +116,8 @@ internal object ReleaseSource : ApkSource {
             // Size remains the fallback for apps not yet re-shipped with a
             // sidecar. "No digest published" must degrade to the older, weaker
             // check; it must never degrade to no check.
-            val sha = Fleet.releaseSha256(app)
+            // A null digest is asked once more, so a sidecar that could not be READ fails as that cause.
+            val sha = Fleet.releaseSha256(app) ?: Fleet.publishedSha256(app, declared)
             val verified = if (sha != null) VerifiedApk.byDigest(target, sha)
                            else VerifiedApk.bySize(target, declared)
             verified ?: run {

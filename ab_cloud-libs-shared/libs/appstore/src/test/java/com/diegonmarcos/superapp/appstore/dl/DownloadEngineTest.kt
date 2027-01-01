@@ -171,6 +171,63 @@ class DownloadEngineTest {
         assertTrue(j.error, j.error.contains("mesh: a") && j.error.contains("release: b"))
     }
 
+    private fun flakyEngine(rounds: Int, mirrors: (DlJob) -> List<DlMirror>, online: () -> Boolean = { true }, waits: MutableList<Int> = ArrayList()) =
+        DownloadEngine(DownloadStore(File(dir, "queue.json")), DownloadCache(cacheDir), mirrors, 2, 3,
+            backoff = { waits += it; 0L }, maxRounds = rounds, online = online)
+
+    private fun good() = srv.url("/a.apk").let { DlMirror("release") { DlSource(it, sha256 = FakeServer.sha(body), bytes = body.size.toLong()) } }
+
+    @Test fun aNetworkFailureOnEveryMirrorRetriesByItselfAndTheErrorClears() {
+        srv.put("/a.apk", body)
+        val resolves = AtomicInteger()
+        val waits = java.util.Collections.synchronizedList(ArrayList<Int>())
+        val e = flakyEngine(3, waits = waits, mirrors = {
+            listOf(DlMirror("release") {
+                if (resolves.getAndIncrement() < 2) throw java.net.UnknownHostException("ghcr.io")
+                good().resolve()
+            })
+        }); e.start()
+        e.enqueue(spec("a"))
+        val j = e.finish("a")
+        assertEquals(DlState.DONE, j.state)
+        assertEquals("the backoff grows with the round", listOf(1, 2), waits.toList())
+        assertEquals("", j.error)
+        assertEquals("", j.trail)
+    }
+
+    @Test fun aNetworkThatStaysDownEndsFailedWithTheRealCauseAfterTheRounds() {
+        val e = flakyEngine(2, mirrors = { listOf(DlMirror("release") { throw java.net.UnknownHostException("ghcr.io") }) }); e.start()
+        e.enqueue(spec("a"))
+        val j = e.finish("a")
+        assertEquals(DlState.FAILED, j.state)
+        assertTrue(j.error, j.error.contains("DNS: cannot resolve ghcr.io") && j.error.contains("after 3 rounds"))
+    }
+
+    @Test fun aFileThatIsNotPublishedIsNotRetried() {
+        val tries = AtomicInteger()
+        val e = flakyEngine(3, mirrors = {
+            listOf(
+                DlMirror("release") { tries.incrementAndGet(); val u = srv.url("/missing.apk"); DlSource(u, sha256 = "a".repeat(64), bytes = 10) },
+                DlMirror("ghcr") { throw java.net.UnknownHostException("ghcr.io") },
+            )
+        }); e.start()
+        e.enqueue(spec("a"))
+        assertEquals(DlState.FAILED, e.finish("a").state)
+        assertEquals(1, tries.get())
+    }
+
+    @Test fun nothingStartsWithoutANetworkAndWakeStartsIt() {
+        srv.put("/a.apk", body)
+        val up = java.util.concurrent.atomic.AtomicBoolean(false)
+        val e = flakyEngine(3, mirrors = { listOf(good()) }, online = { up.get() }); e.start()
+        e.enqueue(spec("a"))
+        assertEquals(DlState.QUEUED, e.job("a")!!.state)
+        assertEquals(DownloadEngine.NO_NETWORK, e.job("a")!!.error)
+        assertEquals(0, srv.gets("/a.apk"))
+        up.set(true); e.wake()
+        assertEquals(DlState.DONE, e.finish("a").state)
+    }
+
     @Test fun softFailuresRetryUpToTheMaxThenMoveToTheNextMirror() {
         srv.put("/a.apk", body)
         srv.failNext = 100

@@ -485,6 +485,18 @@ object Fleet {
     }
 
     /**
+     * The digest a release download is verified against, or null when none is PUBLISHED and the declared length can stand in.
+     * A sidecar that could not be READ (DNS, timeout, reset) throws that cause: it is not a missing sidecar.
+     */
+    internal fun publishedSha256(app: App, declared: Long): String? = try {
+        sidecarSha256(app)
+    } catch (e: Exception) {
+        val kind = com.diegonmarcos.superapp.updater.source.DownloadFailure.kind(e)
+        if (declared <= 0L || kind != com.diegonmarcos.superapp.updater.source.DownloadFailure.Kind.NOT_PUBLISHED) throw e
+        null
+    }
+
+    /**
      * Download the blob, verify it, install/update [app] (foreign pkg).
      *
      * THE FAILURE MUST BE PUBLISHED HERE, not left to the caller.

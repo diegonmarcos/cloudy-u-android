@@ -1,6 +1,7 @@
 package com.diegonmarcos.superapp.appstore.dl
 
 import com.diegonmarcos.superapp.devtools.RetryBackoff
+import com.diegonmarcos.superapp.updater.source.DownloadFailure
 import java.io.File
 import java.net.UnknownHostException
 import java.util.concurrent.Executors
@@ -25,7 +26,9 @@ class UserAction private constructor(val source: String) {
  *
  * Per job: mirrors in the declared order (mesh, release, ghcr); on a mirror, soft failures (I/O, 5xx, timeouts, sha mismatch)
  * retry with [backoff] (the #1502 30 s floor, doubling) up to [maxRetries], then the next mirror; hard ones (404, 403, DNS, a
- * mirror that cannot resolve) go to the next mirror at once; the last mirror failing is FAILED, and resume() tries again. The
+ * mirror that cannot resolve) go to the next mirror at once; the last mirror failing is FAILED, and resume() tries again. When a
+ * mirror failed for a NETWORK reason and none said the file is not there, the whole ladder first runs again by itself after
+ * [backoff] (up to [maxRounds]); nothing starts while [online] says there is no network, and [wake] retries once one is back. The
  * `.part` file and its ETag/Last-Modified survive pause, failure, process death and reboot: state is [store]d on every change.
  * Nothing finishes unverified: the bytes must hash to the declared sha256 (or, for a mirror that publishes none, match the declared
  * length) before [onVerified] hands the file to the install path.
@@ -46,17 +49,25 @@ class DownloadEngine(
     private val onIdle: () -> Unit = {},
     /** #2337 The queue is paused (all of it, or this app): nothing starts, and a new or restored job waits PAUSED. */
     private val held: (pkg: String) -> Boolean = { false },
+    private val maxRounds: Int = 0,
+    private val online: () -> Boolean = { true },
 ) {
     companion object {
         /** The declared defaults (build.json::downloads overrides them through the host). */
         const val DEFAULT_CONCURRENCY = 2
         const val DEFAULT_MAX_RETRIES = 3
+        const val DEFAULT_ROUNDS = 3
+        const val NO_NETWORK = "waiting for the network, retries on its own"
         private const val STOP_NONE = 0
         private const val STOP_PAUSE = 1
         private const val STOP_CANCEL = 2
     }
 
     private class Control { @Volatile var stop = STOP_NONE }
+
+    /** What the current pass of a job's mirror ladder ran into. Not persisted: a restart starts the count again. */
+    private class Ladder { var round = 0; var network = false; var gone = false }
+    private val ladders = HashMap<String, Ladder>()
 
     private val lk = ReentrantLock()
     private val changed = lk.newCondition()
@@ -119,6 +130,7 @@ class DownloadEngine(
             state = if (held(spec.pkg)) DlState.PAUSED else DlState.QUEUED,
         )
         jobs.remove(spec.id)
+        ladders.remove(spec.id)
         jobs[spec.id] = j
         publish(true); pump()
         j
@@ -156,6 +168,7 @@ class DownloadEngine(
         val fresh = if (j.state == DlState.PAUSED) j.copy(state = DlState.QUEUED, nextTryAt = 0L)
             else j.copy(state = DlState.QUEUED, failures = 0, mirror = 0, nextTryAt = 0L, error = "", trail = "")
         jobs[id] = fresh
+        ladders.remove(id)
         publish(true); pump()
     }
 
@@ -175,6 +188,7 @@ class DownloadEngine(
     fun restart(id: String) = lk.withLock {
         val j = jobs[id] ?: return@withLock
         controls[id]?.stop = STOP_PAUSE
+        ladders.remove(id)
         jobs[id] = j.copy(state = if (held(j.pkg)) DlState.PAUSED else DlState.QUEUED, failures = 0, mirror = 0, nextTryAt = 0L,
             error = "", trail = "", bytesPerSec = 0L)
         publish(true); pump()
@@ -209,12 +223,23 @@ class DownloadEngine(
     /** Finished files the engine still lists (the pruner never touches them; a `.part` is never a prune candidate at all). */
     fun protectedFiles(): Set<String> = lk.withLock { jobs.values.map { it.file }.filter { it.isNotEmpty() }.toSet() }
 
+    /** The network came back: what waits for a retry tries now. */
+    fun wake() = lk.withLock {
+        for (j in jobs.values.filter { it.state == DlState.QUEUED && it.nextTryAt > 0L }) jobs[j.id] = j.copy(nextTryAt = 0L)
+        pump()
+    }
+
     // ── scheduling ─────────────────────────────────────────────────────────────
 
     /** Start as many queued jobs as the concurrency cap allows, highest priority first, then oldest. Caller holds the lock. */
     private fun pump() {
         val t = now()
-        while (running.size < maxConcurrent) {
+        val up = online()
+        if (!up) for (j in jobs.values.filter { it.state == DlState.QUEUED && it.nextTryAt <= t }) {
+            // Not a failure and no retry is spent: [wake] starts it when a network is there, the timer is the fallback.
+            jobs[j.id] = j.copy(nextTryAt = t + RetryBackoff.MIN_MS, error = NO_NETWORK)
+        }
+        while (up && running.size < maxConcurrent) {
             val next = jobs.values.filter { it.state == DlState.QUEUED && it.nextTryAt <= t && !running.contains(it.id) && !held(it.pkg) }
                 .sortedWith(compareByDescending<DlJob> { it.priority }.thenBy { it.addedAt }).firstOrNull() ?: break
             val ctl = Control()
@@ -272,7 +297,7 @@ class DownloadEngine(
         val m = mirrors[j.mirror]
         val src = try { m.resolve() } catch (t: Throwable) {
             // A leg that could not even resolve (mesh not configured, offline) wrote nothing: the part on disk is still resumable.
-            return advance(id, ctl, mirrors, "${m.name}: ${t.message ?: t.javaClass.simpleName}", dropPart = false)
+            return advance(id, ctl, mirrors, "${m.name}: ${DownloadFailure.describe(t)}", dropPart = false, cause = t)
         }
         update(id, ctl) { it.copy(mirrorName = m.name, sha256 = src.sha256 ?: "", total = if (src.bytes > 0) src.bytes else it.total) }
         val cur = job(id) ?: return
@@ -306,10 +331,13 @@ class DownloadEngine(
             return settleStop(id, ctl)
         } catch (h: RangeFetch.Http) {
             val hard = h.code == 401 || h.code == 403 || h.code == 404 || h.code == 410
-            return if (hard) advance(id, ctl, mirrors, "${m.name}: ${h.message}") else soft(id, ctl, mirrors, m, h.message ?: "HTTP ${h.code}")
+            if (hard) { ladder(id).gone = true; return advance(id, ctl, mirrors, "${m.name}: ${h.message}") }
+            if (h.code >= 500 || h.code == 429) ladder(id).network = true
+            return soft(id, ctl, mirrors, m, h.message ?: "HTTP ${h.code}")
         } catch (u: UnknownHostException) {
-            return advance(id, ctl, mirrors, "${m.name}: cannot resolve ${u.message}")
+            return advance(id, ctl, mirrors, "${m.name}: ${DownloadFailure.describe(u)}", cause = u)
         } catch (e: java.io.IOException) {
+            ladder(id).network = true
             return soft(id, ctl, mirrors, m, e.message ?: e.javaClass.simpleName)
         }
         if (ctl.stop != STOP_NONE) return settleStop(id, ctl)
@@ -361,14 +389,38 @@ class DownloadEngine(
     }
 
     /** Give up on this mirror (a part from another origin is not trusted) and go to the next, or fail when none is left. */
-    private fun advance(id: String, ctl: Control, mirrors: List<DlMirror>, why: String, dropPart: Boolean = true) {
+    private fun advance(id: String, ctl: Control, mirrors: List<DlMirror>, why: String, dropPart: Boolean = true, cause: Throwable? = null) {
         val j = job(id) ?: return
+        if (cause != null) ladder(id).let {
+            if (networkCause(cause)) it.network = true
+            if (DownloadFailure.kind(cause) == DownloadFailure.Kind.NOT_PUBLISHED) it.gone = true
+        }
         val trail = listOf(j.trail, why).filter { it.isNotEmpty() }.joinToString(" | ")
-        if (j.mirror + 1 >= mirrors.size) return fail(id, ctl, trail)
+        if (j.mirror + 1 >= mirrors.size) return again(id, ctl, trail)
         if (dropPart) cache.partFile(j.namePrefix).delete()
         update(id, ctl, true) {
             it.copy(state = DlState.QUEUED, mirror = it.mirror + 1, failures = 0, nextTryAt = 0L, trail = trail, error = why,
                 bytes = if (dropPart) 0L else it.bytes, etag = if (dropPart) "" else it.etag, lastModified = if (dropPart) "" else it.lastModified, bytesPerSec = 0L)
+        }
+    }
+
+    private fun ladder(id: String): Ladder = lk.withLock { ladders.getOrPut(id) { Ladder() } }
+
+    /** A lookup, a dial or a cut connection: the phone's network at that moment, not a fact about the file. */
+    private fun networkCause(t: Throwable) = generateSequence(t) { c -> c.cause?.takeIf { it !== c } }.take(12).any {
+        it is UnknownHostException || it is DownloadFailure.Unresolvable || it is java.net.SocketException ||
+            it is java.net.SocketTimeoutException || it is javax.net.ssl.SSLException || it is java.io.EOFException
+    }
+
+    /** Every mirror failed. A network failure runs the ladder again after the backoff; anything else, or no rounds left, is FAILED. */
+    private fun again(id: String, ctl: Control, trail: String) {
+        val l = ladder(id)
+        if (!l.network || l.gone || l.round >= maxRounds) return fail(id, ctl, if (l.round > 0) "$trail (after ${l.round + 1} rounds)" else trail)
+        l.round++; l.network = false
+        val wait = backoff(l.round)
+        update(id, ctl, true) {
+            it.copy(state = DlState.QUEUED, mirror = 0, failures = 0, nextTryAt = now() + wait, trail = "", bytesPerSec = 0L,
+                error = "$trail · retrying in ${wait / 1000} s (${l.round}/$maxRounds)")
         }
     }
 

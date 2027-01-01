@@ -88,6 +88,39 @@ class StoreMeshMirrorTest {
         assertEquals(DownloadFailure.Kind.DNS, DownloadFailure.kind(t))
     }
 
+    @Test fun `a sidecar that cannot be read is not a missing one, even with a known length`() {
+        // HEAD answers the length, the sidecar GET is cut: the leg must fail, never fall back to a size-only download
+        val ss = ServerSocket(0)
+        thread(isDaemon = true) {
+            while (!ss.isClosed) runCatching {
+                ss.accept().use {
+                    val r = it.getInputStream().bufferedReader()
+                    val first = r.readLine().orEmpty()
+                    while (r.readLine()?.isNotEmpty() == true) {}
+                    if (first.startsWith("HEAD")) it.getOutputStream().apply {
+                        write("HTTP/1.1 200 OK\r\nContent-Length: 10\r\nConnection: close\r\n\r\n".toByteArray()); flush()
+                    }
+                }
+            }
+        }
+        ss.use {
+            val t = releaseFailure(app("nav", "Cloud-Nav.apk").copy(releaseUrl = "http://127.0.0.1:${it.localPort}/Cloud-Nav.apk"))
+            assertTrue("$t", t is java.io.IOException)
+        }
+    }
+
+    @Test fun `a download failure written by an older build does not stay on the row`() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val cache = com.diegonmarcos.superapp.updater.cache.ApkCache
+        cache.note(ctx, "com.example.old", cache.STAGE_DOWNLOAD, "release: no sha256 sidecar")
+        cache.note(ctx, "com.example.inst", cache.STAGE_INSTALL, "cancelled")
+        assertNotNull(cache.noteOf(ctx, "com.example.old"))
+        org.robolectric.Shadows.shadowOf(ctx.packageManager).getInternalMutablePackageInfo(ctx.packageName).lastUpdateTime =
+            System.currentTimeMillis() + 60_000
+        assertNull(cache.noteOf(ctx, "com.example.old"))
+        assertNotNull("only download notes are superseded", cache.noteOf(ctx, "com.example.inst"))
+    }
+
     @Test fun `a release without the asset says not published (#2504)`() {
         mirror(emptyMap(), mutableListOf()).use { ss ->
             val t = releaseFailure(app("nav", "Cloud-Nav.apk").copy(releaseUrl = "http://127.0.0.1:${ss.localPort}/Cloud-Nav.apk"))!!

@@ -1,6 +1,8 @@
 package com.diegonmarcos.superapp.appstore
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import android.util.Log
 import com.diegonmarcos.superapp.appstore.dl.CheckGate
 import com.diegonmarcos.superapp.appstore.dl.DlJob
@@ -64,13 +66,25 @@ object StoreEngine {
                 onBusy = { BatchForeground.begin(app) },
                 onIdle = { BatchForeground.end(app); pruneAsync(app); StoreQueueControl.noteHistory(app) },
                 held = { pkg -> StoreQueueControl.downloadHeld(app, pkg) },
+                maxRounds = DownloadEngine.DEFAULT_ROUNDS,
+                online = { online(app) },
             )
             engine = e
             StoreQueueControl.watch(app)
+            // A network (or the VPN) coming back retries what waits for it, without its backoff.
+            runCatching {
+                app.getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                    override fun onAvailable(network: Network) { thread(name = "store-dl-wake") { e.wake() } }
+                })
+            }.onFailure { Log.w(TAG, "no network callback, retries wait for their backoff", it) }
             e.start { j -> j.userStarted || (StorePriority.autoOn(app) && StorePriority.unmetered(app)) }
             return e
         }
     }
+
+    /** Whether there is a default network at all; unknown counts as yes, so the attempt itself says what is wrong. */
+    private fun online(ctx: Context): Boolean =
+        runCatching { ctx.getSystemService(ConnectivityManager::class.java).activeNetwork != null }.getOrDefault(true)
 
     /** Tests only: drop the process-wide engine so the next [get] binds the CURRENT app's files dir and cache (each Robolectric test has its own). */
     fun resetForTest() = synchronized(this) { engine = null; asked.clear() }
@@ -126,6 +140,8 @@ object StoreEngine {
             return hit
         }
         asked[app.id] = app
+        // A new attempt supersedes the last one's failure note; if this one fails too, onFailed writes it again.
+        if (e.job(app.id)?.state?.active != true) ApkCache.clearNote(ctx.applicationContext, app.pkg)
         e.enqueue(DlSpec(
             id = app.id, pkg = app.pkg, versionCode = app.declaredVersionCode.takeIf { it > 0 } ?: -1L, label = app.label,
             namePrefix = "fleet-${app.id}-", priority = if (userStarted) 10 else 0, userStarted = userStarted,

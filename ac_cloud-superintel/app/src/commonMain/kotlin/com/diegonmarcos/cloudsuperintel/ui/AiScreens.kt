@@ -134,7 +134,7 @@ private fun NotServedPage() {
 
 /** The ui-kit theme over this app's Material colours, so the Store's dense rows draw in the app's own palette. */
 @Composable
-private fun KitHost(content: @Composable () -> Unit) {
+internal fun KitHost(content: @Composable () -> Unit) {
     val c = MaterialTheme.colorScheme
     CloudKitTheme(KitPalette(c.surface, c.surfaceVariant, c.onSurface, c.onSurfaceVariant, c.primary, c.outline, c.onPrimary), content)
 }
