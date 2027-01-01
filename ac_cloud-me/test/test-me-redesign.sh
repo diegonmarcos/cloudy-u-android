@@ -117,8 +117,8 @@ ACH_TABS = ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]
 # #1976 Pers is two rows (groups): Profiles = Media, Health, Astro, DD; Achieves (was Personal Archives) = the Achieves tabs; Study and Work stay under Prof > Profiles
 _exp = secs.get("pers", {})
 _sub = {p["id"]: p for p in _exp.get("pages", [])}
-if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "pers-profiles", "social", "astro", "prakriti", "heritage"] + ACH_TABS + ["trk-nav", "trk-health", "trk-money", "trk-media", "shelf", "vinyl", "bar", "menu", "theater", "articles"] + ["pers-vcard-personal"] or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Achieves", "Trackers", "Refs", "Connect"] or \
-   [g["pages"] for g in _exp.get("groups", []) if g["id"] in ("profiles", "connect")] != [["personal-hub", "pers-profiles", "social", "astro", "prakriti", "heritage"], ["pers-vcard-personal"]]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes
+if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "pers-profiles", "social", "astro", "prakriti", "heritage"] + ACH_TABS + ["trk-nav", "trk-health", "trk-money", "trk-media", "shelf", "vinyl", "bar", "menu", "theater", "articles"] + ["pers-vcard-personal", "pers-id-es", "pers-id-br"] or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Achieves", "Trackers", "Refs", "Connect"] or \
+   [g["pages"] for g in _exp.get("groups", []) if g["id"] in ("profiles", "connect")] != [["personal-hub", "pers-profiles", "social", "astro", "prakriti", "heritage"], ["pers-vcard-personal", "pers-id-es", "pers-id-br"]]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes
     # #2022 a fourth row Connect after Refs holds DMs (moved out of Profiles, page id kept)
     bad("achieves", "Pers is not the rows Profiles (Personal, Media, Social, Astro, Prakriti; #2050 DD moved to Buro, #2089 Health moved to Trackers), Achieves (the seven tabs), Trackers, Refs and Connect (DMs) (#2022)")
 if "study" in secs or "achieves" in secs or "experiences" in secs:

@@ -29,6 +29,7 @@ data class VCard(
     val id: String, val label: String, val title: String, val palette: List<Long>,
     val given: String, val family: String, val titles: List<String>, val work: Boolean,
     val sections: List<VCardSection>, val address: List<String>, val icons: Map<String, VCardIcon>,
+    val identity: IdFace? = null,   // #2515 set = an ID card (see IdCards.kt)
 ) {
     val name: String get() = "$given $family"
     val entries: List<VCardEntry> get() = sections.flatMap { it.entries }

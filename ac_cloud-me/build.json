@@ -1092,7 +1092,7 @@
           {"id": "achieves", "label": "Achieves", "icon": "ic_nav_achieves", "pages": ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]},
           {"id": "trackers", "label": "Trackers", "icon": "monitor_heart", "pages": ["trk-nav", "trk-health", "trk-money", "trk-media"]},
           {"id": "refs", "label": "Refs", "icon": "ic_p_identities", "pages": ["shelf", "vinyl", "bar", "menu", "theater", "articles"]},
-          {"id": "connect", "label": "Connect", "icon": "ic_p_identities", "pages": ["pers-vcard-personal"]}
+          {"id": "connect", "label": "Connect", "icon": "ic_p_identities", "pages": ["pers-vcard-personal", "pers-id-es", "pers-id-br"]}
         ],
         "metrics": [
           {
@@ -1431,6 +1431,16 @@
           {
             "id": "pers-vcard-personal",
             "label": "VCard Personal",
+            "icon": "ic_p_identities"
+          },
+          {
+            "id": "pers-id-es",
+            "label": "EU Spain ID",
+            "icon": "ic_p_identities"
+          },
+          {
+            "id": "pers-id-br",
+            "label": "Brasil ID",
             "icon": "ic_p_identities"
           }
         ],

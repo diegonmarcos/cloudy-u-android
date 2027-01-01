@@ -627,17 +627,17 @@
    "switch": "A3 (key source fixed) and A5 SuperIntel"
   },
   {
-   "path": "ac_cloud-superintel/app/src/main/assets/ai/api-accounts.json",
-   "class": "mention",
-   "app": "Cloud SuperIntel",
-   "transport": "key_ref description"
-  },
-  {
-   "path": "ac_cloud-superintel/app/src/main/java/com/diegonmarcos/cloudsuperintel/OpenRouterModels.kt",
+   "path": "ac_cloud-superintel/app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/OpenRouterModels.kt",
    "class": "catalogue",
    "app": "Cloud SuperIntel",
    "transport": "Models page and engine model rows: the C3 ML Routing gateway's GET /v1/models on the mesh first (its local/ experts dropped), the public openrouter.ai list when the gateway leaves nothing; disk cache 1 day (no key)",
    "switch": "A5 catalogue readers done for Cloud SI (gateway first); the public list stays as the fallback"
+  },
+  {
+   "path": "ac_cloud-superintel/app/src/main/assets/ai/api-accounts.json",
+   "class": "mention",
+   "app": "Cloud SuperIntel",
+   "transport": "key_ref description"
   },
   {
    "path": "ac_cloud-superintel/app/src/main/java/com/diegonmarcos/cloudsuperintel/SiAiAndroid.kt",

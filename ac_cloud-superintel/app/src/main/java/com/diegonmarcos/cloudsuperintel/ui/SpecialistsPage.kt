@@ -109,12 +109,18 @@ object SpecialistsTags {
 }
 
 /** The columns of the Specialists tables (one table per tier). */
-val SPECIALIST_COLUMNS = listOf("label", "kind", "state", "task", "size", "runs_on", "action", "apps", "runtime", "licence", "source", "id", "description")
+/** #2524 the provider of the fleet's self-hosted models and the model prefix the router accepts for them. */
+const val SELF_HOSTED = "Cloudy xAI"
+const val SELF_HOSTED_PREFIX = "cloudy-xai/"
+
+val SPECIALIST_COLUMNS = listOf("label", "provider", "api_id", "kind", "state", "task", "size", "runs_on", "action", "apps", "runtime", "licence", "source", "id", "description")
 
 @Composable
 private fun spHead(col: String): String = when (col) {
     "label" -> stringResource(Res.string.sp_col_name)
     "kind" -> stringResource(Res.string.sp_col_kind)
+    "provider" -> stringResource(Res.string.sp_col_provider)
+    "api_id" -> stringResource(Res.string.sp_col_api_id)
     "runs_on" -> stringResource(Res.string.sp_col_runs_on)
     "action" -> stringResource(Res.string.sp_col_action)
     "apps" -> stringResource(Res.string.sp_col_apps)
@@ -132,6 +138,8 @@ private fun spHead(col: String): String = when (col) {
 private fun spWidth(col: String): Dp = when (col) {
     "label" -> 190.dp
     "kind" -> 110.dp
+    "provider" -> 100.dp
+    "api_id" -> 230.dp
     "runs_on" -> 110.dp
     "action" -> 190.dp
     "apps" -> 200.dp
@@ -311,6 +319,9 @@ fun SpecialistsView(
                 val r = shown[i]
                 when (col) {
                     "label" -> r.label
+                    // #2524 the fleet's own models: self-hosted; only a gateway expert is callable through the router.
+                    "provider" -> SELF_HOSTED
+                    "api_id" -> if (r.kind == MlRow.GATEWAY) SELF_HOSTED_PREFIX + r.id else "—"
                     "kind" -> kindText[r.kind] ?: r.kind
                     "state" -> stateText[r.state].orEmpty()
                     "task" -> r.task
@@ -325,7 +336,7 @@ fun SpecialistsView(
                     else -> ""
                 }
             },
-            mono = { col -> col == "id" || col == "size" || col == "task" },
+            mono = { col -> col == "api_id" || col == "id" || col == "size" || col == "task" },
             strong = { col -> col == "label" || col == "state" },
             bold = { col -> col == "label" },
             clamp2 = { col -> col == "description" || col == "licence" || col == "apps" },

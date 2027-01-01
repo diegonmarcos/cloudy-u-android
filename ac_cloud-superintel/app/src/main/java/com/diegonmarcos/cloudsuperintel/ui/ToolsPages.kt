@@ -35,14 +35,6 @@ import com.diegonmarcos.cloudsuperintel.res.tools_no_runtime
 import com.diegonmarcos.cloudsuperintel.res.tools_open_app
 import com.diegonmarcos.cloudsuperintel.res.tools_step_not_run
 
-/** The test tags of the Tools section (the pages inside it carry :tools-pages' own). */
-object ToolsTags {
-    const val ROW = "tools_section_row"
-    const val LOADING = "tools_section_loading"
-    const val NO_RUNTIME = "tools_section_no_runtime"
-    const val OPEN = "tools_section_open"
-}
-
 /** The shared fleet declaration the MLs pages derive from. */
 internal const val FLEET = "constellation-fleet"
 

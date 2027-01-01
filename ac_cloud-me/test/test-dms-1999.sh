@@ -13,7 +13,7 @@ def E(c, m): print("%s\t%s" % (c, m))
 pers = [s for s in J("build.json")["ui"]["sections"] if s["id"] == "pers"][0]
 row = pers["groups"][0]
 if row["label"] != "Profiles" or row["pages"] != ["personal-hub", "pers-profiles", "social", "astro", "prakriti", "heritage"]: E("D1", "Profiles row is %r, want Personal hub, Media, Social, Astro (#2089 Health moved to Trackers) (#2022: DMs moved to Connect; #2050 DD moved to Buro > ID & DD)" % row["pages"])
-if [(g["label"], g["pages"]) for g in pers["groups"][4:]] != [("Connect", ["pers-vcard-personal"])] or len(pers["groups"]) != 5: E("D6", "#2022 Pers has no last group Connect after Trackers and Refs (#2514: VCard Personal)")
+if [(g["label"], g["pages"]) for g in pers["groups"][4:]] != [("Connect", ["pers-vcard-personal", "pers-id-es", "pers-id-br"])] or len(pers["groups"]) != 5: E("D6", "#2022 Pers has no last group Connect after Trackers and Refs (#2514: VCard Personal)")
 byid = {p["id"]: p for p in pers["pages"]}
 if [byid[i]["label"] for i in row["pages"] if i in byid] != ["Personal", "Media", "Social", "Astro", "Prakriti", "Heritage"]: E("D2", "row labels are not Personal | Media | Social | Astro | Prakriti (#2050 DD moved to Buro > ID & DD)")
 held = json.dumps(J("vcards.json"))

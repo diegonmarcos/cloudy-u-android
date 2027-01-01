@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # test-superintel-ais - the API page, the Context section and the Cost window of Cloud SuperIntel (#1499, regrouped by #1854), statically.
-#   A1  the bottom nav is Topics, SI, Models, Context; Models has Agents, Models, Tasks, Specialists Lite, Specialists Tiny, API, Router; Context has Plugins, MCP-KG, MCP-Tools, Hooks, Skills; Cost is no section (it is the top-right window); assets/ai/pages.json holds exactly those page ids plus `cost`
+#   A1  the bottom nav is Topics, SI, Models, Context; Models has the Routers, LLM and Not LLM pages (#2524); Context has Plugins, MCP-KG, MCP-Tools, Hooks, Skills; Cost is no section (it is the top-right window); assets/ai/pages.json holds exactly those page ids plus `cost`
 #   A2  APIs: the four owner rows in order, every field, SAMPLE labelled, masked tokens, no token field, the real rows and the token only from the private store
 #   A3  no real-secret-shaped value anywhere in the app tree (tokens, keys, bearer, private key blocks)
 #   A4  Cost reads the SAME source as the SuperApp Notify AI badge: libs:ai-usage's AiUsageClient/AiUsageModel, the badge's declared base among Cost's bases,
@@ -34,7 +34,7 @@ def sec(i): return next(s for s in bj["ui"]["sections"] if s["id"] == i)
 
 # A1
 if bj["ui"]["bottom_nav"] != ["topics", "si", "models", "context"]: bad.append("A1 the bottom nav must be Topics, SI, Models, Context")
-if [p["id"] for p in sec("models")["pages"]] != ["tools_pickers", "tools_models", "tools_tasks", "specialists_lite", "specialists_tiny", "apis", "router"]: bad.append("A1 Models must have Agents, Models, Tasks, Specialists Lite, Specialists Tiny, API, Router in that order")  # #2217
+if [p["id"] for p in sec("models")["pages"]] != ["router", "apis", "llm_frontier", "llm_text", "llm_search", "llm_audio", "llm_image", "llm_video", "llm_small", "specialists_lite", "specialists_tiny", "tools_tasks"]: bad.append("A1 Models must have the Routers, LLM and Not LLM pages in that order")  # #2524
 if [p["id"] for p in sec("context")["pages"]] != ["mcp_router", "public_tools", "public_kgs", "mcp", "mcp_kg", "me_kgs", "profiles", "plugins", "skills", "hooks"]: bad.append("A1 Context must have the MCPs row then the Agents row (#2523)")
 if any(s["id"] == "cost" for s in bj["ui"]["sections"]): bad.append("A1 Cost is the top-right window, not a section: the Cost section must be gone")
 pages = json.loads(read(os.path.join(fl, "pages.json")))["pages"]
@@ -95,7 +95,7 @@ for need in ("KitStoreRowLine(", "KitStoreName(", "KitStoreCaption(", "CloudKitT
     if need not in ui: bad.append("A5 AiScreens does not use %s" % need)
 if re.search(r"\b\d+(\.\d+)?\.sp\b|\bTextUnit\(|fontSize\s*=\s*\d", ui): bad.append("A5 AiScreens spells an sp literal: the type ramp is KitStoreRow's")
 if re.search(r"\bColor\(0x|Color\.(Red|Green|Blue|White|Black)", ui): bad.append("A5 AiScreens spells a colour literal")
-for d, f in ((kt, "AiData.kt"), (cm, "AiPages.kt"), (cm, "Apis.kt"), (cm, "Cost.kt"), (cm, "ui/AiScreens.kt"), (kt, "ui/SiShell.kt")):
+for d, f in ((kt, "AiData.kt"), (cm, "AiPages.kt"), (cm, "Apis.kt"), (cm, "Cost.kt"), (cm, "ui/AiScreens.kt"), (cm, "ui/SiShell.kt")):
     t = code(os.path.join(d, f))
     for name in ("Claude Account", "OpenRouter 1", "Dotfiles", "Plugins", "cloudy-c3-mcp", "settings.project"):
         if name in t: bad.append("A5 %s spells the data name %r: it is data" % (f, name))

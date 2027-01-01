@@ -425,5 +425,186 @@
    "color": "#000000",
    "path": "M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"
   }
+ },
+ "_doc_ids": "#2515 the two universal ID cards (owner, 2027-01-01: public). ONLY what is written here is public: names, nationality and citizenship, residence country and city, languages, military service, boat licence and contact. NO document number, MRZ, date of birth, signature, photo or street address: they stay in the vault (guard: IdCard2515Test). The phone is `from` the served dataset, as on the VCards. Maps are the mock's outlines. `permanent` lists permanent residence / visa rights proven by a vault document (none found 2027-01-01). Tourist counts are NOT typed here: `visas` is written by 1_cicd/src/scripts/id-visa-counts.py.",
+ "ids": [
+  {
+   "id": "id-es",
+   "label": "ID",
+   "title": "ESPAÑA",
+   "subtitle": "IDENTIDAD UNIVERSAL",
+   "accent": "#A3161D",
+   "stripe": [
+    "#A3161D",
+    "#F1BF00",
+    "#F1BF00",
+    "#F1BF00",
+    "#F1BF00",
+    "#A3161D"
+   ],
+   "flags": [
+    "eu"
+   ],
+   "citizenship": "es",
+   "residence": "de",
+   "passport": "ES",
+   "given": "Diego",
+   "family": "Coelho Marcos",
+   "signature": "D. C. Marcos",
+   "fill": true,
+   "front": [
+    {
+     "label": "Apellidos / Surname",
+     "value": "COELHO MARCOS",
+     "wide": true
+    },
+    {
+     "label": "Nombre / Name",
+     "value": "DIEGO"
+    },
+    {
+     "label": "Nacionalidad / Nationality",
+     "value": "ESP"
+    },
+    {
+     "label": "Ciudadanía / Citizenship",
+     "value": "Español de Origen"
+    },
+    {
+     "label": "Servicio militar / Military",
+     "value": "Teniente"
+    },
+    {
+     "label": "Idiomas / Languages",
+     "value": "Português · Español · English",
+     "wide": true
+    }
+   ],
+   "back": [
+    {
+     "title": "NÁUTICA",
+     "fields": [
+      {
+       "label": "Título",
+       "value": "PER"
+      }
+     ]
+    },
+    {
+     "title": "RESIDENCIA · DE",
+     "fields": [
+      {
+       "label": "Wohnsitz / Address",
+       "value": "Berlin, Germany"
+      }
+     ]
+    },
+    {
+     "title": "CONTACTO",
+     "fields": [
+      {
+       "label": "Email",
+       "value": "me@diegonmarcos.com",
+       "kind": "email"
+      },
+      {
+       "label": "Teléfono",
+       "from": "contact.tel",
+       "kind": "phone"
+      }
+     ]
+    }
+   ],
+   "permanent": [],
+   "micro": "TARJETA PERSONAL · NO ES UN DOCUMENTO OFICIAL · PERSONAL CARD · NOT AN OFFICIAL DOCUMENT",
+   "frontMap": "M60 300 L95 255 L140 262 L150 238 L120 226 L135 200 L170 205 L190 180 L215 192 L232 160 L262 150 L270 120 L300 104 L318 70 L350 58 L380 40 L410 52 L398 86 L430 96 L470 84 L500 110 L540 120 L560 160 L520 190 L540 230 L500 250 L470 236 L440 262 L455 300 L420 320 L392 296 L360 320 L330 300 L300 330 L280 310 L250 330 L228 300 L200 312 L180 292 L150 300 L130 330 L90 336 Z M210 120 L232 96 L250 110 L236 136 Z M150 160 L170 140 L180 168 L160 180 Z",
+   "backMap": "M120 120 L190 96 L260 104 L330 100 L400 112 L450 128 L470 150 L440 176 L430 214 L400 246 L392 282 L350 306 L300 318 L250 330 L210 320 L180 300 L150 304 L132 280 L140 246 L120 214 L126 180 L110 150 Z M480 210 L500 204 L506 220 L488 226 Z M520 220 L534 216 L536 228 Z"
+  },
+  {
+   "id": "id-br",
+   "label": "ID",
+   "title": "BRASIL",
+   "subtitle": "IDENTIDADE UNIVERSAL · MERCOSUL",
+   "accent": "#00843D",
+   "stripe": [
+    "#00843D",
+    "#00843D",
+    "#FFD400",
+    "#FFD400",
+    "#002776",
+    "#002776"
+   ],
+   "flags": [
+    "br",
+    "sp"
+   ],
+   "passport": "BR",
+   "given": "Diego",
+   "family": "Nepomuceno Marcos",
+   "signature": "Diego N. Marcos",
+   "front": [
+    {
+     "label": "Nome / Name",
+     "value": "DIEGO NEPOMUCENO MARCOS",
+     "wide": true
+    },
+    {
+     "label": "Nacionalidade",
+     "value": "BRASILEIRA"
+    },
+    {
+     "label": "Reservista",
+     "value": "Tenente"
+    }
+   ],
+   "back": [
+    {
+     "title": "MILITAR",
+     "fields": [
+      {
+       "label": "Patente",
+       "value": "Tenente"
+      }
+     ]
+    },
+    {
+     "title": "CONTATO",
+     "fields": [
+      {
+       "label": "Email",
+       "value": "me@diegonmarcos.com",
+       "kind": "email"
+      },
+      {
+       "label": "Telefone",
+       "from": "contact.tel",
+       "kind": "phone"
+      }
+     ]
+    }
+   ],
+   "permanent": [],
+   "micro": "CARTÃO PESSOAL · NÃO É UM DOCUMENTO OFICIAL · PERSONAL CARD · NOT AN OFFICIAL DOCUMENT",
+   "frontMap": "M250 30 L300 40 L350 60 L400 70 L430 100 L420 140 L400 170 L380 210 L350 250 L330 290 L300 330 L280 370 L265 390 L255 360 L262 320 L250 280 L230 240 L215 200 L200 160 L205 120 L220 80 Z",
+   "backMap": "M180 90 L240 70 L300 80 L340 60 L400 80 L460 110 L500 150 L480 190 L450 230 L420 280 L380 320 L340 350 L300 340 L280 300 L240 280 L210 240 L170 220 L150 180 L160 130 Z"
+  }
+ ],
+ "visas": {
+  "source": "Passport Index dataset, github.com/ilyankou/passport-index-dataset (MIT)",
+  "asOf": "2026-02-18",
+  "counts": {
+   "ES": {
+    "visaFree": 127,
+    "onArrival": 31,
+    "eVisa": 18,
+    "eta": 8
+   },
+   "BR": {
+    "visaFree": 110,
+    "onArrival": 36,
+    "eVisa": 22,
+    "eta": 6
+   }
+  }
  }
 }

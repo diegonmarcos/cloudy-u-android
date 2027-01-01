@@ -1,0 +1,48 @@
+# #2515 the tourist visa counts of the universal ID cards: clones the public Passport Index dataset, counts per passport
+# (1_cicd/src/scripts/id-visa-counts.py, after its selftest), writes them with the dataset's own date into libs:vcard's vcards.json, and when
+# they changed commits that file and dispatches the two Ships that bake it (a GITHUB_TOKEN push starts no workflow). Weekly and on dispatch.
+name: "Data -> ID card visa counts"
+
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: id-visa-counts
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            1_cicd/src/scripts
+            ab_cloud-libs-shared/libs/vcard/src/main/assets
+
+      - name: Count, commit and ship when changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          python3 -I 1_cicd/src/scripts/id-visa-counts.py --selftest
+          git clone -q --depth 1 https://github.com/ilyankou/passport-index-dataset.git "$RUNNER_TEMP/pi"
+          as_of=$(git -C "$RUNNER_TEMP/pi" log -1 --format=%cs)
+          f=ab_cloud-libs-shared/libs/vcard/src/main/assets/vcards.json
+          python3 -I 1_cicd/src/scripts/id-visa-counts.py "$RUNNER_TEMP/pi/passport-index-tidy-iso2.csv" "$as_of" "$f"
+          if git diff --quiet -- "$f"; then echo "counts unchanged"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "vcard: ID card tourist visa counts from the Passport Index of $as_of (#2515)" -- "$f"
+          git pull -q --no-rebase --no-edit origin main
+          git push -q origin HEAD:main
+          gh workflow run ship-cloud-me.yml --ref main
+          gh workflow run ship-cloud-wallet.yml --ref main

@@ -39,14 +39,25 @@ object Decl {
     const val PAGE_TELEGRAM = "telegram"
     const val PAGE_NOTEBOOK = "notebook"
     const val PAGE_ROUTER = "router"
+    /** #2524 Models: the LLM rows and the Small table; each id is llm_<model-tabs tab> ([llmTab]). */
+    const val PAGE_LLM_FRONTIER = "llm_frontier"
+    const val PAGE_LLM_TEXT = "llm_text"
+    const val PAGE_LLM_SEARCH = "llm_search"
+    const val PAGE_LLM_AUDIO = "llm_audio"
+    const val PAGE_LLM_IMAGE = "llm_image"
+    const val PAGE_LLM_VIDEO = "llm_video"
+    const val PAGE_LLM_SMALL = "llm_small"
+
+    private val llmPages = listOf(PAGE_LLM_FRONTIER, PAGE_LLM_TEXT, PAGE_LLM_SEARCH, PAGE_LLM_AUDIO, PAGE_LLM_IMAGE, PAGE_LLM_VIDEO, PAGE_LLM_SMALL)
+
+    /** The model-tabs tab an LLM or Small page draws; null for any other page. */
+    fun llmTab(page: String?): String? = page?.takeIf { it in llmPages }?.substringAfter('_')
     const val PAGE_GENERAL = "general"
     const val PAGE_PERMS = "perms"
     const val PAGE_NB_NOTEBOOKS = "nb_notebooks"
     const val PAGE_NB_SOURCES = "nb_sources"
     const val PAGE_NB_CHAT = "nb_chat"
     const val PAGE_NB_STUDIO = "nb_studio"
-    const val PAGE_TOOLS_MODELS = "tools_models"
-    const val PAGE_TOOLS_PICKERS = "tools_pickers"
     const val PAGE_TOOLS_TASKS = "tools_tasks"
     const val PAGE_SPECIALISTS_LITE = "specialists_lite"
     const val PAGE_SPECIALISTS_TINY = "specialists_tiny"
