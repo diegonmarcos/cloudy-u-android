@@ -22,7 +22,7 @@ def read(*p):
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsuperintel")
 cm = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel")   # #2490 the shared half
 ch = os.path.join(lib, "src/commonMain/kotlin/com/diegonmarcos/superapp/chat")
-scr = read(kt, "ui/TopicsScreen.kt"); bub = read(kt, "ui/PollBubble.kt"); model = read(cm, "TopicsModel.kt"); be = read(kt, "ChatBackend.kt"); host = read(kt, "ui/TopicsHost.kt")
+scr = read(cm, "ui/TopicsScreen.kt"); bub = read(cm, "ui/PollBubble.kt"); model = read(cm, "TopicsModel.kt"); be = read(kt, "ChatBackend.kt"); host = read(kt, "ui/TopicsHost.kt")
 # Q1
 if "if (m.poll != null) PollBody(" not in scr or "else Text(m.text" not in scr: bad.append("Q1 the bubble must draw a poll with PollBody and every other message with its text")
 if "onVote = model::vote" not in host: bad.append("Q1 TopicsHost does not wire the vote to the model")
@@ -65,8 +65,8 @@ mutant() {   # mutant <name> <edit run in the copy of the app (cwd $W/app; the l
   ( cd "$W/app" && eval "$2" )
   if out="$(check "$W/app" "$W/lib" 2>&1)"; then bad "mutant '$1' stayed green"; elif grep -q -- "$3" <<<"$out"; then ok "mutant '$1' is red ($3)"; else bad "mutant '$1' is red for the wrong reason: $out"; fi
 }
-mutant "a poll draws as plain text"      "sed -i 's/if (m.poll != null) PollBody(/if (false) PollBody(/' $KT/ui/TopicsScreen.kt"              "Q1 the bubble must draw a poll"
-mutant "plain messages lose their text"  "sed -i 's/else Text(m.text/else Text(\"\"/' $KT/ui/TopicsScreen.kt"                                  "Q1 the bubble must draw a poll"
+mutant "a poll draws as plain text"      "sed -i 's/if (m.poll != null) PollBody(/if (false) PollBody(/' $CM/ui/TopicsScreen.kt"              "Q1 the bubble must draw a poll"
+mutant "plain messages lose their text"  "sed -i 's/else Text(m.text/else Text(\"\"/' $CM/ui/TopicsScreen.kt"                                  "Q1 the bubble must draw a poll"
 mutant "the vote is not wired"           "sed -i 's/onVote = model::vote, //' $KT/ui/TopicsHost.kt"                                           "Q1 TopicsHost does not wire the vote"
 mutant "post_edited is not parsed"       "sed -i 's/\"post_edited\"/\"post_edit\"/' ../lib/$CH/MattermostJson.kt" "Q2 libs:chat does not turn post_edited"
 mutant "the backend drops Edited"        "sed -i 's/is MattermostEvent.Edited -> /is MattermostEvent.Edited -> Unit; /' $KT/ChatBackend.kt"    "Q2 the backend does not map the Edited"
@@ -76,6 +76,6 @@ mutant "the backend does not vote"       "sed -i 's/session().client.doPostActio
 mutant "one action for all choices"      "sed -i 's/presses.forEach { c -> backend.vote(/presses.take(1).forEach { c -> backend.vote(/' $CM/TopicsModel.kt" "Q3 the model does not press one action"
 mutant "any poll version is accepted"    "sed -i 's/!= VERSION) return null/< 0) return null/' ../lib/$CH/MattermostPoll.kt"                   "Q4 MattermostPolls.parse does not refuse"
 mutant "Spanish lacks a string"          "sed -i '/name=\"topics_poll_vote\"/d' app/src/main/res/values-es/strings.xml"                        "Q5 values-es lacks topics_poll_vote"
-mutant "the bubble spells its caption"   "echo 'val x = Text(\"Poll\")' >> $KT/ui/PollBubble.kt"                                               "Q5 PollBubble spells a word"
+mutant "the bubble spells its caption"   "echo 'val x = Text(\"Poll\")' >> $CM/ui/PollBubble.kt"                                               "Q5 PollBubble spells a word"
 
 echo; [ "$FAILS" -eq 0 ] && echo "ALL PASS" || { echo "$FAILS FAILED"; exit 1; }

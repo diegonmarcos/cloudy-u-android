@@ -1,6 +1,5 @@
 package com.diegonmarcos.cloudsuperintel.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -48,7 +47,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import com.diegonmarcos.cloudsuperintel.SiOpen
+import com.diegonmarcos.cloudsuperintel.AskedRow
+import com.diegonmarcos.cloudsuperintel.PlatformBackHandler
+import com.diegonmarcos.cloudsuperintel.PlatformChatRow
+import com.diegonmarcos.cloudsuperintel.PlatformMediaPlayer
+import com.diegonmarcos.cloudsuperintel.ViewZone
+import com.diegonmarcos.cloudsuperintel.askedRow
+import com.diegonmarcos.cloudsuperintel.chipDay
+import com.diegonmarcos.cloudsuperintel.chipTime
+import com.diegonmarcos.cloudsuperintel.clearAskedRow
+import com.diegonmarcos.cloudsuperintel.clockTime
+import com.diegonmarcos.cloudsuperintel.decodeImage
+import com.diegonmarcos.cloudsuperintel.nowMs as platformNowMs
+import com.diegonmarcos.cloudsuperintel.oneDecimal
+import com.diegonmarcos.cloudsuperintel.postToUi
+import com.diegonmarcos.cloudsuperintel.qrImage
+import com.diegonmarcos.cloudsuperintel.systemZone
+import kotlin.math.roundToLong
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,7 +74,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
@@ -79,10 +93,7 @@ import com.diegonmarcos.cloudsuperintel.SiColors
 import com.diegonmarcos.cloudsuperintel.TopicMessage
 import com.diegonmarcos.cloudsuperintel.TopicsData
 import com.diegonmarcos.cloudsuperintel.TopicsView
-import com.diegonmarcos.cloudsuperintel.dayLabel
-import com.diegonmarcos.cloudsuperintel.timeLabel
 import com.diegonmarcos.cloudsuperintel.TopicsMedia
-import java.time.ZoneId
 import com.diegonmarcos.cloudsuperintel.res.Res
 import com.diegonmarcos.cloudsuperintel.res.topics_all
 import com.diegonmarcos.cloudsuperintel.res.topics_attach
@@ -236,8 +247,8 @@ fun TopicsScreen(
     modifier: Modifier = Modifier,
     onOpen: (channelIds: List<String>) -> Unit = {},
     onVote: (postId: String, choices: List<Int>) -> Unit = { _, _ -> },
-    nowMs: Long = remember { System.currentTimeMillis() },
-    zone: ZoneId = ZoneId.systemDefault(),
+    nowMs: Long = remember { platformNowMs() },
+    zone: ViewZone = systemZone(),
     /** #2092 the messenger's actions: a reply (the id answered), a reaction toggle, the attach button (the host opens the picker for the channel), an attachment tap. */
     onReply: (channelId: String, text: String, replyTo: String) -> Unit = { c, t, _ -> onSend(c, t) },
     onReact: (postId: String, emoji: String) -> Unit = { _, _ -> },
@@ -263,10 +274,10 @@ fun TopicsScreen(
 ) {
     var openKey by rememberSaveable { mutableStateOf<String?>(null) }
     // #2093 a row tap of the SuperApp's Inboxes board: open that chat / group (and its topic) once, then forget the ask
-    var ask by remember { mutableStateOf<SiOpen.Row?>(null) }
-    val asked = SiOpen.row
-    LaunchedEffect(asked) { if (asked != null) { ask = asked; openKey = asked.key.ifBlank { null }; SiOpen.row = null } }
-    BackHandler(enabled = openKey != null) { openKey = null }
+    var ask by remember { mutableStateOf<AskedRow?>(null) }
+    val asked = askedRow()
+    LaunchedEffect(asked) { if (asked != null) { ask = asked; openKey = asked.key.ifBlank { null }; clearAskedRow() } }
+    PlatformBackHandler(enabled = openKey != null) { openKey = null }
     val group = data.groups.firstOrNull { it.g == openKey }
     val dm = if (openKey == TopicsView.DM_KEY) data.dm else null
     val other = data.others.firstOrNull { TopicsView.OTHER_PREFIX + it.channelId == openKey }
@@ -311,7 +322,7 @@ private fun messengerTargets(d: TopicsData): List<Pair<String, String>> = com.di
 
 @Composable
 private fun ChatListScreen(
-    d: TopicsData, onOpen: (String) -> Unit, nowMs: Long, zone: ZoneId,
+    d: TopicsData, onOpen: (String) -> Unit, nowMs: Long, zone: ViewZone,
     onStartDm: (String) -> Unit = {}, onServerSearch: (String, (List<MessageHit>) -> Unit) -> Unit = { _, done -> done(emptyList()) },
 ) {
     var folder by rememberSaveable { mutableStateOf(TopicsView.FOLDER_ALL) }
@@ -403,25 +414,25 @@ private fun Badge(n: Int, modifier: Modifier = Modifier, muted: Boolean = false)
 
 /** A chat row: avatar, name and time, the topic line of a group, then "sender: last message" and the unread badge. Drawn by the fleet's one chat row (libs:ui-kit KitChatRow, #2093), which the SuperApp's Inboxes board draws too. */
 @Composable
-private fun ChatRowItem(r: ChatRow, nowMs: Long, zone: ZoneId, onClick: () -> Unit) {
+private fun ChatRowItem(r: ChatRow, nowMs: Long, zone: ViewZone, onClick: () -> Unit) {
     val line = when {
         r.preview.isNotEmpty() -> (if (r.sender.isNotEmpty()) r.sender + ": " else "") + r.preview.replace('\n', ' ')
         r.waiting -> stringResource(Res.string.topics_waiting_short)
         else -> ""
     }
-    com.diegonmarcos.superapp.uikit.KitChatRow(
-        name = r.name, avatar = r.avatar, avatarColor = Color(TopicsView.avatarColor(r.name)), time = TopicsView.timeLabel(r.atMs, nowMs, zone), line = line, unread = r.unread,
+    PlatformChatRow(
+        name = r.name, avatar = r.avatar, avatarColor = Color(TopicsView.avatarColor(r.name)), time = chipTime(r.atMs, nowMs, zone), line = line, unread = r.unread,
         onClick = onClick, modifier = Modifier.testTag(TopicsTags.row(r.key)), topicLine = r.topicLine, badgeModifier = Modifier.testTag(TopicsTags.rowBadge(r.key)),
     )
 }
 
 /** #2092 A message found by the search: the chat's name and time, then the message. */
 @Composable
-private fun HitItem(h: MessageHit, nowMs: Long, zone: ZoneId, onClick: () -> Unit) {
+private fun HitItem(h: MessageHit, nowMs: Long, zone: ViewZone, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp).testTag(TopicsTags.hit(h.message.id))) {
         Row {
             Text(h.chat, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(TopicsView.timeLabel(h.message.atMs, nowMs, zone), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+            Text(chipTime(h.message.atMs, nowMs, zone), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
         }
         Text(h.message.sender + ": " + h.message.text.ifEmpty { h.message.files.firstOrNull()?.name.orEmpty() }.replace('\n', ' '), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
@@ -438,7 +449,7 @@ private fun Avatar(text: String, name: String, size: androidx.compose.ui.unit.Dp
 // ───────────────────────────── group: rail + pane ─────────────────────────────
 
 @Composable
-private fun GroupScreen(d: TopicsData, g: ChatGroup, onSend: (String, String) -> Unit, onVote: (String, List<Int>) -> Unit, onBack: () -> Unit, nowMs: Long, zone: ZoneId, acts: ThreadActions, startTopic: String? = null) {
+private fun GroupScreen(d: TopicsData, g: ChatGroup, onSend: (String, String) -> Unit, onVote: (String, List<Int>) -> Unit, onBack: () -> Unit, nowMs: Long, zone: ViewZone, acts: ThreadActions, startTopic: String? = null) {
     var topic by rememberSaveable(g.g, startTopic) { mutableStateOf<String?>(startTopic) }   // null = the virtual All
     var compact by rememberSaveable { mutableStateOf(false) }
     var newTopic by remember { mutableStateOf(false) }
@@ -519,7 +530,7 @@ private fun RailItem(
 
 /** The group's pane: the thread of the selected topic (All = every topic's) and the composer, which writes to that topic. */
 @Composable
-private fun Pane(d: TopicsData, g: ChatGroup, topic: String?, onSend: (String, String) -> Unit, onVote: (String, List<Int>) -> Unit, nowMs: Long, zone: ZoneId, acts: ThreadActions, modifier: Modifier) {
+private fun Pane(d: TopicsData, g: ChatGroup, topic: String?, onSend: (String, String) -> Unit, onVote: (String, List<Int>) -> Unit, nowMs: Long, zone: ViewZone, acts: ThreadActions, modifier: Modifier) {
     val msgs = TopicsView.thread(d, g, topic)
     val target = (if (topic == null) g.general else g.topics.firstOrNull { it.marker.t == topic })?.channelId
     val tagOf = if (topic == null) g.topics.filter { it.bound }.associate { it.channelId!! to TopicsView.topicTag(it.marker) } else emptyMap()
@@ -527,7 +538,7 @@ private fun Pane(d: TopicsData, g: ChatGroup, topic: String?, onSend: (String, S
 }
 
 @Composable
-private fun DirectScreen(d: TopicsData, onSend: (String, String) -> Unit, onVote: (String, List<Int>) -> Unit, onBack: () -> Unit, nowMs: Long, zone: ZoneId, acts: ThreadActions) {
+private fun DirectScreen(d: TopicsData, onSend: (String, String) -> Unit, onVote: (String, List<Int>) -> Unit, onBack: () -> Unit, nowMs: Long, zone: ViewZone, acts: ThreadActions) {
     val dm = d.dm ?: return
     val msgs = dm.channelId?.let { d.messages[it] }.orEmpty()
     Column(Modifier.fillMaxSize()) {
@@ -538,7 +549,7 @@ private fun DirectScreen(d: TopicsData, onSend: (String, String) -> Unit, onVote
 
 /** #2092 A plain Cloud Chat conversation (a direct chat, a group DM, a private or public channel): the thread pane under its header. */
 @Composable
-private fun OtherScreen(d: TopicsData, o: com.diegonmarcos.cloudsuperintel.OtherChat, onSend: (String, String) -> Unit, onVote: (String, List<Int>) -> Unit, onBack: () -> Unit, nowMs: Long, zone: ZoneId, acts: ThreadActions) {
+private fun OtherScreen(d: TopicsData, o: com.diegonmarcos.cloudsuperintel.OtherChat, onSend: (String, String) -> Unit, onVote: (String, List<Int>) -> Unit, onBack: () -> Unit, nowMs: Long, zone: ViewZone, acts: ThreadActions) {
     val msgs = d.messages[o.channelId].orEmpty()
     var info by remember(o.channelId) { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
@@ -550,7 +561,7 @@ private fun OtherScreen(d: TopicsData, o: com.diegonmarcos.cloudsuperintel.Other
 }
 
 @Composable
-private fun ThreadPane(msgs: List<TopicMessage>, tags: Map<String, String>, target: String?, send: (text: String, replyTo: String) -> Unit, me: String, onVote: (String, List<Int>) -> Unit, nowMs: Long, zone: ZoneId, acts: ThreadActions, modifier: Modifier, data: TopicsData) {
+private fun ThreadPane(msgs: List<TopicMessage>, tags: Map<String, String>, target: String?, send: (text: String, replyTo: String) -> Unit, me: String, onVote: (String, List<Int>) -> Unit, nowMs: Long, zone: ViewZone, acts: ThreadActions, modifier: Modifier, data: TopicsData) {
     val state = rememberLazyListState()
     LaunchedEffect(msgs.size) { if (msgs.isNotEmpty()) state.scrollToItem(msgs.size) }
     val today = stringResource(Res.string.topics_today)
@@ -569,7 +580,7 @@ private fun ThreadPane(msgs: List<TopicMessage>, tags: Map<String, String>, targ
             }
             var lastDay = ""
             for (m in msgs) {
-                val day = TopicsView.dayLabel(m.atMs, nowMs, zone, today = today)
+                val day = chipDay(m.atMs, nowMs, zone, today)
                 if (day != lastDay) { lastDay = day; item(key = "day-$day-${m.id}") { DayChip(day) } }
                 item(key = m.id) { Bubble(m, tags[m.channelId], zone, me, onVote, TopicsView.repliedTo(data, m), acts, { replying = m }, TopicsView.replyCount(data, m), { threadOf = m }) }
             }
@@ -620,11 +631,11 @@ private fun DayChip(text: String) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Bubble(
-    m: TopicMessage, topicTag: String?, zone: ZoneId, me: String = "", onVote: (String, List<Int>) -> Unit = { _, _ -> },
+    m: TopicMessage, topicTag: String?, zone: ViewZone, me: String = "", onVote: (String, List<Int>) -> Unit = { _, _ -> },
     quoted: TopicMessage? = null, acts: ThreadActions? = null, onReply: () -> Unit = {},
     replies: Int = 0, onThread: () -> Unit = {},
 ) {
-    val time = java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(java.time.Instant.ofEpochMilli(m.atMs).atZone(zone))
+    val time = clockTime(m.atMs, zone)
     var menu by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<ChatFile?>(null) }
     var editing by remember { mutableStateOf(false) }
@@ -726,7 +737,7 @@ private fun Bubble(
 @Composable
 private fun InlineImage(f: ChatFile, acts: ThreadActions?) {
     var img by remember(f.id) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
-    LaunchedEffect(f.id) { acts?.fileBytes?.invoke(f) { b -> img = b?.let { TopicsMedia.decode(it, 720)?.asImageBitmap() } } }
+    LaunchedEffect(f.id) { acts?.fileBytes?.invoke(f) { b -> img = b?.let { decodeImage(it, 720) } } }
     img?.let { androidx.compose.foundation.Image(it, f.name, Modifier.padding(top = 4.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).testTag(TopicsTags.thumb(f.id)), contentScale = androidx.compose.ui.layout.ContentScale.FillWidth) }
 }
 
@@ -736,7 +747,6 @@ private fun InlineImage(f: ChatFile, acts: ThreadActions?) {
  */
 @Composable
 private fun MediaPreview(f: ChatFile, acts: ThreadActions?, onClose: () -> Unit) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
     var bytes by remember(f.id) { mutableStateOf<ByteArray?>(null) }
     var failed by remember(f.id) { mutableStateOf(false) }
     LaunchedEffect(f.id) { acts?.fileBytes?.invoke(f) { b -> if (b == null) failed = true else bytes = b } }
@@ -753,20 +763,11 @@ private fun MediaPreview(f: ChatFile, acts: ThreadActions?, onClose: () -> Unit)
                     failed -> Text(stringResource(Res.string.topics_download_failed), color = Color.White)
                     b == null -> Text(stringResource(Res.string.topics_preview_loading), color = Color.White)
                     TopicsMedia.kind(f.mime, f.name) == TopicsMedia.IMAGE -> {
-                        val img = remember(b) { TopicsMedia.decode(b, 2048)?.asImageBitmap() }
+                        val img = remember(b) { decodeImage(b, 2048) }
                         if (img != null) androidx.compose.foundation.Image(img, f.name, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
                         else Text(stringResource(Res.string.topics_download_failed), color = Color.White)
                     }
-                    else -> {
-                        val file = remember(b) { TopicsMedia.cacheFile(ctx, f, b) }
-                        if (file == null) Text(stringResource(Res.string.topics_download_failed), color = Color.White)
-                        else androidx.compose.ui.viewinterop.AndroidView({ c ->
-                            android.widget.VideoView(c).apply {
-                                setMediaController(android.widget.MediaController(c).also { it.setAnchorView(this) })
-                                setVideoPath(file.path); setOnPreparedListener { it.start() }
-                            }
-                        }, Modifier.fillMaxWidth().height(if (TopicsMedia.kind(f.mime, f.name) == TopicsMedia.AUDIO) 120.dp else 360.dp), onRelease = { it.stopPlayback() })
-                    }
+                    else -> PlatformMediaPlayer(f, b, TopicsMedia.kind(f.mime, f.name) == TopicsMedia.AUDIO, stringResource(Res.string.topics_download_failed))
                 }
             }
         }
@@ -775,8 +776,8 @@ private fun MediaPreview(f: ChatFile, acts: ThreadActions?, onClose: () -> Unit)
 
 /** #2092 "1.2 MB" for an attachment's size. */
 private fun fileSize(n: Long): String = when {
-    n >= 1_048_576 -> String.format(java.util.Locale.ENGLISH, "%.1f MB", n / 1_048_576.0)
-    n >= 1024 -> String.format(java.util.Locale.ENGLISH, "%.0f KB", n / 1024.0)
+    n >= 1_048_576 -> oneDecimal(n / 1_048_576.0) + " MB"
+    n >= 1024 -> (n / 1024.0).roundToLong().toString() + " KB"
     else -> "$n B"
 }
 
@@ -822,8 +823,7 @@ private fun E2eSheet(channelId: String, acts: ThreadActions, onClose: () -> Unit
     var loaded by remember(channelId) { mutableStateOf(false) }
     var code by remember { mutableStateOf("") }
     var linkLine by remember { mutableStateOf("") }
-    val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
-    LaunchedEffect(channelId) { acts.e2e(channelId) { i -> main.post { info = i; loaded = true } } }
+    LaunchedEffect(channelId) { acts.e2e(channelId) { i -> postToUi { info = i; loaded = true } } }
     AlertDialog(
         onDismissRequest = onClose,
         confirmButton = { TextButton(onClose) { Text(stringResource(Res.string.topics_close)) } },
@@ -838,7 +838,7 @@ private fun E2eSheet(channelId: String, acts: ThreadActions, onClose: () -> Unit
                         Text(i.reason, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
                         if (i.available) Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(Res.string.topics_e2e_switch), Modifier.weight(1f))
-                            androidx.compose.material3.Switch(i.encrypted, { on -> acts.setE2e(channelId, on) { n -> main.post { info = n ?: i } } }, Modifier.testTag(TopicsTags.E2E_SWITCH))
+                            androidx.compose.material3.Switch(i.encrypted, { on -> acts.setE2e(channelId, on) { n -> postToUi { info = n ?: i } } }, Modifier.testTag(TopicsTags.E2E_SWITCH))
                         }
                         if (i.safetyNumber.isNotEmpty()) {
                             Text(stringResource(Res.string.topics_e2e_safety), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
@@ -846,15 +846,15 @@ private fun E2eSheet(channelId: String, acts: ThreadActions, onClose: () -> Unit
                         }
                         if (i.linkCode.isNotEmpty()) {
                             Text(stringResource(Res.string.topics_e2e_link_this), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            com.diegonmarcos.cloudsuperintel.TopicsQr.bitmap(i.linkCode)?.let { b ->
-                                androidx.compose.foundation.Image(b.asImageBitmap(), i.linkCode, Modifier.size(180.dp).align(Alignment.CenterHorizontally).testTag(TopicsTags.E2E_LINK_QR))
+                            qrImage(i.linkCode)?.let { b ->
+                                androidx.compose.foundation.Image(b, i.linkCode, Modifier.size(180.dp).align(Alignment.CenterHorizontally).testTag(TopicsTags.E2E_LINK_QR))
                             }
                             Text(stringResource(Res.string.topics_e2e_link_other), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             androidx.compose.material3.OutlinedTextField(code, { code = it }, Modifier.fillMaxWidth().testTag(TopicsTags.E2E_LINK_INPUT), singleLine = true,
                                 label = { Text(stringResource(Res.string.topics_e2e_link_code)) })
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton({ acts.scanLink { c -> main.post { if (c != null) code = c } } }, Modifier.testTag(TopicsTags.E2E_LINK_SCAN)) { Text(stringResource(Res.string.topics_e2e_link_scan)) }
-                                TextButton({ acts.linkDevice(code) { l -> main.post { linkLine = l } } }, Modifier.testTag(TopicsTags.E2E_LINK_SEND), enabled = code.isNotBlank()) { Text(stringResource(Res.string.topics_e2e_link_send)) }
+                                TextButton({ acts.scanLink { c -> postToUi { if (c != null) code = c } } }, Modifier.testTag(TopicsTags.E2E_LINK_SCAN)) { Text(stringResource(Res.string.topics_e2e_link_scan)) }
+                                TextButton({ acts.linkDevice(code) { l -> postToUi { linkLine = l } } }, Modifier.testTag(TopicsTags.E2E_LINK_SEND), enabled = code.isNotBlank()) { Text(stringResource(Res.string.topics_e2e_link_send)) }
                             }
                             if (linkLine.isNotEmpty()) Text(linkLine, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
                         }

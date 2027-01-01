@@ -38,7 +38,7 @@ bj = json.loads(read(os.path.join(app, "build.json")))
 script = read(os.path.join(app, "app/build.gradle"))
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsuperintel")
 cm = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel")   # #2490 the shared half
-feed = read(os.path.join(cm, "FeedBackend.kt")) + read(os.path.join(kt, "FeedAndroid.kt")); comp = read(os.path.join(cm, "CompositeBackend.kt")); screen = read(os.path.join(kt, "ui/TopicsScreen.kt")); host = read(os.path.join(kt, "ui/TopicsHost.kt"))
+feed = read(os.path.join(cm, "FeedBackend.kt")) + read(os.path.join(kt, "FeedAndroid.kt")); comp = read(os.path.join(cm, "CompositeBackend.kt")); screen = read(os.path.join(cm, "ui/TopicsScreen.kt")); host = read(os.path.join(kt, "ui/TopicsHost.kt"))
 
 # F1
 f = bj.get("topics", {}).get("feed", {})
@@ -137,7 +137,7 @@ mutant "the bearer seed is dropped"        "sed -i 's/cred.fleet.bearer/cred.fle
 mutant "the bearer is not read"            "sed -i 's/AccountClient.credential(ctx, BEARER_ID/Nothing.credential(ctx, BEARER_ID/' $KT/FeedAndroid.kt" "F3 FeedBackend does not read fleet.bearer"
 mutant "topics needs both sources up"      "sed -i 's/f is ChatBackend.Link.Up -> f/f is ChatBackend.Link.Down -> f/' $CM/CompositeBackend.kt" "F4 CompositeBackend is not up while the feed alone is up"
 mutant "the mirror is always hidden"       "sed -i 's/if (!feedUp) return false/if (false) return false/' $CM/CompositeBackend.kt"    "F4 the mirror group is hidden even while the feed is down"
-mutant "the per-source note is dropped"    "sed -i 's/TopicsTags.sourceNote(src)/TopicsTags.NOTE/' $KT/ui/TopicsScreen.kt"           "F4 the screen has no per-source note"
+mutant "the per-source note is dropped"    "sed -i 's/TopicsTags.sourceNote(src)/TopicsTags.NOTE/' $CM/ui/TopicsScreen.kt"           "F4 the screen has no per-source note"
 mutant "the mesh URL is not baked"         "sed -i 's/FEED_MESH_URL/FEED_X/' app/build.gradle"                                       "F5 build.gradle does not bake FEED_MESH_URL"
 mutant "the public URL is typed, not baked" "sed -i 's/fleetUrl(feedService)/\"x\"/' app/build.gradle"                                 "F5 build.gradle does not bake FEED_MESH_URL"
 mutant "the feed service is not declared"  "sed -i 's/\"service\": \"c3-public-api\",//' build.json"                               "F1 build.json::topics.feed does not declare"
