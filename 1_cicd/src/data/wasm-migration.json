@@ -63,7 +63,7 @@
       "news-core": 2081,
       "appstore": 623,
       "wysiwyg": 868,
-      "wallet": 3425, "vcard": 1025,
+      "wallet": 3425, "vcard": 1034,
       "maps": 850,
       "cgc-3d": 412,
       "clock-tools": 885,
@@ -92,7 +92,7 @@
       "cymatics": 93,
       "keyboard": 251
     },
-    "total": 54720
+    "total": 54729
   },
   "_shim_doc": "#2463: the android-shim is deleted; shim_allowed is what a lib's commonMain may still import until that lib is a Kotlin Multiplatform module. It only shrinks (cloud-android-web-parity-guard.py S1).",
   "shim_allowed": [

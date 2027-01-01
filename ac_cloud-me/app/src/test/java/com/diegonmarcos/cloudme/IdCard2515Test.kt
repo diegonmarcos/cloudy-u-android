@@ -211,7 +211,6 @@ class IdCard2515Test {
             val found = ArrayList<Pair<String, String>>().also { strings(card, "ids", it) }
             found.filterNot { (key, value) ->
                 when (key) {
-                    "frontMap", "backMap" -> value.matches(Regex("[MLZ0-9 .,-]+"))
                     "accent", "stripe" -> value.matches(Regex("#[0-9A-F]{6}"))
                     else -> !Regex("\\d{3,}|\\d{2}[./ -]\\d{2}[./ -]\\d{2}|<<|base64|data:").containsMatchIn(value)
                 }
@@ -260,8 +259,9 @@ class IdCard2515Test {
             fun want(line: String) = line.split('|').let { (label, from, value) -> label to if (from.isEmpty()) value else "served:$from" }
             assertEquals(card.first.map(::want), shown.front())
             val back = shown.identity!!.back
-            assertEquals(card.second.map { it.first } + if (id == "id-es") "VISAS · ES PASSPORT" else "VISTOS · BR PASSPORT", back.map { it.title })
-            assertEquals(card.second.map { it.second.map(::want) }, back.dropLast(1).map { c -> c.fields.map { it.label to it.value } })
+            val titles = card.second.map { it.first }
+            assertEquals(titles.dropLast(1) + (if (id == "id-es") "VISAS · ES PASSPORT" else "VISTOS · BR PASSPORT") + titles.last(), back.map { it.title })
+            assertEquals(card.second.map { it.second.map(::want) }, back.filterNot { it.title.startsWith("VIS") }.map { c -> c.fields.map { it.label to it.value } })
             assertEquals(mrz.getValue(id).map { "served:" + it.substringBefore('|') }, shown.identity!!.mrz)
             assertEquals("served:idFields.${id.substringAfter('-')}.blood", shown.identity!!.blood)
         }
@@ -273,7 +273,7 @@ class IdCard2515Test {
             val public = { lines: List<String> -> lines.map { it.split('|') }.filter { it[1].isEmpty() }.map { it[0] to it[2] } }
             val held = card(id, data = empty)
             assertEquals(public(card.first), held.front())
-            assertEquals(card.second.map { it.first to public(it.second) }.filter { it.second.isNotEmpty() }, held.identity!!.back.dropLast(1).map { c -> c.title to c.fields.map { it.label to it.value } })
+            assertEquals(card.second.map { it.first to public(it.second) }.filter { it.second.isNotEmpty() }, held.identity!!.back.filterNot { it.title.startsWith("VIS") }.map { c -> c.title to c.fields.map { it.label to it.value } })
             assertEquals(emptyList<String>(), held.identity!!.mrz)
             assertEquals("", held.identity!!.blood)
             val unserved = card(id, data = null)
@@ -292,7 +292,7 @@ class IdCard2515Test {
                     "Permanent" to "none on file", "Tourist · visa-free" to n("visaFree"), "Tourist · on arrival" to n("onArrival"), "Tourist · e-visa" to n("eVisa"),
                     "Tourist · ETA" to n("eta"), "Source · as of ${visas.getString("asOf")}" to "Passport Index dataset",
                 ),
-                card(id).identity!!.back.last().fields.map { it.label to it.value },
+                card(id).identity!!.back.single { it.title.startsWith("VIS") }.fields.map { it.label to it.value },
             )
         }
     }
@@ -305,11 +305,25 @@ class IdCard2515Test {
 
     @Test fun `a proven permanent right is listed`() {
         val dated = edit { it.id(1).getJSONArray("permanent").put(JSONObject().put("country", "Testland").put("type", "permanent residence").put("since", "2000").put("until", "2001")) }
-        assertEquals("Testland · permanent residence" to "since 2000 · until 2001", card("id-br", dated).identity!!.back.last().fields.first().let { it.label to it.value })
+        assertEquals("Testland · permanent residence" to "since 2000 · until 2001", card("id-br", dated).identity!!.back.single { it.title.startsWith("VIS") }.fields.first().let { it.label to it.value })
+    }
+
+    @Test fun `each side draws its generated map, Spain and Germany marked and Sao Paulo city behind the BR back`() {
+        val root = JSONObject(declaration)
+        val maps = root.getJSONObject("maps")
+        assertEquals(setOf("europe", "spain", "south-america", "sao-paulo"), maps.keys().asSequence().toSet())
+        for (name in maps.keys()) for (layer in maps.getJSONArray(name).objects()) assertTrue(name, layer.getString("d").matches(Regex("[MLZhv0-9.,-]+")))
+        assertEquals(listOf("europe" to "spain", "south-america" to "sao-paulo"), root.getJSONArray("ids").objects().map { it.getString("frontMap") to it.getString("backMap") })
+        val es = card("id-es").identity!!
+        val br = card("id-br").identity!!
+        assertEquals(listOf(0xFFAA151B, 0xFF444444), es.frontMap.mapNotNull { it.color })   // Spain red, Germany grey
+        assertEquals(1, br.backMap.size)   // the city alone: no Brazil map, no inset
+        // a real outline, not a dozen hand-drawn points
+        for (map in listOf(es.frontMap, es.backMap, br.frontMap, br.backMap)) assertTrue(map.sumOf { layer -> layer.d.count { it == 'L' } } > 60)
     }
 
     @Test fun `the VCards are what they were without the ID cards`() {
-        val without = edit { it.remove("ids"); it.remove("visas") }
+        val without = edit { it.remove("ids"); it.remove("visas"); it.remove("maps") }
         assertEquals(VCards.parse(without, dataset), VCards.parse(declaration, dataset))
         assertEquals(listOf("professional", "personal"), VCards.parse(declaration, dataset).map { it.id })
     }
