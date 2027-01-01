@@ -70,10 +70,10 @@
      "data": "Text, Media and Bin sections"
     },
     {
-     "repo": "cloud-me-pvt-buro",
+     "repo": "cloud-me_buro",
      "role": "reads",
      "transport": "git",
-     "visibility": "unverified",
+     "visibility": "private",
      "data": "Inventory, Buro and LLC sections"
     },
     {

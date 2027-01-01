@@ -165,6 +165,12 @@
       "doc": "Sources of the b_MyData group, split from front-projects (#1072); snapshot copy, paths mirror the original layout."
     },
     {
+      "name": "cloud-me-pub-stack",
+      "repo": "diegonmarcos/cloud-me-pub-stack",
+      "private": false,
+      "doc": "Workstation + device configuration, nix flakes, the superapp. Holds the Claude SoT (da_my-ai/src/data/claude)."
+    },
+    {
       "name": "cloud-me-pvt-___",
       "repo": "diegonmarcos/cloud-me-pvt-___",
       "private": false,
@@ -192,7 +198,7 @@
       "name": "cloud-me-pvt-my-ai",
       "repo": "diegonmarcos/cloud-me-pvt-my-ai",
       "private": true,
-      "doc": "Claude Code's durable state and the source it runs from. ~/.claude symlinks in, not out: a_sessions/<instance>/ holds transcripts, file-history, shell-snapshots and history.jsonl; b_projects/ holds MEMORY.md and memory-entries; a_commits/ snapshots every commit object of every repo here."
+      "doc": "Claude Code's durable state and the source it runs from. ~/.claude symlinks in, not out: a___SESSIONS___/a_sessions/<instance>/ holds transcripts, file-history, shell-snapshots and history.jsonl (session scratch S3 under scratch/<tag>/); 4___ASSETS___/4.3.Memory/ is the Agents Memory store (#541, #546, #2098): one folder per repo (<repo>/<child>/<type>_<slug>.md), the _owner, _shared and _roles scopes, the generated <home>/memory/MEMORY.md index, the append-only _ledger and the generated _index; a_commits/ snapshots every commit object of every repo here. The memory rules and the am tool live in _git-repos-master 0_claude-sot/agents-memory; writes from containers and remote clients go through am-api."
     },
     {
       "name": "cloud-me-pvt-notes",
@@ -205,6 +211,12 @@
       "repo": "diegonmarcos/cloud-me-pvt-tasks",
       "private": true,
       "doc": "The Cloud fleet product backlog (1___BACKLOG___ ticket JSONs per session, build.js site, metadata test) moved here from cloudy-a-docs (#1699). Root index.html is the rendered backlog, built by the repo CI; Cloud Code > Backlog clones and renders it."
+    },
+    {
+      "name": "cloud-me_buro",
+      "repo": "diegonmarcos/cloud-me_buro",
+      "private": true,
+      "doc": "Row 2 of the Cloud Me bar (#2517): Inventory/, Buro/ (Buro/Packs was cloud-me-pvt-vault/buro-pack, history kept), LLC/."
     },
     {
       "name": "cloudy-___",
@@ -253,12 +265,6 @@
       "repo": "diegonmarcos/cloudy-u-containers_cgc",
       "private": false,
       "doc": "The PUBLIC cgc code-knowledge-graph pipeline (pub surface: octocode indexes of the public repos -> GHCR -> cloud-cgc-pub-mcp), split out of cloudy-u-containers / cloud-infra; split-outs are named <parent>_<name>. Holds the pipeline code and the reusable cgc-db-index.yml the private half calls by sha."
-    },
-    {
-      "name": "cloud-me-pub-stack",
-      "repo": "diegonmarcos/cloud-me-pub-stack",
-      "private": false,
-      "doc": "Workstation + device configuration, nix flakes, the superapp. Holds the Claude SoT (da_my-ai/src/data/claude)."
     },
     {
       "name": "cloudy-u-linux",

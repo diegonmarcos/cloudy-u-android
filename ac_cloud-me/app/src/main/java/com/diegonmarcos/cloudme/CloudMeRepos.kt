@@ -12,8 +12,8 @@ object CloudMeRepos {
     /** One bar section that views a repo, and the top-level folder of the repo it maps onto (blank = the section is online or has no folder yet). */
     data class SectionMap(val section: String, val folder: String)
 
-    /** One of the five repos: [role] is lnktree | buro | vault | data | configs, [repo] the name in use today, [target] the name the owner wants, [online] = fetched online, not read from the phone. */
-    data class Role(val role: String, val label: String, val repo: String, val target: String, val isPrivate: Boolean, val online: Boolean, val sections: List<SectionMap>)
+    /** One of the five repos: [role] is lnktree | buro | vault | data | configs, [repo] the name in use today, [target] the name the owner wants, [online] = fetched online, not read from the phone, [packsRole]/[packsFile] = the role whose repo holds this repo's Buro packs.json and its path there (blank = this repo, the default path). */
+    data class Role(val role: String, val label: String, val repo: String, val target: String, val isPrivate: Boolean, val online: Boolean, val sections: List<SectionMap>, val packsRole: String = "", val packsFile: String = "")
 
     data class Decl(val prefixes: List<String>, val roles: List<Role>)
 
@@ -24,7 +24,7 @@ object CloudMeRepos {
             (0 until a.length()).map { i ->
                 val r = a.getJSONObject(i)
                 val secs = r.optJSONArray("sections")?.let { s -> (0 until s.length()).map { j -> s.getJSONObject(j).let { SectionMap(it.optString("section"), it.optString("folder")) } } }.orEmpty()
-                Role(r.optString("role"), r.optString("label"), r.optString("repo"), r.optString("target"), r.optString("visibility") != "public", r.optBoolean("online", false), secs)
+                Role(r.optString("role"), r.optString("label"), r.optString("repo"), r.optString("target"), r.optString("visibility") != "public", r.optBoolean("online", false), secs, r.optJSONObject("packs")?.optString("role").orEmpty(), r.optJSONObject("packs")?.optString("file").orEmpty())
             }
         }.orEmpty()
         return Decl(pre, rs)

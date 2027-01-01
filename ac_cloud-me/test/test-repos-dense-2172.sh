@@ -142,6 +142,8 @@ def check(n, T):
         sr = T['src']
         for k in ('buro-pack/packs.json', 'dr.read(path, file', 'fromRepo = true', 'class BuroRepoFirst', 'Clone it in Profile > Repos > Cloud Me', 'showing the online copy', 'Repo not on this phone'):
             if k not in sr: f.append('BuroRepoSource lost %r' % k)
+        if next((r.get('packs') for r in ui['cloud_me_repos']['roles'] if r['role'] == 'vault'), None) != {'role': 'buro', 'file': 'Buro/Packs/packs.json'}: f.append('the Vault packs are not declared in the Buro repo')
+        if 'dr.read(holderPath, packsFile)' not in sr: f.append('BuroRepoSource does not read packs.json from the declared holder')
         if re.search(r'writeFile|\.commit\(|\.push\(|handKeys', sr): f.append('the repo source is not read-only')
         if 'note' not in T['data'] or 's.note' not in T['sscr'] or 's.note' not in T['bscr']: f.append('a page does not show where its data came from')
         for k in ('read the same datasets from the repo tree as from the signed pack', 'falls back to the online copy and says so', 'the repo name comes from the declaration'):
@@ -209,6 +211,8 @@ mut('the loader names a repo again', 'R10', rep('loader', 'fun roleOf', 'val x =
 mut('the repo-first source is not installed', 'R10', rep('app', 'BuroRepoFirst(BuroRepoSource(), ', '('))
 mut('the fallback does not say where to clone', 'R10', rep('src', 'Clone it in Profile > Repos > Cloud Me', 'x'))
 mut('the repo source stops reading packs.json', 'R10', rep('src', 'buro-pack/packs.json', 'x.json'))
+mut('the Vault packs go back to the vault', 'R10', lambda t: t['bj']['ui']['cloud_me_repos']['roles'][2].pop('packs'))
+mut('the holder is ignored', 'R10', rep('src', 'dr.read(holderPath, packsFile)', 'dr.read(path, packsFile)'))
 mut('Secrets stops showing its source', 'R10', rep('sscr', 's.note', '""'))
 mut('the JVM test is dropped', 'R8', rep('jvm', 'no group is cut', 'x'))
 print('== RESULT: %d failed ==' % fails); sys.exit(1 if fails else 0)

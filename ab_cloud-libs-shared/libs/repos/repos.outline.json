@@ -434,6 +434,24 @@
            "description": "Product backlog"
           }
          ]
+        },
+        {
+         "code": "1.2.2.8",
+         "kind": "family",
+         "name": "Buro",
+         "label": "Buro",
+         "icon": "",
+         "description": "",
+         "repos": [
+          {
+           "code": "1.2.2.8.1",
+           "name": "cloud-me_buro",
+           "registry_name": "cloud-me_buro",
+           "url": "https://github.com/diegonmarcos/cloud-me_buro",
+           "private": true,
+           "description": "Inventory, Buro, LLC"
+          }
+         ]
         }
        ]
       }

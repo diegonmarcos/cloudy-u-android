@@ -25,7 +25,8 @@ class ClientRepoDoor(ctx: Context) : RepoDoorSource {
 
 /**
  * #2172 THE repo read path of the private Cloud Me data. A Buro pack is, by construction (buro-pack/bake-buro-pack.py), the full text of the JSON source files that the repo's own
- * `buro-pack/packs.json` lists, stored verbatim under a dataset name; so the same datasets are read straight from the cloned repo through Cloud Drive's door, with the SAME result as the
+ * `packs.json` lists (`buro-pack/packs.json` of that repo, or the place its role declares with `packs`: #2517 Vault's is `Buro/Packs/packs.json` of the Buro repo), stored verbatim under a
+ * dataset name; so the same datasets are read straight from the cloned repo through Cloud Drive's door, with the SAME result as the
  * pack ([BuroState.Ready.datasets] and `json` are equal). Nothing is verified against the pack key here: the files are the owner's own clone, trusted the way the clone is. The repo name comes
  * from build.json ui.cloud_me_repos through [BuroPacks.repoOf]'s role, never from here.
  */
@@ -42,13 +43,17 @@ class BuroRepoSource(private val door: (Context) -> RepoDoorSource = { ClientRep
         val dr = door(ctx)
         val (path, why) = dr.locate(listOf(role.repo, role.target))
         if (path == null) return Attempt.Missing(why)
-        val listed = dr.read(path, PACKS_FILE)
-        if (!listed.ok) return Attempt.Missing("${role.repo} has no $PACKS_FILE (${listed.text})")
+        val holder = if (role.packsRole.isBlank()) role else CloudMeRepos.role(d, role.packsRole) ?: return Attempt.Missing("no Cloud Me repo is declared for the packs of ${role.repo}")
+        val packsFile = role.packsFile.ifBlank { PACKS_FILE }
+        val (holderPath, holderWhy) = if (holder == role) path to "" else dr.locate(listOf(holder.repo, holder.target))
+        if (holderPath == null) return Attempt.Missing(holderWhy)
+        val listed = dr.read(holderPath, packsFile)
+        if (!listed.ok) return Attempt.Missing("${holder.repo} has no $packsFile (${listed.text})")
         val sources = runCatching {
             val packs = JSONObject(listed.text).getJSONArray("packs")
             (0 until packs.length()).map { packs.getJSONObject(it) }.firstOrNull { it.optString("id") == pack }?.getJSONArray("sources")
                 ?.let { a -> (0 until a.length()).map { a.getJSONObject(it).let { s -> s.getString("name") to s.getString("file") } } }
-        }.getOrNull() ?: return Attempt.Missing("$PACKS_FILE of ${role.repo} does not declare the pack $pack")
+        }.getOrNull() ?: return Attempt.Missing("$packsFile of ${holder.repo} does not declare the pack $pack")
         val datasets = java.util.TreeMap<String, String>()
         for ((name, file) in sources) {
             val r = dr.read(path, file.removePrefix("./"))

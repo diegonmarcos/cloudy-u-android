@@ -49,7 +49,7 @@
       "schema": "cloud-repos/v1",
       "refresh_minutes": 30,
       "_doc_refresh": "The baked copy can be older than the live registry (the APK ships a snapshot). When the Git table opens, RepoSotLive asks `url` with a conditional GET (If-None-Match; a 304 transfers nothing) at most every refresh_minutes, caches the body and its ETag in the app's files dir, and the cached copy replaces the baked one at runtime (renames, archived, lfs, visibility).",
-      "sha256": "52aaeaef5dc302830f9a926b6008b519d7536912174d5d9318b996ea9289b589",
+      "sha256": "1762645acc8fc722d45f4aca14aed8d83ff0bc60bd9fd56d9eebfdef990eaf58",
       "family": "data/drive-git-family.json",
       "generated": "data/drive-git-repos.json"
     },

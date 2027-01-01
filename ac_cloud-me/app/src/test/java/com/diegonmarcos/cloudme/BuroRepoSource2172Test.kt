@@ -39,9 +39,10 @@ class BuroRepoSource2172Test {
     private val configs = """{"version":3,"hosts":[{"id":"a","name":"alpha"}]}"""
 
     /** The fixture trees: the repo as Cloud Drive holds it, packs.json of the repo (the bake tool's input) and its source files. */
+    private fun buroTree() = mapOf(
+        "Buro/Packs/packs.json" to """{"schemaVersion":1,"packs":[{"id":"me-secrets","encrypt":true,"sources":[{"name":"vaultwarden","file":"Identity/Bitwarden/export.json"}]},
+            {"id":"me-iddd","encrypt":true,"sources":[{"name":"cards","file":"Identity/Payment/cards.json"},{"name":"ids","file":"Identity/IDs/ids.json"}]}]}""")
     private fun vaultTree() = mapOf(
-        "buro-pack/packs.json" to """{"schemaVersion":1,"packs":[{"id":"me-secrets","encrypt":true,"sources":[{"name":"vaultwarden","file":"Identity/Bitwarden/export.json"}]},
-            {"id":"me-iddd","encrypt":true,"sources":[{"name":"cards","file":"Identity/Payment/cards.json"},{"name":"ids","file":"Identity/IDs/ids.json"}]}]}""",
         "Identity/Bitwarden/export.json" to vaultwarden, "Identity/Payment/cards.json" to cards, "Identity/IDs/ids.json" to ids)
     private fun configsTree() = mapOf("buro-pack/packs.json" to """{"schemaVersion":1,"packs":[{"id":"me-configs","encrypt":false,"sources":[{"name":"configs","file":"configs.json"}]}]}""", "configs.json" to configs)
 
@@ -50,7 +51,8 @@ class BuroRepoSource2172Test {
         override fun read(path: String, rel: String): RepoWorkspace.DoorReply = repos[path.removePrefix("/fx/")]?.get(rel)?.let { RepoWorkspace.DoorReply.ok(it) } ?: RepoWorkspace.DoorReply.no("no such file")
     }
     private fun role(r: String) = CloudMeRepos.role(decl(), r)!!
-    private fun doorWith(role: String, tree: Map<String, String>) = Door(mapOf(role(role).repo to tree))
+    private fun doorWith(role: String, tree: Map<String, String>) =
+        Door(mapOf(role(role).repo to tree) + if (role == "vault") mapOf(role("buro").repo to buroTree()) else emptyMap())
 
     private fun sqlite(datasets: Map<String, String>): ByteArray {
         val f = File.createTempFile("pk-", ".sqlite", ctx.cacheDir); f.delete()
@@ -113,7 +115,13 @@ class BuroRepoSource2172Test {
         for (i in 0 until ui.getJSONArray("roles").length()) ui.getJSONArray("roles").getJSONObject(i).let { if (it.getString("role") == "vault") it.put("repo", it.getString("target")) }
         CloudMeRepos.install(CloudMeRepos.parse(ui.toString()))
         assertEquals("cloud-me_vault", BuroPacks.repoOf("me-secrets"))
-        assertEquals(vaultwarden, (BuroRepoSource { Door(mapOf("cloud-me_vault" to vaultTree())) }.attempt(ctx, "me-secrets") as BuroRepoSource.Attempt.Ok).state.json)
+        assertEquals(vaultwarden, (BuroRepoSource { Door(mapOf("cloud-me_vault" to vaultTree(), "cloud-me_buro" to buroTree())) }.attempt(ctx, "me-secrets") as BuroRepoSource.Attempt.Ok).state.json)
+    }
+
+    @Test fun `the Vault packs are declared in the Buro repo, without it the Vault clone alone is not read`() {
+        assertEquals("cloud-me_buro", role("buro").repo)
+        val alone = BuroRepoSource { Door(mapOf(role("vault").repo to vaultTree())) }.attempt(ctx, "me-secrets") as BuroRepoSource.Attempt.Missing
+        assertTrue(alone.reason, alone.reason.contains("cloud-me_buro"))
     }
 
     @Test fun `an unknown pack is not read`() {

@@ -1630,6 +1630,15 @@
       "doc": "The Cloud fleet product backlog (1___BACKLOG___ ticket JSONs per session, build.js site, metadata test) moved here from cloudy-a-docs (#1699). Root index.html is the rendered backlog, built by the repo CI; Cloud Code > Backlog clones and renders it."
     },
     {
+      "name": "cloud-me_buro",
+      "farm": "1.2.Cloud-me/Pvt",
+      "group": "a_cloud",
+      "hub": "cloud-me-pvt-___",
+      "url": "git@github.com:diegonmarcos/cloud-me_buro.git",
+      "private": true,
+      "doc": "Row 2 of the Cloud Me bar (#2517): Inventory/, Buro/ (Buro/Packs was cloud-me-pvt-vault/buro-pack, history kept), LLC/."
+    },
+    {
       "name": "CG-___",
       "farm": "2.CG",
       "group": "b_projects",

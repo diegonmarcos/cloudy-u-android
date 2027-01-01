@@ -20,8 +20,8 @@ SERVED = "data/fleet/data-sources.json"
 SECRET = r"gh[pousr]_|github_pat_|AKIA|BEGIN [A-Z ]*KEY|(?i:password|token|secret)\s*[=:]|[A-Fa-f0-9]{32}"
 ROLES = {"reads", "manages", "publishes-from"}
 TRANSPORTS = {"web", "git", "mesh", "app"}
-# not in the registry: `gh api repos/<owner>/<repo>` answered public (2026-12-23); the second is not readable there yet
-VERIFIED = {"hardtech-db-models": "public", "cloud-me-pvt-buro": "unverified"}
+# not in the registry: `gh api repos/<owner>/<repo>` answered public (2026-12-23)
+VERIFIED = {"hardtech-db-models": "public"}
 SIGNALS = (r"raw\.githubusercontent\.com/diegonmarcos/", r"media\.githubusercontent\.com/media/diegonmarcos/", r"api\.github\.com/repos/diegonmarcos/",
            r'"(?:[a-z]+_)?repo"\s*:\s*"(?:diegonmarcos/)?(?:cloud-me-p|hardtech-db|Projects-Library|lib-chronos)', r'REPO\s*=\s*"(?:diegonmarcos/)?cloud-me-p', r"\bFleetData\.observe\b")
 fails = []
