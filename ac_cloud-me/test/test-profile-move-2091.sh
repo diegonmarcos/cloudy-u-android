@@ -89,8 +89,9 @@ def check(n, T):
             # #2172 the repo viewer pages (repo_folders) are appended to Vault ID, Buro and Data Text
             # #2470 TerrariumSai and #2505 the Products, Experiences and NGO pages are appended to Prof
             # #2514 DMs, Websites and QR Codes (Pers) and Websites (Prof) are on the two VCards
+            # #2515 EU Spain ID and Brasil ID follow VCard Personal (Pers > Connect)
             ids = [x for x in ids if x not in ('dms-top', 'pers-websites', 'pers-qrcode', 'contact-websites')]
-            if not s or [p['id'] for p in s['pages'] if p['id'] not in ('vault-repo', 'buro-repo', 'data-repo', 'terrariumsai', 'kombuchaspirits', 'wellness-retreats', 'creativelab-sauna', 'education-sustainability')] != ids: f.append('section %s changed' % i)
+            if not s or [p['id'] for p in s['pages'] if p['id'] not in ('vault-repo', 'buro-repo', 'data-repo', 'terrariumsai', 'kombuchaspirits', 'wellness-retreats', 'creativelab-sauna', 'education-sustainability', 'pers-id-es', 'pers-id-br')] != ids: f.append('section %s changed' % i)
     elif n == 'M5':
         ren = ui['renamed']['pages']
         for k, p in flat(fx['profile_page']['pages']):
