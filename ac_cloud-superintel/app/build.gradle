@@ -285,15 +285,17 @@ tasks.withType(Test).configureEach {
 
 // ── #2490 the web build (-Pfleet.wasm=true): app/src/wasmJsMain over the same src/commonMain as the APK; published by the Ship's WASM job ──
 if (findProperty('fleet.wasm') == 'true') {
-    // no chat or feed declaration in the page: of the sections' `data` only the model APIs (Models > Router) go in
-    ext.fleetWebDocs = [ui_sections: b64(buildJson.ui.sections.collect { it.id == 'models' ? it + [data: modelsData] : it }), ui_bottom_nav: uiBottomNav, ui_default_section: uiDefaultSection,
+    // of the sections' `data` the page takes the Models one and Topics' (the declared groups its C3 Bot feed fills); the Telegram link stays a
+    // dataset name only
+    ext.fleetWebDocs = [ui_sections: b64(buildJson.ui.sections.collect { it.id == 'models' ? it + [data: modelsData] : it.id == 'topics' ? it + [data: buildJson.topics] : it }), ui_bottom_nav: uiBottomNav, ui_default_section: uiDefaultSection,
                         web_unavailable: groovy.json.JsonOutput.toJson(buildJson.web.unavailable)]
     // the gateway's address is its public leg in the fleet declaration: no mesh address reaches the page
     def fleetServices = new groovy.json.JsonSlurper().parse(file('../../aa_cloud-superapp/data/fleet-endpoints.json')).fleet_endpoints.services
     def webGateway = fleetServices.find { it.id == buildJson.web.ai.gateway_service }?.browser_url
     if (!webGateway) throw new GradleException("build.json::web.ai.gateway_service has no public route in fleet-endpoints.json")
     ext.fleetWebDocs.web_ai = groovy.json.JsonOutput.toJson([gateway_url: webGateway, router_url: routerUrl, routing_url: fleetUrl(c3RouterService),
-                                                    version: fleetVersionName(buildJson.android.version_name), sha: shortSha])
+                                                    version: fleetVersionName(buildJson.android.version_name), sha: shortSha,
+                                                    feed_bases: [fleetUrl(feedService), buildJson.topics.feed.public_base].collect { it + buildJson.topics.feed.path }])
     // web.size_budget_mb: no source map, and the declarations and the fallback font ship gzip-packed outside the wasm
     tasks.matching { it.name.endsWith('Webpack') }.configureEach { sourceMaps = false }
     ext.fleetWebPacked = true

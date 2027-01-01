@@ -24,6 +24,8 @@ internal object WebBaked {
     val gatewayUrl: String by lazy { Json.parseToJsonElement(doc("web_ai")).jsonObject.getValue("gateway_url").jsonPrimitive.content }
     val version: String by lazy { Json.parseToJsonElement(doc("web_ai")).jsonObject.getValue("version").jsonPrimitive.content }
     val sha: String by lazy { Json.parseToJsonElement(doc("web_ai")).jsonObject.getValue("sha").jsonPrimitive.content }
+    /** The C3 Bot feed's public addresses, tried in order. */
+    val feedBases: List<String> by lazy { Json.parseToJsonElement(doc("web_ai")).jsonObject.getValue("feed_bases").jsonArray.map { it.jsonPrimitive.content } }
     val routingUrl: String by lazy { Json.parseToJsonElement(doc("web_ai")).jsonObject.getValue("routing_url").jsonPrimitive.content }
     val routerUrl: String by lazy { Json.parseToJsonElement(doc("web_ai")).jsonObject.getValue("router_url").jsonPrimitive.content }
 
