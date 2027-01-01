@@ -92,7 +92,9 @@ fi
 # invoked with an absolute path from .mcp.json and the cwd is not guaranteed.
 SELF_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO_ROOT=$(dirname -- "$SELF_DIR")
-REL="Shared/Providers/B_SERVICES-CLOUD/b12-authelia/signed-bearer_jwt/tokens/claude-admin.json"
+REL="Secrets/Providers/B_SERVICES-CLOUD/b12-authelia/signed-bearer_jwt/tokens/claude-admin.json"
+# #2517 the vault's Shared/ is becoming Secrets/: read both until the files have moved.
+REL_SHARED="Shared/${REL#Secrets/}"
 # Pre-2026-10-28 vault layout (A_A0-Providers at the root); dual-read for one cycle until every checkout is pulled.
 REL_LEGACY="A_A0-Providers/B_SERVICES-CLOUD/b12-authelia/signed-bearer_jwt/tokens/claude-admin.json"
 
@@ -109,9 +111,11 @@ REL_LEGACY="A_A0-Providers/B_SERVICES-CLOUD/b12-authelia/signed-bearer_jwt/token
 for _candidate in \
     "${AUTHELIA_OIDC_TOKENS_DIR:+$AUTHELIA_OIDC_TOKENS_DIR/claude-admin.json}" \
     "$REPO_ROOT/IV_vault/$REL" \
+    "$REPO_ROOT/IV_vault/$REL_SHARED" \
     "$HOME/cloud-shared-store/git/cloud-me-pvt-vault/$REL" \
+    "$HOME/cloud-shared-store/git/cloud-me-pvt-vault/$REL_SHARED" \
     "$HOME/cloud-shared-store/git/cloud-me_vault/$REL" \
-    "$HOME/cloud-shared-store/git/cloud-me-pvt-vault/$REL" \
+    "$HOME/cloud-shared-store/git/cloud-me_vault/$REL_SHARED" \
     "$HOME/cloud-shared-store/git/cloud-me_vault/$REL_LEGACY" \
     "$HOME/cloud-shared-store/git/cloud-me-pvt-vault/$REL_LEGACY"
 do
