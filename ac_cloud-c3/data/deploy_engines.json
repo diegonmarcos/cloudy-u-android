@@ -452,6 +452,23 @@
    "inputs": {}
   },
   {
+   "name": "media-center-kmp-compile",
+   "repo": "cloudy-u-android",
+   "file": "media-center-kmp-compile.yml",
+   "group": "Build workflows · cloudy-u-android",
+   "type": "deploys",
+   "kind": "web",
+   "build": true,
+   "deploy": false,
+   "trigger": "push · manual",
+   "cron": [],
+   "hosts": "Releases · GitHub Pages",
+   "changes": "PIPELINE/Build",
+   "source": "cloudy-u-android/.github/workflows/media-center-kmp-compile.yml",
+   "dispatch": true,
+   "inputs": {}
+  },
+  {
    "name": "nav-logic-wasm",
    "repo": "cloudy-u-android",
    "file": "nav-logic-wasm.yml",
@@ -1116,6 +1133,26 @@
    }
   },
   {
+   "name": "ship-cloud-socials",
+   "repo": "cloudy-u-android",
+   "file": "ship-cloud-socials.yml",
+   "group": "Ship workflows · cloudy-u-android",
+   "type": "deploys",
+   "kind": "web",
+   "build": true,
+   "deploy": true,
+   "trigger": "dispatch · manual · push",
+   "cron": [],
+   "hosts": "Releases · GitHub Pages",
+   "changes": "PIPELINE/Ship",
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-socials.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
+  },
+  {
    "name": "ship-cloud-store",
    "repo": "cloudy-u-android",
    "file": "ship-cloud-store.yml",
@@ -1458,6 +1495,23 @@
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
    "source": "cloudy-u-android/.github/workflows/static-web.yml",
+   "dispatch": true,
+   "inputs": {}
+  },
+  {
+   "name": "superintel-wasm-compile",
+   "repo": "cloudy-u-android",
+   "file": "superintel-wasm-compile.yml",
+   "group": "Build workflows · cloudy-u-android",
+   "type": "deploys",
+   "kind": "web",
+   "build": true,
+   "deploy": false,
+   "trigger": "push · manual",
+   "cron": [],
+   "hosts": "Releases · GitHub Pages",
+   "changes": "PIPELINE/Build",
+   "source": "cloudy-u-android/.github/workflows/superintel-wasm-compile.yml",
    "dispatch": true,
    "inputs": {}
   },

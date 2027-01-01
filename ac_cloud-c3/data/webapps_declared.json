@@ -55,8 +55,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-browser/"
    ],
-   "sha": "c1418a20",
-   "date": "2026-12-31T22:41:57Z"
+   "sha": "05b28eec",
+   "date": "2027-01-01T17:28:30Z"
   },
   {
    "name": "cloud-c3",
@@ -75,8 +75,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-c3/"
    ],
-   "sha": "41df7e57",
-   "date": "2026-12-31T21:00:17Z"
+   "sha": "c7915c5d",
+   "date": "2027-01-01T19:36:57Z"
   },
   {
    "name": "cloud-c3-webserver",
@@ -95,8 +95,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-c3-webserver/"
    ],
-   "sha": "3a1def73",
-   "date": "2026-12-31T15:40:45Z"
+   "sha": "67bcffb2",
+   "date": "2027-01-01T17:58:59Z"
   },
   {
    "name": "cloud-calc",
@@ -115,8 +115,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-calc/"
    ],
-   "sha": "fea3d5d4",
-   "date": "2026-12-31T21:02:27Z"
+   "sha": "a293ef9b",
+   "date": "2027-01-01T13:38:20Z"
   },
   {
    "name": "cloud-camera",
@@ -135,8 +135,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-camera/"
    ],
-   "sha": "88edbd06",
-   "date": "2026-12-31T16:02:46Z"
+   "sha": "4a62174c",
+   "date": "2027-01-01T17:29:33Z"
   },
   {
    "name": "cloud-canvas",
@@ -155,8 +155,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-canvas/"
    ],
-   "sha": "8d583ca1",
-   "date": "2026-12-31T16:02:16Z"
+   "sha": "34b63412",
+   "date": "2027-01-01T16:35:35Z"
   },
   {
    "name": "cloud-chat",
@@ -211,8 +211,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-contacts/"
    ],
-   "sha": "0255bbd5",
-   "date": "2026-12-31T16:44:34Z"
+   "sha": "bae6f80b",
+   "date": "2027-01-01T16:32:40Z"
   },
   {
    "name": "cloud-dialer",
@@ -249,8 +249,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-drive/"
    ],
-   "sha": "51e7b3e3",
-   "date": "2027-01-01T06:27:45Z"
+   "sha": "df404f64",
+   "date": "2027-01-01T18:06:32Z"
   },
   {
    "name": "cloud-gallery",
@@ -287,8 +287,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-inbox/"
    ],
-   "sha": "5e28fa1e",
-   "date": "2026-12-31T17:18:41Z"
+   "sha": "adcdd63c",
+   "date": "2027-01-01T12:52:08Z"
   },
   {
    "name": "cloud-keyboard",
@@ -325,8 +325,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-mail/"
    ],
-   "sha": "11a56256",
-   "date": "2026-12-31T17:21:44Z"
+   "sha": "6dbe8d32",
+   "date": "2027-01-01T18:51:48Z"
   },
   {
    "name": "cloud-matrix",
@@ -363,8 +363,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-me/"
    ],
-   "sha": "82fec814",
-   "date": "2027-01-01T06:35:05Z"
+   "sha": "85e53438",
+   "date": "2027-01-01T19:44:57Z"
   },
   {
    "name": "cloud-media-center",
@@ -383,8 +383,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-media-center/"
    ],
-   "sha": "333f8fbd",
-   "date": "2026-12-31T03:17:44Z"
+   "sha": "2accaef1",
+   "date": "2027-01-01T18:13:00Z"
   },
   {
    "name": "cloud-myterminal",
@@ -403,8 +403,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-myterminal/"
    ],
-   "sha": "7a7e8ab1",
-   "date": "2026-12-31T18:04:38Z"
+   "sha": "f055ef88",
+   "date": "2027-01-01T15:56:47Z"
   },
   {
    "name": "cloud-nav",
@@ -423,8 +423,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-nav/"
    ],
-   "sha": "64a29e42",
-   "date": "2026-12-31T18:44:03Z"
+   "sha": "d93f88a0",
+   "date": "2027-01-01T16:03:32Z"
   },
   {
    "name": "cloud-news",
@@ -443,8 +443,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-news/"
    ],
-   "sha": "6d663d16",
-   "date": "2026-12-31T18:41:37Z"
+   "sha": "40ac88b6",
+   "date": "2027-01-01T15:57:56Z"
   },
   {
    "name": "cloud-terminal-nix",
@@ -463,8 +463,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-terminal-nix/"
    ],
-   "sha": "290f959e",
-   "date": "2026-12-31T18:40:02Z"
+   "sha": "f00f5988",
+   "date": "2027-01-01T17:25:12Z"
   },
   {
    "name": "cloud-notes",
@@ -519,8 +519,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-search/"
    ],
-   "sha": "bf2c5702",
-   "date": "2026-12-31T19:43:23Z"
+   "sha": "6a15f8d7",
+   "date": "2027-01-01T07:22:19Z"
   },
   {
    "name": "cloud-shopping",
@@ -539,8 +539,28 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-shopping/"
    ],
-   "sha": "b44dc6d6",
-   "date": "2026-12-31T19:38:31Z"
+   "sha": "fa637c26",
+   "date": "2027-01-01T16:36:15Z"
+  },
+  {
+   "name": "cloud-socials",
+   "slug": "cloud-socials",
+   "repo": "cloudy-u-android",
+   "path": "ac_cloud-socials",
+   "project": "Unix_Cloudy-C3",
+   "cat1": "Repos",
+   "cat2": "Android",
+   "cat3": "",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
+   "target": "",
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-socials/"
+   ],
+   "sha": "",
+   "date": ""
   },
   {
    "name": "cloud-store",
@@ -559,8 +579,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-store/"
    ],
-   "sha": "89164d2f",
-   "date": "2026-12-31T19:40:48Z"
+   "sha": "b940e44c",
+   "date": "2027-01-01T18:23:51Z"
   },
   {
    "name": "cloud-superintel",
@@ -571,14 +591,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-superintel/"
+   ],
+   "sha": "088a6980",
+   "date": "2027-01-01T16:09:23Z"
   },
   {
    "name": "cloud-tasks",
@@ -597,8 +619,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-tasks/"
    ],
-   "sha": "eb9d51d1",
-   "date": "2026-12-31T20:41:05Z"
+   "sha": "70e0ef3a",
+   "date": "2027-01-01T17:26:13Z"
   },
   {
    "name": "cloud-terminal-termux",
@@ -617,8 +639,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-terminal-termux/"
    ],
-   "sha": "cd18e909",
-   "date": "2026-12-31T21:49:07Z"
+   "sha": "f7d7cfcb",
+   "date": "2027-01-01T17:25:26Z"
   },
   {
    "name": "cloud-tools-small-llms",
@@ -637,8 +659,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-tools-small-llms/"
    ],
-   "sha": "0b8eb7bd",
-   "date": "2026-12-31T21:48:44Z"
+   "sha": "8155a990",
+   "date": "2027-01-01T13:29:27Z"
   },
   {
    "name": "cloud-vault",
@@ -675,8 +697,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-wallet/"
    ],
-   "sha": "541ff96e",
-   "date": "2026-12-31T21:48:52Z"
+   "sha": "89098576",
+   "date": "2027-01-01T19:16:29Z"
   },
   {
    "name": "cloud-wiki",
@@ -695,8 +717,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-wiki/"
    ],
-   "sha": "c8406b99",
-   "date": "2026-12-31T21:49:40Z"
+   "sha": "acc13956",
+   "date": "2027-01-01T16:31:54Z"
   },
   {
    "name": "cg-omniverse",
@@ -715,8 +737,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cg-omniverse/"
    ],
-   "sha": "0ad1425d",
-   "date": "2026-12-31T15:43:49Z"
+   "sha": "4e0e388d",
+   "date": "2027-01-01T11:35:56Z"
   },
   {
    "name": "cg-zirkusverse",
@@ -735,8 +757,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cg-zirkusverse/"
    ],
-   "sha": "cdffb3f8",
-   "date": "2026-12-31T03:15:47Z"
+   "sha": "c388a771",
+   "date": "2027-01-01T07:55:16Z"
   },
   {
    "name": "capital-stack-finterminal",
@@ -755,8 +777,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/capital-stack-finterminal/"
    ],
-   "sha": "27cba6a5",
-   "date": "2026-12-31T15:45:25Z"
+   "sha": "e73b6d17",
+   "date": "2027-01-01T11:41:05Z"
   },
   {
    "name": "hardtech-biomed",
