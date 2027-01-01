@@ -79,7 +79,10 @@ if pages_of("configs") != ["models", "backend", "general", "perms", "about"]: ba
 if pages_of("topics") != ["topics", "telegram", "notebook"]: bad.append("B10 Topics must be Local, Telegram, Notebook")
 nbp = [q["id"] for s in bj["ui"]["sections"] if s["id"] == "topics" for p in s["pages"] if p["id"] == "notebook" for q in p["pages"]]
 if nbp != ["nb_notebooks", "nb_sources", "nb_chat", "nb_studio"]: bad.append("B10 the Notebook page lost one of its pages")
-if not re.fullmatch(r"https://t\.me/c/\d+/\d+", bj["topics"].get("telegram", {}).get("url", "")): bad.append("B10 Topics > Telegram declares no group topic link")
+if bj["topics"].get("telegram", {}).get("dataset") != "fleet/superintel-telegram": bad.append("B10 Topics > Telegram declares no served link dataset")
+seen = [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(app, "app/src")) for f in fs] + [os.path.join(app, "build.json")]
+leak = [os.path.relpath(p, app) for p in seen if re.search(rb"(t\.me/c/|-100)\d{7,}", open(p, "rb").read())]
+if leak: bad.append("B10 a private Telegram group id is in the public tree: %s" % ", ".join(sorted(leak)))
 if "t.me/" in shell: bad.append("B10 the Telegram link is data, not Kotlin")
 if not [p for p in bj.get("api_providers", {}).get("providers", []) if p.get("id") == "c3-ml-router" and p.get("service") and p.get("auth") and p.get("endpoints") and p.get("routes")]: bad.append("B10 the C3 ML Router is not declared in api_providers")
 if "RouterPage(" not in shell: bad.append("B10 Models > Router is not drawn")
@@ -202,7 +205,8 @@ mutant "markdown off"                  "sed -i 's/markdown = true/markdown = fal
 mutant "the Code section is not drawn" "sed -i 's/Decl.SECTION_CODE -> CodePage(/Decl.SECTION_CODE -> Nothing(/' app/src/main/java/com/diegonmarcos/cloudsuperintel/ui/SiShell.kt" "B1 the Code section is declared but the shell draws none"
 mutant "bottom nav loses Topics"        "python3 -c \"import json;p='build.json';d=json.load(open(p));d['ui']['bottom_nav']=['notebook','si','topics'];json.dump(d,open(p,'w'))\"" "B1 the bottom nav must be"
 mutant "a Settings page is lost"        "python3 -c \"import json;p='build.json';d=json.load(open(p));[s['pages'].pop(0) for s in d['ui']['sections'] if s['id']=='configs'];json.dump(d,open(p,'w'))\"" "B10 Configs must be"
-mutant "Telegram link dropped"          "sed -i 's#https://t.me/c/#https://x.invalid/#' build.json"            "B10 Topics > Telegram declares no"
+mutant "Telegram link dropped"          "sed -i 's#fleet/superintel-telegram#x#' build.json"                   "B10 Topics > Telegram declares no"
+mutant "the private group id creeps back" "sed -i 's#\"dataset\": \"fleet/superintel-telegram\"#&, \"url\": \"https://t.me/c/1234567890/1\"#' build.json" "B10 a private Telegram group id"
 mutant "router declaration dropped"     "sed -i 's/\"c3-ml-router\"/\"x\"/' build.json"                        "B10 the C3 ML Router is not declared"
 mutant "CGCs loses its two rows"       "sed -i 's/horizontal_two_rows/horizontal_one_row/' build.json"        "B1 the CGCs section is not horizontal_two_rows"
 mutant "a CGC group is renamed"        "sed -i 's/\"label\": \"Engineers\"/\"label\": \"Builders\"/' build.json"  "B1 the CGCs groups are not the owner's six"
