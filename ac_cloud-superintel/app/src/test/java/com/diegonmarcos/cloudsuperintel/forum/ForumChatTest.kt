@@ -38,6 +38,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w412dp-h915dp-port-420dpi")
 class ForumChatTest {
+    @get:org.junit.Rule val resourcesContext = com.diegonmarcos.cloudsuperintel.ComposeResourcesContext()
     @get:Rule val compose = createComposeRule()
 
     private fun render(topics: List<ForumTopic> = ForumFixture.topics(), start: String = "si") {

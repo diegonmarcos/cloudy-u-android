@@ -39,6 +39,7 @@ class ForumPhoneShots : ForumShots("phone")
 class ForumTabletShots : ForumShots("tablet")
 
 abstract class ForumShots(private val device: String) {
+    @get:org.junit.Rule val resourcesContext = com.diegonmarcos.cloudsuperintel.ComposeResourcesContext()
     @get:Rule val compose = createComposeRule()
 
     private fun shot(name: String, content: @Composable () -> Unit) {

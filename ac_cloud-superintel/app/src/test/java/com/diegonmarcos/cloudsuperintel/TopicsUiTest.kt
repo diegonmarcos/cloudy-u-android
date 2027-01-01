@@ -36,6 +36,7 @@ import java.time.ZoneOffset
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w412dp-h915dp-port-420dpi")
 class TopicsUiTest {
+    @get:org.junit.Rule val resourcesContext = com.diegonmarcos.cloudsuperintel.ComposeResourcesContext()
     @get:Rule val compose = createComposeRule()
 
     private val decl = TopicsDecl.parse(Data.buildJson().getJSONObject("topics").toString())

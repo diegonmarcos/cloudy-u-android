@@ -17,6 +17,7 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w412dp-h915dp-port-420dpi")
 class SpecialistsViewTest {
+    @get:org.junit.Rule val resourcesContext = com.diegonmarcos.cloudsuperintel.ComposeResourcesContext()
     @get:Rule val compose = createComposeRule()
 
     private val catalog = MlCatalog.parse(File("../../data/fleet/ml-catalog.json").readText())

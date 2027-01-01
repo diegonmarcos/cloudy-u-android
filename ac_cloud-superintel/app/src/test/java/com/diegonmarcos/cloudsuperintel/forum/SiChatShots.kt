@@ -51,6 +51,7 @@ class SiChatPhoneShots : SiChatShots("phone")
 class SiChatTabletShots : SiChatShots("tablet")
 
 abstract class SiChatShots(private val device: String) {
+    @get:org.junit.Rule val resourcesContext = com.diegonmarcos.cloudsuperintel.ComposeResourcesContext()
     @get:Rule val compose = createComposeRule()
 
     @Composable
