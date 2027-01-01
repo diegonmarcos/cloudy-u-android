@@ -268,10 +268,10 @@ _tauri_build() {
   crate="$(_release_var '.tauri.crate_dir')"
   project="$(_release_var '.tauri.android_project')"
   [ -n "$target" ] || { errlog "build.json::tauri.targets has no tauri target for ABI $abi"; exit 1; }
-  sh "$SCRIPT_DIR/test/test-media-center-no-kotlin.sh" check
+  sh "$SCRIPT_DIR/test/test-media-center-kotlin.sh" check
   log "tauri: cargo tauri android build --apk --ci --target $target (ABI $abi, in $crate/)"
   (cd "$SCRIPT_DIR/$crate" && in_nix cargo tauri android build --apk --ci --target "$target")
-  sh "$SCRIPT_DIR/test/test-media-center-no-kotlin.sh" check
+  sh "$SCRIPT_DIR/test/test-media-center-kotlin.sh" check
   apks="$(ls "$SCRIPT_DIR/$project"/app/build/outputs/apk/universal/release/*.apk 2>/dev/null || true)"
   [ "$(printf '%s\n' "$apks" | grep -c . || true)" = "1" ] \
     || { errlog "tauri: expected exactly one APK under $project/app/build/outputs/apk/universal/release, found: ${apks:-none}"; exit 1; }

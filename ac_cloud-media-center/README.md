@@ -62,7 +62,7 @@ Build: `./build.sh build` (Nix devShell) or the `ship-cloud-media-center.yml`
 workflow, which builds arm64 and x86_64 on ubuntu-latest and re-signs both
 with the one shared constellation key. The only Kotlin is Tauri's template
 glue, pinned by sha256 in `build.json::tauri.glue`;
-`test/test-media-center-no-kotlin.sh` fails CI and `build.sh` fails the build
+`test/test-media-center-kotlin.sh` fails CI and `build.sh` fails the build
 on anything else.
 
 **Movies player (legal sources only).** The detail sheet's "Watch · sources"
@@ -81,8 +81,15 @@ ExoPlayer/libtorrent would need Kotlin or new Rust plugins, which this app's
 Rust-and-web rule does not allow yet.
 
 Testers: `test/test-media-center-legal.sh` (repo-wide denylist guard, the shared core, the player wiring), `test/test-media-center-pages.sh` (every page renders its data, the
-data's pins, the link rules, the Tauri wiring), `test/test-media-center-no-kotlin.sh`,
+data's pins, the link rules, the Tauri wiring), `test/test-media-center-kotlin.sh`,
 `test/test-fleet-setup.sh`.
+
+## The move to Kotlin (#2526)
+
+The app is being rebuilt as Kotlin Multiplatform with Compose (`app/`: Android and wasmJs from one `commonMain`). What the
+APK and the web build ship is still the Tauri app below, until phase 4. Every tab, page, source and player engine of the new
+app is declared in `build.json::media` (baked into `commonMain` by `app_config`). `media-center-kmp-compile.yml` runs its unit tests and the
+Kotlin/Wasm compile; nothing of it is published yet.
 
 ## The fleet frame (#2484)
 

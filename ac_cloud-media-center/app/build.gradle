@@ -1,0 +1,38 @@
+plugins {
+    id 'com.android.application'
+    id 'fleet.kmp.app'   // #2463 Kotlin Multiplatform: androidTarget, src/commonMain; wasmJs with -Pfleet.wasm=true
+    id 'org.jetbrains.kotlin.plugin.compose'
+    id 'org.jetbrains.kotlin.plugin.serialization'
+}
+
+def buildJson = new groovy.json.JsonSlurper().parse(file('../build.json'))
+
+android {
+    namespace 'com.diegonmarcos.cloudmediacenter'
+    compileSdk buildJson.android.compile_sdk
+
+    defaultConfig {
+        resValue "string", "app_name", buildJson.display_name
+        applicationId buildJson.android.application_id
+        minSdk buildJson.android.min_sdk
+        targetSdk buildJson.android.target_sdk
+        // Compile and unit-test only until phase 4: the published APK is still Tauri's, whose version this build does not set.
+        versionCode 1
+        versionName "0.1.0-dev"
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    implementation 'androidx.activity:activity-compose:1.9.3'
+    testImplementation 'junit:junit:4.13.2'
+}
