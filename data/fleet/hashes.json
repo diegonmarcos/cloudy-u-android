@@ -281,12 +281,12 @@
    "size": 4814
   },
   "shared/launcher-folder-assignments/cloud": {
-   "sha256": "d935e1cb2bcfba8f6d6d62adaeb83082d7bb7037b5d0e4c6c2de4a5d6e5aec3b",
-   "size": 4745
+   "sha256": "b619792fd04fff5386194a78a9e93cb3a2148d97017c376a07b48f921db56945",
+   "size": 4839
   },
   "shared/launcher-folder-assignments/phone": {
-   "sha256": "e8b15b15b5ce79161c941237863c2c5540c2be08d63bbdb9ca573030b884ddba",
-   "size": 4998
+   "sha256": "aa01477863f1c43816dc0bee26379d44a21ed209eba020ed34db60861581b898",
+   "size": 5107
   },
   "shared/launcher-folders/cloud": {
    "sha256": "1719d1fb76ccae4a12f2f9388bc9c4ebb273b70e00f8ee3052dffd251f785f35",

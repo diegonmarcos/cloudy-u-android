@@ -18,6 +18,11 @@
       "order": 1
     },
     {
+      "package": "com.diegonmarcos.cloudsocials",
+      "folder": "prod_chat",
+      "order": 2
+    },
+    {
       "package": "com.diegonmarcos.comms.mail",
       "folder": "prod_mail",
       "order": 1

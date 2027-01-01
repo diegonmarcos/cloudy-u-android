@@ -36,13 +36,13 @@
     }
   },
   "counts": {
-    "apps": 63,
+    "apps": 64,
     "websites": 102,
     "infra": 31,
     "c3": 60,
-    "total": 256,
+    "total": 257,
     "by_kind": {
-      "app": 63,
+      "app": 64,
       "web-service": 71,
       "website": 25,
       "pages": 6,
@@ -281,17 +281,8 @@
       "source": "cloudy-u-android ac_cloud-c3 (api/declared-apks.json)",
       "topic_key": "app:c3-morpheus",
       "legacy_ids": [],
-      "probes": [
-        {
-          "kind": "http",
-          "url": "http://c3-infra-api.mesh.diegonmarcos.com:8081/health",
-          "via": "backend:c3-infra-api"
-        },
-        {
-          "kind": "crash_rate",
-          "app": "c3-morpheus"
-        }
-      ],
+      "probes": [],
+      "retired": true,
       "channel": "c3-svc-app-c3-morpheus",
       "path": [
         "C3",
@@ -312,17 +303,8 @@
       "source": "cloudy-u-android ac_cloud-c3 (api/declared-apks.json)",
       "topic_key": "app:c3-watchdog",
       "legacy_ids": [],
-      "probes": [
-        {
-          "kind": "http",
-          "url": "http://c3-infra-api.mesh.diegonmarcos.com:8081/health",
-          "via": "backend:c3-infra-api"
-        },
-        {
-          "kind": "crash_rate",
-          "app": "c3-watchdog"
-        }
-      ],
+      "probes": [],
+      "retired": true,
       "channel": "c3-svc-app-c3-watchdog",
       "path": [
         "C3",
@@ -343,17 +325,8 @@
       "source": "cloudy-u-android ac_cloud-c3 (api/declared-apks.json)",
       "topic_key": "app:c3-watchtower",
       "legacy_ids": [],
-      "probes": [
-        {
-          "kind": "http",
-          "url": "http://c3-infra-api.mesh.diegonmarcos.com:8081/health",
-          "via": "backend:c3-infra-api"
-        },
-        {
-          "kind": "crash_rate",
-          "app": "c3-watchtower"
-        }
-      ],
+      "probes": [],
+      "retired": true,
       "channel": "c3-svc-app-c3-watchtower",
       "path": [
         "C3",
@@ -471,50 +444,13 @@
       "kind": "app",
       "name": "cloud-account",
       "label": "cloud-account",
-      "group": "Apps",
-      "desc": "com.diegonmarcos.cloudaccount in ac_cloud-account - backends: authelia, auth-broker, tokens-api, git-proxy-api, vault",
-      "source": "cloudy-u-android ac_cloud-account (api/declared-apks.json)",
+      "group": "SuperApp",
+      "desc": "com.diegonmarcos.superapp in aa_cloud-superapp - backends: authelia, auth-broker, tokens-api, git-proxy-api, vault",
+      "source": "cloudy-u-android aa_cloud-superapp (api/declared-apks.json)",
       "topic_key": "app:cloud-account",
       "legacy_ids": [],
-      "probes": [
-        {
-          "kind": "http",
-          "url": "http://authelia.mesh.diegonmarcos.com:9091/api/health",
-          "via": "backend:authelia",
-          "owned": false,
-          "vm": "oci-apps"
-        },
-        {
-          "kind": "http",
-          "url": "http://auth-broker.mesh.diegonmarcos.com:4180/oauth2/google/health",
-          "via": "backend:auth-broker"
-        },
-        {
-          "kind": "http",
-          "url": "http://tokens-api.mesh.diegonmarcos.com:4184/health",
-          "via": "backend:tokens-api"
-        },
-        {
-          "kind": "http",
-          "url": "http://git-proxy-api.mesh.diegonmarcos.com:8123/",
-          "via": "backend:git-proxy-api"
-        },
-        {
-          "kind": "http",
-          "url": "http://vaultwarden.mesh.diegonmarcos.com:8880/alive",
-          "via": "backend:vault",
-          "owned": false,
-          "vm": "oci-apps"
-        },
-        {
-          "kind": "release",
-          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Account.apk"
-        },
-        {
-          "kind": "crash_rate",
-          "app": "cloud-account"
-        }
-      ],
+      "probes": [],
+      "retired": true,
       "channel": "c3-svc-app-cloud-account",
       "path": [
         "C3",
@@ -1012,42 +948,12 @@
       "name": "cloud-kg-store",
       "label": "cloud-kg-store",
       "group": "Apps",
-      "desc": "com.diegonmarcos.cloudkgstore in ac_cloud-kg-store - backends: c3-public-api, c3-infra-api, embeddings-api, cloud-me-api",
-      "source": "cloudy-u-android ac_cloud-kg-store (api/declared-apks.json)",
+      "desc": "com.diegonmarcos.cloudsearch in ac_cloud-search - backends: c3-public-api, c3-infra-api, embeddings-api, cloud-me-api",
+      "source": "cloudy-u-android ac_cloud-search (api/declared-apks.json)",
       "topic_key": "app:cloud-kg-store",
       "legacy_ids": [],
-      "probes": [
-        {
-          "kind": "http",
-          "url": "http://c3-public-api.mesh.diegonmarcos.com:8087/health",
-          "via": "backend:c3-public-api"
-        },
-        {
-          "kind": "http",
-          "url": "http://c3-infra-api.mesh.diegonmarcos.com:8081/health",
-          "via": "backend:c3-infra-api"
-        },
-        {
-          "kind": "http",
-          "url": "http://embeddings-api.mesh.diegonmarcos.com:7997/health",
-          "via": "backend:embeddings-api"
-        },
-        {
-          "kind": "http",
-          "url": "http://cloud-me-api.mesh.diegonmarcos.com:8124/me/health",
-          "via": "backend:cloud-me-api",
-          "owned": false,
-          "vm": "oci-analytics"
-        },
-        {
-          "kind": "release",
-          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-KG-Store.apk"
-        },
-        {
-          "kind": "crash_rate",
-          "app": "cloud-kg-store"
-        }
-      ],
+      "probes": [],
+      "retired": true,
       "channel": "c3-svc-app-cloud-kg-store",
       "path": [
         "C3",
@@ -1939,6 +1845,36 @@
       "chat_group": "SVC-APPS"
     },
     {
+      "id": "app:cloud-socials",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-socials",
+      "label": "cloud-socials",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudsocials in ac_cloud-socials",
+      "source": "cloudy-u-android ac_cloud-socials (api/declared-apks.json)",
+      "topic_key": "app:cloud-socials",
+      "legacy_ids": [],
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Socials.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-socials"
+        }
+      ],
+      "channel": "c3-svc-app-cloud-socials",
+      "path": [
+        "C3",
+        "C3-SERVICES",
+        "SVC-APPS"
+      ],
+      "chat_project": "c3",
+      "chat_group": "SVC-APPS"
+    },
+    {
       "id": "app:cloud-store",
       "section": "apps",
       "kind": "app",
@@ -2634,6 +2570,7 @@
       "topic_key": "svc:c3-public-go-api",
       "legacy_ids": [],
       "containers": [
+        "Infra_Ops_API-MCP_C3-Public-Go-API",
         "c3-public-go-api"
       ],
       "probes": [
@@ -2988,6 +2925,7 @@
       "topic_key": "svc:cloudy-all-go-api",
       "legacy_ids": [],
       "containers": [
+        "Infra_Ops_API-MCP_Cloudy-All-Go-API",
         "cloudy-all-go-api"
       ],
       "probes": [
@@ -3643,6 +3581,11 @@
       "topic_key": "svc:ntfy-go",
       "legacy_ids": [],
       "containers": [
+        "Infra_Ops_API-MCP_Ntfy-Go-GitHub-RSS",
+        "Infra_Ops_API-MCP_Ntfy-Go-Notify-Broker",
+        "Infra_Ops_API-MCP_Ntfy-Go-RSS-Gateway",
+        "Infra_Ops_API-MCP_Ntfy-Go-Syslog-Bridge",
+        "Infra_Ops_API-MCP_Ntfy-Go-Topic-Scanner",
         "ntfy-go",
         "ntfy-go-github-rss",
         "ntfy-go-notify-broker",
