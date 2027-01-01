@@ -271,7 +271,7 @@ tasks.withType(Test).configureEach {
     systemProperty 'robolectric.dependency.repo.id', 'MavenCentralGoogleMirror'
 }
 
-// ── #2490 the web build (-Pfleet.wasm=true): app/src/wasmJsMain over the same src/commonMain as the APK; compiled by CI, not published yet ──
+// ── #2490 the web build (-Pfleet.wasm=true): app/src/wasmJsMain over the same src/commonMain as the APK; published by the Ship's WASM job ──
 if (findProperty('fleet.wasm') == 'true') {
     // the host draws the navigation only: the sections go in without their `data` (no chat, feed or API declaration in the page)
     ext.fleetWebDocs = [ui_sections: b64(buildJson.ui.sections), ui_bottom_nav: uiBottomNav, ui_default_section: uiDefaultSection,
@@ -281,6 +281,9 @@ if (findProperty('fleet.wasm') == 'true') {
     def webGateway = fleetServices.find { it.id == buildJson.web.ai.gateway_service }?.browser_url
     if (!webGateway) throw new GradleException("build.json::web.ai.gateway_service has no public route in fleet-endpoints.json")
     ext.fleetWebDocs.web_ai = groovy.json.JsonOutput.toJson([gateway_url: webGateway])
+    // web.size_budget_mb: no source map, and the declarations and the fallback font ship gzip-packed outside the wasm
+    tasks.matching { it.name.endsWith('Webpack') }.configureEach { sourceMaps = false }
+    ext.fleetWebPacked = true
     apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
     // libs:ui-kit's chat row is still in its androidMain and is plain Compose: the page compiles that same file, no copy of it
     def kitChatRow = tasks.register('siWebKit', Copy) {

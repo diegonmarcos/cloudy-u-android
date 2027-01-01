@@ -1,5 +1,5 @@
 # #2490 Cloud SuperIntel's src/commonMain and src/wasmJsMain compile for Kotlin/Wasm: the APK build only proves Android, so a JVM-only call in the
-# shared code would otherwise pass CI. Compile only, nothing is published.
+# shared code would otherwise pass CI. Compile only; the Ship publishes the page.
 name: superintel-wasm-compile
 on:
   push:

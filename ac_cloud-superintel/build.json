@@ -37,9 +37,16 @@
     "log_sink_stream": "cloud-superintel"
   },
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-    "_doc": "#2490 the browser build of app/ (src/commonMain + src/wasmJsMain) compiles in CI (superintel-wasm-compile) and is not published yet. unavailable: the notices its host draws for what the page cannot do yet (not_yet) and what only the phone does (phone, on phone_pages).",
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the public files the page reads; a private declaration is not among them, so its page says not served. unavailable: the notices its host draws for what the page cannot do yet (not_yet) and what only the phone does (phone, on phone_pages).",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-SuperIntel.wasm.zip",
+    "gh_asset": "Cloud-SuperIntel.wasm.zip",
+    "portal_slug": "cloud-superintel",
+    "size_budget_mb": 20,
+    "inputs": ["../ab_cloud-libs-shared/libs/ai/src/main/assets", "../aa_cloud-superapp/data/fleet-endpoints.json"],
     "ai": {"gateway_service": "ai-gateway", "_doc": "The gateway's public browser_url in the fleet declaration; the page holds no key, the person gives it the fleet bearer."},
     "docs": {
       "asset:agents/agents.json": "app/src/main/assets/agents/agents.json",
