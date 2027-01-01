@@ -53,6 +53,9 @@ data class NotebookConfig(
             urlMaxChars = 200000, docMime = listOf("text/plain", "text/markdown", "text/html", "text/csv", "application/json"),
         )
 
+        /** A declared number: the shared JSON facade has no getDouble, and org.json refuses getString on a number. */
+        private fun JSONObject.number(key: String): Double = opt(key).toString().toDouble()
+
         fun parse(text: String): NotebookConfig {
             val r = JSONObject(text)
             val ret = r.getJSONObject("retrieval"); val g = r.getJSONObject("grounding"); val gen = r.getJSONObject("generators")
@@ -62,11 +65,11 @@ data class NotebookConfig(
             }.toList()
             val s = r.getJSONObject("sources")
             val sem = ret.optJSONObject("semantic")?.let { o ->
-                Semantic(o.getString("embed_model"), o.getString("rerank_model"), o.getInt("candidates"), o.getString("min_rerank").toDouble(), o.getString("min_cosine").toDouble(),
+                Semantic(o.getString("embed_model"), o.getString("rerank_model"), o.getInt("candidates"), o.number("min_rerank"), o.number("min_cosine"),
                     o.getInt("embed_batch"), o.getInt("probe_ms"), o.getInt("read_ms"), o.getInt("pdf_read_ms"), o.getLong("retry_after_ms"))
             }
             return NotebookConfig(
-                ret.getInt("chunk_chars"), ret.getInt("overlap_chars"), ret.getInt("top_k"), ret.getString("min_coverage").toDouble(), ret.getString("k1").toDouble(), ret.getString("b").toDouble(),
+                ret.getInt("chunk_chars"), ret.getInt("overlap_chars"), ret.getInt("top_k"), ret.number("min_coverage"), ret.number("k1"), ret.number("b"),
                 refusal, g.getString("system").replace("{{refusal}}", refusal), g.getString("user"),
                 gen.getInt("max_source_chars"), gen.getString("system").replace("{{refusal}}", refusal), gens,
                 s.getInt("url_max_chars"), s.getJSONArray("doc_mime").let { a -> (0 until a.length()).map { a.getString(it) } },
@@ -256,7 +259,7 @@ class NotebookStore(private val read: () -> String, private val save: (String) -
         private fun readTurns(a: JSONArray?): List<ChatTurn> = a?.let { x ->
             (0 until x.length()).map { x.getJSONObject(it) }.map { o ->
                 ChatTurn(o.getString("role"), o.getString("text"), o.optBoolean("grounded", true),
-                    o.optJSONArray("cited")?.let { c -> (0 until c.length()).map { c.getString(it).toInt() } } ?: emptyList(), o.optString("title"),
+                    o.optJSONArray("cited")?.let { c -> (0 until c.length()).map { c.optInt(it) } } ?: emptyList(), o.optString("title"),
                     o.optJSONArray("passages")?.let { c -> (0 until c.length()).map { c.getString(it) } } ?: emptyList())
             }
         } ?: emptyList()
