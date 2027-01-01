@@ -96,6 +96,7 @@ internal fun WalletBottomNav(
             onSelect = { entry -> walletTabOf(entry.id)?.let(onSelect) },
             dark = true,
             collapsed = collapsed,
+            emphasis = listOf(Accent, Accent),   // the approved mock: a red Wallet button
         )
     }
 }

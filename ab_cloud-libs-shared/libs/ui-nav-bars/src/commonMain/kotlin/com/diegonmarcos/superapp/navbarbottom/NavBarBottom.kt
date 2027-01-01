@@ -292,6 +292,8 @@ public fun NavBarBottom(
     pageNames: List<String> = emptyList(),
     /** #2050 the pages wrap around: a swipe left on the last page shows the first, a swipe right on the first the last (NavDecl.bottomPagesWrap()). */
     wrap: Boolean = false,
+    /** #2528 the raised bubble's gradient on the one-row bar, for an app whose design colours it (default: the fleet's). */
+    emphasis: List<Color> = listOf(BottomSpec.EMPHASIS_FROM, BottomSpec.EMPHASIS_TO),
 ) {
     // #1160 the keyboard HIDES the bar (it used to be lifted above it); the host gives the room back to the content.
     if (navHiddenByIme()) return
@@ -342,7 +344,7 @@ public fun NavBarBottom(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 entries.forEachIndexed { index, e ->
-                    BarCell(e, index, e.id == selectedId, select, dark, clean, collapsed, cell, cellHeight, labelRoom, tokens)
+                    BarCell(e, index, e.id == selectedId, select, dark, clean, collapsed, cell, cellHeight, labelRoom, tokens, emphasis)
                 }
             }
         }
@@ -358,6 +360,7 @@ public fun NavBarBottom(
 private fun BarCell(
     e: BottomNavEntry, index: Int, on: Boolean, onSelect: (BottomNavEntry) -> Unit, dark: Boolean, clean: Boolean, collapsed: Boolean,
     cell: Dp, cellHeight: Dp, labelRoom: Dp, tokens: NavTokens,
+    emphasis: List<Color> = listOf(BottomSpec.EMPHASIS_FROM, BottomSpec.EMPHASIS_TO),
 ) {
     val ink = if (on) BottomSpec.selectedInk(dark) else BottomSpec.idleInk(dark)
     // #1159 at rest EVERY item shows its label; scrolled down only the selected one does.
@@ -381,7 +384,7 @@ private fun BarCell(
             val bubble = if (collapsed) BottomSpec.EMPHASIS_BUBBLE_COLLAPSED else BottomSpec.EMPHASIS_BUBBLE
             Box(
                 Modifier.align(Alignment.TopCenter).offset(y = -BottomSpec.EMPHASIS_RAISE).requiredSize(bubble).testTag(BottomTags.bubble(e.id))
-                    .clip(CircleShape).background(Brush.linearGradient(listOf(BottomSpec.EMPHASIS_FROM, BottomSpec.EMPHASIS_TO)))
+                    .clip(CircleShape).background(Brush.linearGradient(emphasis))
                     .border(BottomSpec.EMPHASIS_RING, ThemeBackground.colors(dark).island, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
