@@ -1,11 +1,6 @@
 package com.diegonmarcos.cloudsuperintel
 
-import android.content.Context
-import com.diegonmarcos.superapp.ai.AiAgent
-import com.diegonmarcos.superapp.ai.AiAgents
-import com.diegonmarcos.superapp.ai.AiConfig
-import com.diegonmarcos.superapp.ai.AiUrlHttp
-import org.json.JSONObject
+import com.diegonmarcos.superapp.chat.json.*
 
 /** One agent as assets/agents/agents.json declares it: the shared descriptor fields plus what the Agents page shows (#1939). */
 data class AgentDecl(
@@ -39,18 +34,6 @@ object Agents {
         }
     }
 
-    fun declared(ctx: Context): List<AgentDecl> = runCatching { parse(AiData.asset(ctx, ASSET)) }.getOrDefault(emptyList())   // served, else the seed
-
-    /** Every declared agent, then every agent the composer offers that the declaration does not name (the design's extra gateway modes), so none is dropped. */
-    fun rows(declared: List<AgentDecl>, offered: List<AiAgent>): List<AgentDecl> =
-        declared + offered.filter { o -> declared.none { it.id == o.id } }.map { AgentDecl(it.id, it.label, it.label.take(1), it.sub, "Fleet gateway my-ai-api (mesh only)", "", it.id, true) }
-
-    /** The agents the composer's picker offers: the shared list without the declared agents that are not a gateway mode. */
-    fun composer(all: List<AiAgent>, declared: List<AgentDecl>): List<AiAgent> =
-        all.filter { a -> declared.firstOrNull { it.id == a.id }?.gateway != false }
-
-    fun composer(ctx: Context): List<AiAgent> = composer(AiAgents.load(ctx), declared(ctx))
-
     /** The `agents` object of the gateway's /health answer, or null when the answer is not one. */
     fun healthAgents(body: String?): JSONObject? = body?.let { runCatching { JSONObject(it).optJSONObject("agents") }.getOrNull() }
 
@@ -62,21 +45,12 @@ object Agents {
         if (!d.gateway) return AgentLive(AgentState.NOT_DEPLOYED)
         if (health == null) return AgentLive(AgentState.DOWN)
         if (!health.has(d.healthKey) || health.isNull(d.healthKey)) return AgentLive(AgentState.NOT_DEPLOYED)
-        return when (val v = health.get(d.healthKey)) {
+        return when (val v = health.opt(d.healthKey)) {
             is Boolean -> AgentLive(if (v) AgentState.REACHABLE else AgentState.DOWN)
             is String -> if (v.isNotBlank()) AgentLive(AgentState.REACHABLE, v) else AgentLive(AgentState.DOWN)
             else -> AgentLive(AgentState.REACHABLE)
         }
     }
-
-    /** The gateway's /health body, blocking; null when it does not answer (mesh down, edge down). */
-    fun fetchHealth(ctx: Context): String? = runCatching {
-        val cfg = AiConfig.load(ctx)
-        val r = AiUrlHttp.get(BuildConfig.AI_GATEWAY_URL.trimEnd('/') + cfg.gatewayHealthPath, emptyMap(), HEALTH_TIMEOUT_MS)
-        if (r.code in 200..299) r.body else null
-    }.getOrNull()
-
-    private const val HEALTH_TIMEOUT_MS = 5000
 }
 
 /** One API account as assets/ai/api-accounts.json declares it: names and references only, never a secret. */
@@ -95,8 +69,6 @@ object ApiAccounts {
             ApiAccount(o.getString("id"), o.getString("label"), o.optString("provider"), o.optString("auth"), o.optString("key_ref"), o.optString("used_by"), o.optString("status_key"), o.optBoolean("cost"))
         }
     }
-
-    fun declared(ctx: Context): List<ApiAccount> = runCatching { parse(AiData.asset(ctx, ASSET)) }.getOrDefault(emptyList())   // served, else the seed
 
     /** Live status of an account: behind the gateway it follows the gateway's /health key; with no key it is not deployed. */
     fun state(a: ApiAccount, health: JSONObject?): AgentLive =

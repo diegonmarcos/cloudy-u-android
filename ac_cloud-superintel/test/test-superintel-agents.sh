@@ -48,7 +48,8 @@ if byid.get("agy", {}).get("gateway") is not False: bad.append("G2 Google AGY mu
 if any(a.get("gateway") is False for a in agents if a["id"] != "agy"): bad.append("G2 only Google AGY is off the gateway")
 siai = code(os.path.join(kt, "SiAi.kt"))
 if "AiAgents.load" in siai or siai.count("Agents.composer(app)") < 2: bad.append("G2 SiAi must read the composer's agents through Agents.composer (the one declared list)")
-ag = code(os.path.join(kt, "Agents.kt"))
+common = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel")
+ag = code(os.path.join(common, "Agents.kt")) + code(os.path.join(kt, "AgentsAndroid.kt"))   # #2490 the rules are commonMain, the reads Android's
 if "?.gateway != false" not in ag: bad.append("G2 Agents.composer no longer drops the non-gateway agents")
 if 'const val ASSET = "agents/agents.json"' not in ag: bad.append("G2 the declared list is not assets/agents/agents.json")
 
@@ -95,8 +96,8 @@ for name, doc in (("agents.json", read(os.path.join(ast, "agents/agents.json")))
             for v in o: walk(v, path)
         elif isinstance(o, str) and re.fullmatch(r"[A-Za-z0-9+/=_-]{32,}", o): bad.append("G5 %s holds a long opaque string at %s (a key?)" % (name, path))
     walk(json.loads(doc))
-for f in ("Agents.kt", "ui/AgentsPage.kt"):
-    t = code(os.path.join(kt, f))
+for f, root in (("Agents.kt", common), ("AgentsAndroid.kt", kt), ("ui/AgentsPage.kt", kt)):
+    t = code(os.path.join(root, f))
     for pat in (r"revealAiKey", r"EncryptedSharedPreferences", r"android\.util\.Log", r"Authorization"):
         if re.search(pat, t): bad.append("G5 %s matches %s: this app holds and logs no token" % (f, pat))
 for b in bad: print("FAIL " + b)
@@ -119,6 +120,7 @@ mutant() {   # mutant <name> <edit run in the copy> <needle expected in the outp
   if out="$(check "$W/ac_cloud-superintel" 2>&1)"; then bad "mutant '$1' stayed green"; elif grep -q -- "$3" <<<"$out"; then ok "mutant '$1' is red ($3)"; else bad "mutant '$1' is red for the wrong reason: $out"; fi
 }
 KT=app/src/main/java/com/diegonmarcos/cloudsuperintel
+CK=app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel
 AG=app/src/main/assets/agents/agents.json
 AC=app/src/main/assets/ai/api-accounts.json
 PYA="import json;p='$AG';d=json.load(open(p));"
@@ -131,10 +133,10 @@ mutant "a shared agent is dropped"    "python3 -c \"${PYA}d['agents']=[a for a i
 mutant "an agent loses its icon"      "python3 -c \"${PYA}d['agents'][0]['icon']='';json.dump(d,open(p,'w'))\"" "G1 agent hermes lacks icon"
 mutant "AGY becomes a gateway mode"   "python3 -c \"${PYA}[a.update(gateway=True) for a in d['agents'] if a['id']=='agy'];json.dump(d,open(p,'w'))\"" "G2 Google AGY must be declared gateway:false"
 mutant "the composer reads its own list" "sed -i 's/Agents.composer(app)/AiAgents.load(app)/' $KT/SiAi.kt" "G2 SiAi must read the composer's agents"
-mutant "the composer keeps AGY"       "sed -i 's/?.gateway != false/?.gateway == null/' $KT/Agents.kt" "G2 Agents.composer no longer drops"
+mutant "the composer keeps AGY"       "sed -i 's/?.gateway != false/?.gateway == null/' $KT/AgentsAndroid.kt" "G2 Agents.composer no longer drops"
 mutant "the rows wait for the gateway" "sed -i 's/rows.forEach { d ->/(if (health.second == null) emptyList() else rows).forEach { d ->/' $KT/ui/AgentsPage.kt" "G3 AgentsPage lacks rows.forEach"
 mutant "the status is not layered"    "sed -i 's/Agents.state(d, health.second)/AgentLive(AgentState.REACHABLE)/' $KT/ui/AgentsPage.kt" "G3 AgentsPage lacks Agents.state"
-mutant "a silent gateway empties it"  "sed -i 's/if (health == null) return AgentLive(AgentState.DOWN)/if (health == null) return AgentLive(AgentState.CHECKING)/' $KT/Agents.kt" "G3 a silent gateway must leave"
+mutant "a silent gateway empties it"  "sed -i 's/if (health == null) return AgentLive(AgentState.DOWN)/if (health == null) return AgentLive(AgentState.CHECKING)/' $CK/Agents.kt" "G3 a silent gateway must leave"
 mutant "Select does nothing"          "sed -i 's/chat.chooseAgent(d.id)/Unit/' $KT/ui/AgentsPage.kt" "G3 AgentsPage lacks chat.chooseAgent"
 mutant "the composer pickers go"      "sed -i 's/AiSettingsPickers(chat, theme)/Unit/' $KT/ui/AgentsPage.kt" "G3 AgentsPage lacks AiSettingsPickers"
 mutant "the shell shows the old page" "sed -i 's/AgentsPage(chat, theme, Modifier.fillMaxSize())/Unit/' $KT/ui/SiShell.kt" "G3 the Agents page is not the shell"
