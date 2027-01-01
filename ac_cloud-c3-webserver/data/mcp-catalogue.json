@@ -55,7 +55,7 @@
    "endpoint": "https://mcp.diegonmarcos.com/c3-infra-mcp/mcp",
    "auth": "two_factor + bearer + mesh only",
    "api": "cloudy-c3-api",
-   "tools_count": 217,
+   "tools_count": 221,
    "tools": [
     {
      "tool": "devops.repo.backlog_list",
@@ -1367,6 +1367,30 @@
      "tree": "c3_stores workflows.stores_workflows.devops_workflows_gha_rerun_job",
      "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
      "node": "stores/workflows/stores_workflows"
+    },
+    {
+     "tool": "devops.workflows.gha_dispatch",
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_gha_dispatch",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
+    },
+    {
+     "tool": "devops.workflows.gha_rerun",
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_gha_rerun",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
+    },
+    {
+     "tool": "devops.repo.pages_status",
+     "tree": "c3_stores releases.stores_releases.devops_repo_pages_status",
+     "route": "/stores/releases/stores_releases <- /updates",
+     "node": "stores/releases/stores_releases"
+    },
+    {
+     "tool": "devops.repo.pages_enable",
+     "tree": "c3_stores releases.stores_releases.devops_repo_pages_enable",
+     "route": "/stores/releases/stores_releases <- /updates",
+     "node": "stores/releases/stores_releases"
     },
     {
      "tool": "devops.workflows.dagu",
