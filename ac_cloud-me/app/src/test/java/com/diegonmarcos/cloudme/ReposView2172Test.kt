@@ -72,15 +72,16 @@ class ReposView2172Test {
         assertEquals(null, lines.first { it.role.role == "buro" }.entry)                    // the Buro repo does not exist yet
     }
 
-    private val vaultTree = "d\tIdentity\nd\tShared\nd\tApks\nd\t.github\nd\tLinux-Terminal\nf\tREADME.md\t120\nf\t.gitignore\t4"
+    private val vaultTree = "d\tID\nd\tMoney\nd\tShared\nd\tApks\nd\t.github\nd\tLinux-Terminal\nf\tREADME.md\t120\nf\t.gitignore\t4"
 
     @Test fun `a viewer's sub-pages are the folders of the fetched tree, mapped sections ride on them, the rest is marked no folder yet`() {
         val role = decl.roles.first { it.role == "vault" }
         val top = RepoFolders.parseListing(vaultTree)
-        assertEquals(7, top.size); assertTrue(top.first { it.name == "README.md" }.size == 120L)
+        assertEquals(8, top.size); assertTrue(top.first { it.name == "README.md" }.size == 120L)
         val d = RepoFolders.derive(top, role.sections)
-        assertEquals(listOf("Apks", "Identity", "Linux-Terminal", "Shared"), d.folders.map { it.folder })          // derived, dot-folders skipped, files are not pages
-        assertEquals(listOf("id", "money"), d.folders.first { it.folder == "Identity" }.sections)
+        assertEquals(listOf("Apks", "ID", "Linux-Terminal", "Money", "Shared"), d.folders.map { it.folder })          // derived, dot-folders skipped, files are not pages
+        assertEquals(listOf("id"), d.folders.first { it.folder == "ID" }.sections)
+        assertEquals(listOf("money"), d.folders.first { it.folder == "Money" }.sections)
         assertEquals(listOf("secrets"), d.folders.first { it.folder == "Shared" }.sections)
         assertEquals(emptyList<String>(), d.folders.first { it.folder == "Apks" }.sections)                          // a folder nobody maps is still a page
         assertEquals(emptyList<CloudMeRepos.SectionMap>(), d.noFolderYet)

@@ -3097,7 +3097,7 @@
         {"role": "buro", "label": "Buro", "repo": "cloud-me_buro", "target": "cloud-me_buro", "visibility": "private", "online": false,
          "sections": [{"section": "inventory", "folder": "Inventory"}, {"section": "buro", "folder": "Buro"}, {"section": "llc", "folder": "LLC"}]},
         {"role": "vault", "label": "Vault", "repo": "cloud-me-pvt-vault", "target": "cloud-me_vault", "visibility": "private", "online": false, "packs": {"role": "buro", "file": "Buro/Packs/packs.json"},
-         "sections": [{"section": "id", "folder": "Identity"}, {"section": "secrets", "folder": "Shared"}, {"section": "money", "folder": "Identity"}]},
+         "sections": [{"section": "id", "folder": "ID"}, {"section": "secrets", "folder": "Shared"}, {"section": "money", "folder": "Money"}]},
         {"role": "data", "label": "Data", "repo": "cloud-me-pvt-data", "target": "cloud-me_data", "visibility": "private", "online": false,
          "sections": [{"section": "text", "folder": "journal"}, {"section": "media", "folder": "Media"}, {"section": "bin", "folder": "Bin"}]},
         {"role": "configs", "label": "Configs", "repo": "cloud-me-pvt-configs", "target": "cloud-me_configs", "visibility": "private", "online": false,
