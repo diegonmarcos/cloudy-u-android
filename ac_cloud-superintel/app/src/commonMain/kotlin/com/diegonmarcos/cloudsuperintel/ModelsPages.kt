@@ -9,6 +9,12 @@ import kotlin.math.roundToLong
 /** One Cloud Tools quick task (ac_cloud-tools-small-llms build.json tools.tasks, baked into the section's data). */
 data class QuickTask(val id: String, val label: String, val blurb: String, val worker: String, val maxTokens: Long)
 
+/**
+ * One distinct task of the fleet's ML catalogue: the tiers that run it and its models.
+ * Plain data, so the shared page needs no catalogue type: the platform's siMlTasks reads it.
+ */
+data class MlTask(val task: String, val tiers: List<String>, val models: List<String>)
+
 /** A routing rule as build.json declares it. */
 data class RoutingRule(val id: String, val text: String, val state: String)
 

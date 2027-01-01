@@ -94,7 +94,7 @@ internal actual suspend fun siPublicGet(ctx: AiCtx, url: String): String? =
     runCatching { FleetPlatform.current.http.send(FleetRequest(url, anonymous = true, timeoutMs = 15000)) }.getOrNull()?.takeIf { it.ok }?.body
 
 /** The page is served no ML catalogue yet: Models > Tasks says so. */
-internal actual suspend fun siMlCatalog(ctx: AiCtx): com.diegonmarcos.superapp.fleetdata.MlCatalog? = null
+internal actual suspend fun siMlTasks(ctx: AiCtx): List<com.diegonmarcos.cloudsuperintel.MlTask>? = null
 
 /** OpenRouter's public list, cached in the browser's store for a day. */
 @Composable

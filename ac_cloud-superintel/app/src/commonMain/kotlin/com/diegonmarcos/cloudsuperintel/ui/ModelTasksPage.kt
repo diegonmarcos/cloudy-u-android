@@ -16,7 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.diegonmarcos.superapp.ai.AiTheme
-import com.diegonmarcos.superapp.fleetdata.MlCatalog
+import com.diegonmarcos.cloudsuperintel.MlTask
 
 /** Models > Tasks: the chat's task catalogue as before, then Cloud Tools' apps, its quick tasks and the ML tasks. */
 @Composable
@@ -44,12 +44,11 @@ fun ModelTasksPage(theme: AiTheme, modifier: Modifier = Modifier, chatTasks: @Co
                         quick.map { listOf(it.label, it.id, it.blurb, it.worker, it.maxTokens.toString()) }, theme, "tasks_quick", wide = setOf(2, 3))
                 }
                 else -> {
-                    val catalog by produceState<MlCatalog?>(null) { value = siMlCatalog(ctx) }
-                    val tasks = catalog?.rows.orEmpty().filter { it.task.isNotBlank() }.groupBy { it.task }
-                    HubHead("ML tasks · ${tasks.size}", theme)
-                    if (catalog == null) HubLine("The ML catalogue is read on the phone (Cloud Store serves it).", theme)
-                    TextTable(listOf("Task", "Tiers", "Models"), tasks.entries.sortedBy { it.key }.map { (t, rows) ->
-                        listOf(t, rows.map { it.tier }.distinct().joinToString(", "), rows.joinToString(", ") { it.id })
+                    val tasks by produceState<List<MlTask>?>(null) { value = siMlTasks(ctx) }
+                    HubHead("ML tasks · ${tasks.orEmpty().size}", theme)
+                    if (tasks == null) HubLine("The ML catalogue is read on the phone (Cloud Store serves it).", theme)
+                    TextTable(listOf("Task", "Tiers", "Models"), tasks.orEmpty().map {
+                        listOf(it.task, it.tiers.joinToString(", "), it.models.joinToString(", "))
                     }, theme, "tasks_ml", wide = setOf(2))
                 }
             }
