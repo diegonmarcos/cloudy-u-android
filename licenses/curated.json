@@ -440,6 +440,7 @@
    "what": "Cloud Chat app (Matrix, bridged messengers and Mattermost)",
    "proposed": "PROPOSED (owner decides): PolyForm-Noncommercial-1.0.0"
   },
+  "ac_cloud-socials": {"licence": "LicenseRef-NoLicenseGranted", "kind": "own", "what": "Cloud Socials app (every social account, embedded)", "proposed": "PROPOSED (owner decides): PolyForm-Noncommercial-1.0.0"},
   "ac_cloud-shopping": {
    "licence": "LicenseRef-NoLicenseGranted",
    "kind": "own",

@@ -3331,6 +3331,9 @@
           {
             "title": "Communication",
             "glyph": "○",
+            "store_apps": [
+              "socials"
+            ],
             "tiles": [
               {
                 "id": "mail",
@@ -11936,6 +11939,15 @@
         "hub_package": "com.diegonmarcos.cloudagenda",
         "install_package": "com.diegonmarcos.cloudagenda",
         "install_apk_url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Tasks.apk",
+        "forks": {}
+      },
+      {
+        "_doc": "#2527 Cloud Socials (ac_cloud-socials).",
+        "id": "cloud-socials",
+        "folder": "prod_chat",
+        "hub_package": "com.diegonmarcos.cloudsocials",
+        "install_package": "com.diegonmarcos.cloudsocials",
+        "install_apk_url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Socials.apk",
         "forks": {}
       },
       {

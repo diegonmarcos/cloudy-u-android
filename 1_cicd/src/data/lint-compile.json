@@ -33,6 +33,9 @@
    "ac_cloud-shopping": {
     "task": ":app:compileDebugKotlinAndroid"
    },
+   "ac_cloud-socials": {
+    "task": ":app:compileDebugKotlinAndroid"
+   },
    "ad_Capital-Stack-FinTerminal": {
     "task": ":app:compileDebugKotlinAndroid"
    },

@@ -1,0 +1,452 @@
+{
+  "launcher_icon": {
+    "_doc": "The launcher icon, generated from this declaration by 1_cicd/src/scripts/cloud-android-launcher-icons.py (pattern + category colours + glyphs in 1_cicd/src/data/launcher-icons.json). Never edit the generated res files.",
+    "glyph": "groups",
+    "category": "comms",
+    "res": "app/src/main/res"
+  },
+  "name": "cloud-socials",
+  "display_name": "Cloud Socials",
+  "description": "Cloud Socials (#2527): every social account in one app, grouped by tab (Media, Music, Books, Feed, Pro, Food, Others), a row of apps and a row of accounts under each, and each account's page embedded with its own sign-in store. Feed, Search, Player (Web, Self-hosted, Custom), Compose and Insights pages. The accounts are declared once in app/src/main/assets/socials/socials.json.",
+  "category": "android",
+  "android": {
+    "application_id": "com.diegonmarcos.cloudsocials",
+    "_doc_application_id": "The fleet name with its separator dropped, as cloudcalc / cloudsearch.",
+    "compile_sdk": 36,
+    "min_sdk": 26,
+    "target_sdk": 35,
+    "version_code": 1,
+    "version_name": "0.1.0-dev",
+    "abi_filters": [
+      "arm64-v8a"
+    ]
+  },
+  "build": {
+    "type": "gradle",
+    "entry": "build.sh"
+  },
+  "signing": {
+    "_doc": "ONE shared Cloud-constellation signing key for ALL Android apps. KEY LOCATION: Shared/Providers/D_TOOLS-DEVICES/d2-android/release.jks (OU=Cloud Constellation) + Shared/Providers/D_TOOLS-DEVICES/d2-android/signing.secrets.yaml.",
+    "vault_keystore": "Shared/Providers/D_TOOLS-DEVICES/d2-android/release.jks",
+    "vault_secrets": "Shared/Providers/D_TOOLS-DEVICES/d2-android/signing.secrets.yaml"
+  },
+  "diagnostics": {
+    "log_sink_url": "",
+    "log_sink_stream": "cloud-socials"
+  },
+  "web": {
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the parts of this file the page reads (public); nothing else of it reaches the page.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-Socials.wasm.zip",
+    "gh_asset": "Cloud-Socials.wasm.zip",
+    "portal_slug": "cloud-socials",
+    "size_budget_mb": 20,
+    "docs": {
+      "ui.sections": "build.json::ui.sections",
+      "ui.bottom_nav": "build.json::ui.bottom_nav",
+      "ui.default_section": "build.json::ui.default_section",
+      "socials": "app/src/main/assets/socials/socials.json"
+    }
+  },
+  "release": {
+    "artifact": {
+      "debug": "Cloud-Socials.apk",
+      "release": "Cloud-Socials-release.apk"
+    },
+    "variants": [
+      {
+        "id": "arm64",
+        "abis": [
+          "arm64-v8a"
+        ],
+        "supported_abis": [
+          "arm64-v8a",
+          "armeabi-v7a"
+        ],
+        "artifact_debug": "Cloud-Socials.apk",
+        "gh_asset": "Cloud-Socials.apk",
+        "ghcr_tag_suffix": "",
+        "update_tag": "latest"
+      },
+      {
+        "id": "x86_64",
+        "abis": [
+          "x86_64"
+        ],
+        "supported_abis": [
+          "x86_64",
+          "x86"
+        ],
+        "artifact_debug": "Cloud-Socials-x86_64.apk",
+        "gh_asset": "Cloud-Socials-x86_64.apk",
+        "ghcr_tag_suffix": "-x86_64",
+        "update_tag": "latest-x86_64"
+      }
+    ],
+    "auto_update": {
+      "enabled": false,
+      "tag": "latest",
+      "interval_hours": 6,
+      "require_unmetered_network": true,
+      "require_charging": false,
+      "install_mode": "silent",
+      "_doc_max_installs_per_pass": "Most install sessions ONE unattended background pass may open. A background pass cannot show the system install dialog (Android 10+ blocks background activity starts), so each install it starts leaves a tap-to-install notification holding a PackageInstaller session until the user answers it. Unbounded, one pass over the 40-entry fleet opens 40 and the installer hits Android's 50-session cap - 'Too many active sessions for UID'. The remainder is picked up by the next pass. User-initiated 'Update all' is NOT capped: it runs in the foreground where the dialog appears and sessions resolve at once.",
+      "max_installs_per_pass": 3,
+      "_doc_enabled": "Off because this app compiles no libs:updater: the Store updates it, as it does Cloud Calc and Cloud Search."
+    },
+    "ghcr": {
+      "enabled": true,
+      "registry": "ghcr.io",
+      "namespace": "diegonmarcos",
+      "image": "cloud-socials",
+      "media_type": "application/vnd.android.package-archive",
+      "tags": [
+        "latest",
+        "sha-{sha}",
+        "v{version_name}"
+      ]
+    },
+    "gh_release": {
+      "enabled": true,
+      "rolling_tag": "latest",
+      "asset_name": "Cloud-Socials.apk",
+      "draft": false,
+      "prerelease": false,
+      "generate_release_notes": false
+    },
+    "phone_install": {
+      "default_tag": "latest",
+      "target_dir": "~/storage/downloads",
+      "asset_name": "Cloud-Socials.apk"
+    }
+  },
+  "modules": {
+    "_doc": "Single source of truth for the Gradle module graph; settings.gradle iterates it. No `logic` lib is compiled in (lib-classes L4): the Store installs and updates this app.",
+    "app": {
+      "type": "application",
+      "depends_on": [
+        "libs:core",
+        "libs:bottomnav",
+        "libs:ui-icons",
+        "libs:ui-nav-bars",
+        "libs:fleetconfigs-agents",
+        "libs:fleetconfigs-logcat",
+        "libs:fleetconfigs-xray",
+        "libs:theme-background",
+        "libs:ui-kit",
+        "libs:platform",
+        "libs:web-core"
+      ]
+    },
+    "libs:platform": {
+      "dir": "../ab_cloud-libs-shared/libs/platform",
+      "type": "library",
+      "_doc": "#2216 the seam catalogue AppRoot receives (AndroidAppPlatform) and FleetFmt (the price); every generated web root compiles it into the wasm."
+    },
+    "libs:web-core": {
+      "dir": "../ab_cloud-libs-shared/libs/web-core",
+      "type": "library",
+      "_doc": "The account pages' WebView factory (CloudWeb), also libs:platform's WebPane."
+    },
+    "libs:location-client": {
+      "dir": "../ab_cloud-libs-shared/libs/location-client",
+      "type": "library",
+      "_doc": "#2216 libs:platform's Geo (Cloud Nav's location provider); listed so settings.gradle resolves the path."
+    },
+    "libs:core": {
+      "dir": "../ab_cloud-libs-shared/libs/core",
+      "type": "library"
+    },
+    "libs:devtools": {
+      "_doc_dir": "Not linked in app/build.gradle: libs:core pulls it in with an `api` dependency, which makes this app a fleet mesh member with the debug API.",
+      "dir": "../ab_cloud-libs-shared/libs/devtools",
+      "type": "library"
+    },
+    "libs:crash": {
+      "_doc": "#1122 libs:core `api`s this module (the default crash handler, the local crash sink and the generic crash screen); listed so settings.gradle resolves the path and the ship workflow's path triggers see it, not linked in the app's own gradle.",
+      "dir": "../ab_cloud-libs-shared/libs/crash",
+      "type": "library"
+    },
+    "libs:fleetconfig-model": {
+      "_doc": "#873 libs:core `api`s this module (the setup provider every app serves); listed so settings.gradle resolves the path.",
+      "dir": "../ab_cloud-libs-shared/libs/fleetconfig-model",
+      "type": "library"
+    },
+    "libs:fleet-endpoints": {
+      "dir": "../ab_cloud-libs-shared/libs/fleet-endpoints",
+      "type": "library",
+      "comment": "#2140 the contracts libs:bottomnav's shared Profile page reads (plain JVM)."
+    },
+    "libs:fleet-endpoints-android": {
+      "dir": "../ab_cloud-libs-shared/libs/fleet-endpoints-android",
+      "type": "library",
+      "comment": "#2140 AccountClient: libs:bottomnav's shared Profile page reads Cloud Account over the existing provider."
+    },
+    "libs:bottomnav": {
+      "_doc": "#868 the fleet's NavDecl (ui.bottom_nav/ui.sections baked into BuildConfig), the top-bar scaffold's drawer and the scroll collapse, shared BY REFERENCE.",
+      "dir": "../ab_cloud-libs-shared/libs/bottomnav",
+      "type": "library"
+    },
+    "libs:ui-icons": {
+      "dir": "../ab_cloud-libs-shared/libs/ui-icons",
+      "type": "library",
+      "_doc": "#1160 the nav icon catalog (name to ImageVector, tinted or brand): every nav glyph of every app, shared BY REFERENCE; libs:bottomnav depends on it."
+    },
+    "libs:fleetconfigs-agents": {
+      "dir": "../ab_cloud-libs-shared/libs/fleetconfigs-agents",
+      "type": "library"
+    },
+    "libs:fleetconfigs-logcat": {
+      "dir": "../ab_cloud-libs-shared/libs/fleetconfigs-logcat",
+      "type": "library"
+    },
+    "libs:fleetconfigs-xray": {
+      "dir": "../ab_cloud-libs-shared/libs/fleetconfigs-xray",
+      "type": "library"
+    },
+    "libs:ui-nav-bars": {
+      "dir": "../ab_cloud-libs-shared/libs/ui-nav-bars",
+      "type": "library",
+      "_doc": "#1154 shared navigation and theme design, shared BY REFERENCE."
+    },
+    "libs:fleet-data-client": {
+      "dir": "../ab_cloud-libs-shared/libs/fleet-data-client",
+      "type": "library"
+    },
+    "libs:perms": {
+      "dir": "../ab_cloud-libs-shared/libs/perms",
+      "type": "library",
+      "_doc": "#1360 the permission contract (libs:perms): Configs > General > Perms (AppPermsSection, linked by libs:ui-nav-bars), first run (PermsFirstRun), PermsGate, and the state provider helper apps are read through."
+    },
+    "libs:theme-background": {
+      "dir": "../ab_cloud-libs-shared/libs/theme-background",
+      "type": "library",
+      "_doc": "#1154 shared navigation and theme design, shared BY REFERENCE."
+    },
+    "libs:ui-kit": {
+      "_doc": "2026-10-16 owner decision: all apps are Compose. The fleet's Compose kit (CloudKitTheme, KitPalette, KitCard, KitSettingsRow, KitButton), shared BY REFERENCE.",
+      "dir": "../ab_cloud-libs-shared/libs/ui-kit",
+      "type": "library"
+    }
+  },
+  "tests": {
+    "_doc": "Read by 1_cicd/dist/scripts/cloud-android-test-engine.sh, which the ship workflow runs before it builds.",
+    "shell": {
+      "dir": "test",
+      "requires": [
+        "python3"
+      ]
+    },
+    "unit": {
+      "_doc": "This app's JVM suite in app/src/test: the declared accounts, the tab, app and account rows, the sign-in stores and the mySocials counts.",
+      "task": ":app:testDebugUnitTest",
+      "enabled": true
+    }
+  },
+  "ui": {
+    "_doc": "#2527 the bottom nav: seven tabs, Feed raised in the centre. The apps and accounts under each are assets/socials/socials.json.",
+    "bottom_nav": [
+      "media",
+      "music",
+      "books",
+      "feed",
+      "pro",
+      "food",
+      "others"
+    ],
+    "default_section": "media",
+    "configs_ui": [
+      "nav_ui"
+    ],
+    "sections": [
+      {
+        "id": "media",
+        "label": "Media",
+        "icon": "camera"
+      },
+      {
+        "id": "music",
+        "label": "Music",
+        "icon": "music_note"
+      },
+      {
+        "id": "books",
+        "label": "Books",
+        "icon": "menu_book"
+      },
+      {
+        "id": "feed",
+        "label": "Feed",
+        "icon": "rss_feed",
+        "center_emphasis": true
+      },
+      {
+        "id": "pro",
+        "label": "Pro",
+        "icon": "work"
+      },
+      {
+        "id": "food",
+        "label": "Food",
+        "icon": "restaurant"
+      },
+      {
+        "id": "others",
+        "label": "Others",
+        "icon": "more"
+      }
+    ]
+  },
+  "configs_pages": {
+    "_doc": "Configs > General and Configs > About (libs:ui-nav-bars fleetconfigs, rule 1_cicd/src/data/configs-pages.json, #1352 v2). general.sections: the anchors of the one General page, in order (perms, battery, storage, notifications, ui, language are required; app opens this app's own Configs; update is added after perms by default). about: the hand-written part of the extensive About: tagline, description, features, screens, guide, privacy, backends (ids of ac_cloud-account/build.json::fleet_endpoints, resolved to mesh URLs at build time), related fleet apps, credits for a fork. Permissions, data stores, crash/analytics libs, name, icon, version, build sha and date, repo, licence, origin, crash sink, debug API and changelog are derived, never typed here.",
+    "general": {
+      "sections": [
+        {
+          "id": "battery"
+        },
+        {
+          "id": "storage"
+        },
+        {
+          "id": "ui"
+        },
+        {
+          "id": "language"
+        }
+      ]
+    },
+    "about": {
+      "tagline": "Every social account in one app",
+      "description": "Cloud Socials wraps the social platforms behind one bottom bar: each tab has a row of apps and a row of their accounts, and each account opens embedded with its own sign-in store, so several accounts of one platform stay signed in at once. Compose writes once for many platforms and Insights records the counts the public mySocials page publishes.",
+      "features": [
+        "Seven tabs with Feed in the centre",
+        "One sign-in store per account",
+        "One declared data file for apps and accounts",
+        "Web, self-hosted and custom player engines",
+        "Compose once for many platforms",
+        "Follower and post counts over time"
+      ],
+      "screens": [
+        {
+          "name": "My <tab>",
+          "what": "The chosen account: state, counts, its pages and latest pictures."
+        },
+        {
+          "name": "Feed",
+          "what": "Every account's feed, notifications, mentions and messages."
+        },
+        {
+          "name": "Compose",
+          "what": "One text for many accounts."
+        },
+        {
+          "name": "Insights",
+          "what": "Counts per account over time."
+        }
+      ],
+      "guide": [
+        "Pick a tab, an app and an account.",
+        "Open embedded and sign in once per account.",
+        "Use the icons beside My for Search, Player, Compose and Insights."
+      ],
+      "privacy": "No ads and no trackers of its own. The embedded sites are the platforms' own pages under their own terms; each account's cookies stay in its own store on the device.",
+      "backends": [],
+      "related": [
+        {
+          "app": "aa_cloud-superapp",
+          "why": "The AI button in the top bar opens its AI."
+        }
+      ]
+    }
+  },
+  "background_network": {
+    "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "stores": [
+      {
+        "id": "telemetry",
+        "label": "Telemetry queue",
+        "path": "files/telemetry-queue",
+        "what": "Telemetry events waiting to be sent (libs:core).",
+        "refetch_cost": "None; unsent events are lost.",
+        "invalidation": "Each event is removed once sent.",
+        "survives_update": true
+      },
+      {
+        "id": "crash-logs-external",
+        "label": "Crash logs (external)",
+        "path": "external_files/crashes",
+        "what": "Uncaught crashes written by libs:devtools AppCrashLogger.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "Kept until cleared by the user.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-ipc",
+        "label": "Fleet IPC staging",
+        "path": "cache/fleet-ipc*",
+        "what": "Request and answer bodies staged for a fleet IPC call (libs:devtools FleetIpc).",
+        "refetch_cost": "None: written again at the next call.",
+        "invalidation": "Deleted after the call; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "crashes",
+        "label": "Crash log",
+        "path": "files/crashes",
+        "what": "Crashes recorded by libs:crash for Configs > Logcat and the fleet log export.",
+        "refetch_cost": "Not refetchable: local diagnostics.",
+        "invalidation": "The oldest reports are dropped beyond the cap.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-data",
+        "label": "Fleet data",
+        "path": "files/fleetdata-lkg",
+        "what": "The last good copy of each fleet dataset this app reads (libs:fleet-data-client).",
+        "refetch_cost": "One small request per dataset.",
+        "invalidation": "Replaced at each successful refresh.",
+        "survives_update": true
+      },
+      {
+        "id": "fleet-packs",
+        "label": "Fleet packs",
+        "path": "files/fleetpacks",
+        "what": "Fleet data packs cached for offline use.",
+        "refetch_cost": "One download per pack.",
+        "invalidation": "Replaced when a pack changes.",
+        "survives_update": true
+      },
+      {
+        "id": "account-sessions",
+        "label": "Account sign-ins",
+        "path": "app_webview",
+        "what": "The WebView profile of each account: its cookies and site storage.",
+        "refetch_cost": "A sign-in again for every account.",
+        "invalidation": "Kept until the app's data is cleared.",
+        "survives_update": true
+      },
+      {
+        "id": "socials",
+        "label": "Socials settings",
+        "path": "shared_prefs/cloud_socials.xml",
+        "what": "Player engine choices, instance addresses, scheduled posts and the recorded counts.",
+        "refetch_cost": "The recorded history is not refetchable.",
+        "invalidation": "Kept.",
+        "survives_update": true
+      }
+    ]
+  },
+  "perms": {
+    "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
+    "grants": [
+      "fleet.endpoints",
+      "fleet.bearer"
+    ],
+    "needs": [],
+    "helpers": [],
+    "first_run": "libs:perms"
+  }
+}

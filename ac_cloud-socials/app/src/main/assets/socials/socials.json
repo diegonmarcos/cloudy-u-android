@@ -1,0 +1,545 @@
+{
+ "_doc": "#2527 THE declared accounts: category -> app -> account. Adding an account is an edit here. confirmed:false = declared, the owner has not confirmed the account. The categories are build.json::ui.sections (but feed, which is every app). stats = the account's data file on the public mySocials page.",
+ "stats_base": "https://diegonmarcos.github.io/mySocials/",
+ "stats_fields": [
+  "followers",
+  "following",
+  "posts"
+ ],
+ "self_hosted": [
+  "Mastodon",
+  "Pixelfed",
+  "PeerTube",
+  "Lemmy",
+  "Matrix",
+  "Nextcloud"
+ ],
+ "custom": [
+  "URL",
+  "RSS",
+  "API"
+ ],
+ "categories": [
+  {
+   "id": "media",
+   "label": "Media",
+   "apps": [
+    {
+     "id": "instagram",
+     "label": "Instagram",
+     "color": "#d62976",
+     "session_cookie": "sessionid",
+     "search": "https://www.instagram.com/explore/search/keyword/?q={q}",
+     "compose": "https://www.instagram.com/",
+     "limit": 2200,
+     "external_sign_in": true,
+     "accounts": [
+      {
+       "id": "diegonmarcos",
+       "handle": "@diegonmarcos",
+       "url": "https://www.instagram.com/",
+       "profile": "https://www.instagram.com/diegonmarcos/",
+       "notifications": "https://www.instagram.com/notifications/",
+       "dms": "https://www.instagram.com/direct/inbox/",
+       "stats": "ig2-diegonmarcos"
+      },
+      {
+       "id": "diegocmarcos_",
+       "handle": "@diegocmarcos_",
+       "url": "https://www.instagram.com/",
+       "profile": "https://www.instagram.com/diegocmarcos_/",
+       "notifications": "https://www.instagram.com/notifications/",
+       "dms": "https://www.instagram.com/direct/inbox/",
+       "stats": "ig1-diegocmarcos_"
+      },
+      {
+       "id": "diegocnmarcos_",
+       "handle": "@diegocnmarcos_",
+       "url": "https://www.instagram.com/",
+       "profile": "https://www.instagram.com/diegocnmarcos_/",
+       "notifications": "https://www.instagram.com/notifications/",
+       "dms": "https://www.instagram.com/direct/inbox/",
+       "stats": "ig0-diegocnmarcos_"
+      }
+     ]
+    },
+    {
+     "id": "facebook",
+     "label": "Facebook",
+     "color": "#1877f2",
+     "session_cookie": "c_user",
+     "search": "https://m.facebook.com/search/top/?q={q}",
+     "compose": "https://m.facebook.com/",
+     "limit": 63206,
+     "external_sign_in": true,
+     "accounts": [
+      {
+       "id": "diegonmarcos",
+       "handle": "Diego C. Marcos",
+       "url": "https://m.facebook.com/",
+       "profile": "https://m.facebook.com/diegonmarcos",
+       "notifications": "https://m.facebook.com/notifications/",
+       "dms": "https://m.facebook.com/messages/",
+       "stats": "facebook-diegonmarcos"
+      }
+     ]
+    },
+    {
+     "id": "pinterest",
+     "label": "Pinterest",
+     "color": "#e60023",
+     "session_cookie": "_pinterest_sess",
+     "search": "https://www.pinterest.com/search/pins/?q={q}",
+     "compose": "https://www.pinterest.com/pin-creation-tool/",
+     "limit": 500,
+     "external_sign_in": true,
+     "accounts": [
+      {
+       "id": "diegonmarcos",
+       "handle": "diegonmarcos",
+       "url": "https://www.pinterest.com/",
+       "profile": "https://www.pinterest.com/diegonmarcos/",
+       "stats": "pinterest"
+      }
+     ]
+    },
+    {
+     "id": "youtube",
+     "label": "YouTube",
+     "color": "#ff0000",
+     "session_cookie": "SID",
+     "search": "https://m.youtube.com/results?search_query={q}",
+     "external_sign_in": true,
+     "accounts": [
+      {
+       "id": "diegonmarcos",
+       "handle": "Diego Marcos",
+       "url": "https://m.youtube.com/",
+       "profile": "https://m.youtube.com/@diegonmarcos",
+       "notifications": "https://m.youtube.com/feed/notifications",
+       "stats": "youtube"
+      }
+     ]
+    },
+    {
+     "id": "tiktok",
+     "label": "TikTok",
+     "color": "#69c9d0",
+     "session_cookie": "sessionid",
+     "search": "https://www.tiktok.com/search?q={q}",
+     "compose": "https://www.tiktok.com/upload",
+     "limit": 2200,
+     "external_sign_in": true,
+     "accounts": [
+      {
+       "id": "diegonmarcos",
+       "handle": "@diegonmarcos",
+       "url": "https://www.tiktok.com/",
+       "confirmed": false,
+       "profile": "https://www.tiktok.com/@diegonmarcos"
+      }
+     ]
+    },
+    {
+     "id": "x",
+     "label": "X",
+     "color": "#dddddd",
+     "session_cookie": "auth_token",
+     "search": "https://x.com/search?q={q}",
+     "compose": "https://x.com/intent/post?text={text}",
+     "limit": 280,
+     "external_sign_in": true,
+     "accounts": [
+      {
+       "id": "diegonmarcos",
+       "handle": "@diegonmarcos",
+       "url": "https://x.com/home",
+       "confirmed": false,
+       "profile": "https://x.com/diegonmarcos",
+       "notifications": "https://x.com/notifications",
+       "mentions": "https://x.com/notifications/mentions",
+       "dms": "https://x.com/messages"
+      }
+     ]
+    },
+    {
+     "id": "threads",
+     "label": "Threads",
+     "color": "#aaaaaa",
+     "session_cookie": "sessionid",
+     "search": "https://www.threads.net/search?q={q}",
+     "compose": "https://www.threads.net/intent/post?text={text}",
+     "limit": 500,
+     "external_sign_in": true,
+     "accounts": [
+      {
+       "id": "diegonmarcos",
+       "handle": "@diegonmarcos",
+       "url": "https://www.threads.net/",
+       "confirmed": false,
+       "profile": "https://www.threads.net/@diegonmarcos"
+      }
+     ]
+    },
+    {
+     "id": "bluesky",
+     "label": "Bluesky",
+     "color": "#1185fe",
+     "search": "https://bsky.app/search?q={q}",
+     "compose": "https://bsky.app/intent/compose?text={text}",
+     "limit": 300,
+     "accounts": [
+      {
+       "id": "diegonmarcos",
+       "handle": "diegonmarcos.bsky",
+       "url": "https://bsky.app/",
+       "confirmed": false,
+       "profile": "https://bsky.app/profile/diegonmarcos.bsky.social",
+       "notifications": "https://bsky.app/notifications",
+       "dms": "https://bsky.app/messages"
+      }
+     ]
+    },
+    {
+     "id": "mastodon",
+     "label": "Mastodon",
+     "color": "#6364ff",
+     "session_cookie": "_session_id",
+     "search": "https://mastodon.social/search?q={q}",
+     "compose": "https://mastodon.social/share?text={text}",
+     "limit": 500,
+     "accounts": [
+      {
+       "id": "diego",
+       "handle": "@diego@mastodon.social",
+       "url": "https://mastodon.social/",
+       "confirmed": false,
+       "profile": "https://mastodon.social/@diego",
+       "notifications": "https://mastodon.social/notifications"
+      }
+     ]
+    },
+    {
+     "id": "pixelfed",
+     "label": "Pixelfed",
+     "color": "#f7787f",
+     "limit": 500,
+     "compose": "https://pixelfed.social/",
+     "accounts": [
+      {
+       "id": "diego",
+       "handle": "@diego",
+       "url": "https://pixelfed.social/",
+       "confirmed": false,
+       "profile": "https://pixelfed.social/diego"
+      }
+     ]
+    },
+    {
+     "id": "reddit",
+     "label": "Reddit",
+     "color": "#ff4500",
+     "session_cookie": "reddit_session",
+     "search": "https://www.reddit.com/search/?q={q}",
+     "compose": "https://www.reddit.com/submit?text={text}",
+     "limit": 40000,
+     "external_sign_in": true,
+     "accounts": [
+      {
+       "id": "diegonmarcos",
+       "handle": "u/diegonmarcos",
+       "url": "https://www.reddit.com/",
+       "confirmed": false,
+       "profile": "https://www.reddit.com/user/diegonmarcos/",
+       "notifications": "https://www.reddit.com/notifications"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "music",
+   "label": "Music",
+   "apps": [
+    {
+     "id": "tidal",
+     "label": "TIDAL",
+     "color": "#00ffff",
+     "search": "https://listen.tidal.com/search?q={q}",
+     "external_sign_in": true,
+     "accounts": [
+      {
+       "id": "diegonmarcos",
+       "handle": "Diego",
+       "url": "https://listen.tidal.com/",
+       "stats": "tidal"
+      }
+     ]
+    },
+    {
+     "id": "spotify",
+     "label": "Spotify",
+     "color": "#1db954",
+     "session_cookie": "sp_dc",
+     "search": "https://open.spotify.com/search/{q}",
+     "external_sign_in": true,
+     "accounts": [
+      {
+       "id": "diegonmarcos",
+       "handle": "diegonmarcos",
+       "url": "https://open.spotify.com/",
+       "confirmed": false
+      }
+     ]
+    },
+    {
+     "id": "vinyl",
+     "label": "Vinyl",
+     "color": "#aaaaaa",
+     "frameable": true,
+     "search": "https://www.discogs.com/search/?q={q}",
+     "accounts": [
+      {
+       "id": "collection",
+       "handle": "vinyl collection",
+       "url": "https://diegonmarcos.github.io/mySocials/vinyl.html"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "books",
+   "label": "Books",
+   "apps": [
+    {
+     "id": "shelf",
+     "label": "Shelf",
+     "color": "#b7a57a",
+     "frameable": true,
+     "search": "https://www.goodreads.com/search?q={q}",
+     "accounts": [
+      {
+       "id": "page",
+       "handle": "Diego",
+       "url": "https://diegonmarcos.github.io/mySocials/shelf.html"
+      }
+     ]
+    },
+    {
+     "id": "letterboxd",
+     "label": "Letterboxd",
+     "color": "#40bcf4",
+     "search": "https://letterboxd.com/search/{q}/",
+     "accounts": [
+      {
+       "id": "diegonmarcos",
+       "handle": "diegonmarcos",
+       "url": "https://letterboxd.com/",
+       "confirmed": false,
+       "profile": "https://letterboxd.com/diegonmarcos/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pro",
+   "label": "Pro",
+   "apps": [
+    {
+     "id": "linkedin",
+     "label": "LinkedIn",
+     "color": "#0a66c2",
+     "session_cookie": "li_at",
+     "search": "https://www.linkedin.com/search/results/all/?keywords={q}",
+     "compose": "https://www.linkedin.com/feed/?shareActive=true&text={text}",
+     "limit": 3000,
+     "external_sign_in": true,
+     "accounts": [
+      {
+       "id": "diegonmarcos",
+       "handle": "Diego Coelho Marcos",
+       "url": "https://www.linkedin.com/feed/",
+       "profile": "https://www.linkedin.com/in/diegonmarcos/",
+       "notifications": "https://www.linkedin.com/notifications/",
+       "dms": "https://www.linkedin.com/messaging/",
+       "stats": "linkedin"
+      }
+     ]
+    },
+    {
+     "id": "github",
+     "label": "GitHub",
+     "color": "#dddddd",
+     "session_cookie": "user_session",
+     "search": "https://github.com/search?q={q}",
+     "accounts": [
+      {
+       "id": "diegonmarcos",
+       "handle": "diegonmarcos",
+       "url": "https://github.com/",
+       "confirmed": false,
+       "profile": "https://github.com/diegonmarcos",
+       "notifications": "https://github.com/notifications"
+      }
+     ]
+    },
+    {
+     "id": "medium",
+     "label": "Medium",
+     "color": "#dddddd",
+     "session_cookie": "sid",
+     "search": "https://medium.com/search?q={q}",
+     "compose": "https://medium.com/new-story",
+     "external_sign_in": true,
+     "accounts": [
+      {
+       "id": "diegonmarcos",
+       "handle": "@diegonmarcos",
+       "url": "https://medium.com/",
+       "confirmed": false,
+       "profile": "https://medium.com/@diegonmarcos",
+       "notifications": "https://medium.com/me/notifications"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "food",
+   "label": "Food",
+   "apps": [
+    {
+     "id": "bar-cellar",
+     "label": "Bar Cellar",
+     "color": "#a0183b",
+     "frameable": true,
+     "accounts": [
+      {
+       "id": "page",
+       "handle": "public page",
+       "url": "https://diegonmarcos.github.io/mySocials/bar-cellar.html"
+      }
+     ]
+    },
+    {
+     "id": "menu",
+     "label": "Menu",
+     "color": "#8b6914",
+     "frameable": true,
+     "accounts": [
+      {
+       "id": "page",
+       "handle": "public page",
+       "url": "https://diegonmarcos.github.io/mySocials/menu.html"
+      }
+     ]
+    },
+    {
+     "id": "theater",
+     "label": "Theater",
+     "color": "#c8a96e",
+     "frameable": true,
+     "accounts": [
+      {
+       "id": "page",
+       "handle": "public page",
+       "url": "https://diegonmarcos.github.io/mySocials/theater.html"
+      }
+     ]
+    },
+    {
+     "id": "untappd",
+     "label": "Untappd",
+     "color": "#ffc000",
+     "search": "https://untappd.com/search?q={q}",
+     "accounts": [
+      {
+       "id": "diego",
+       "handle": "diego",
+       "url": "https://untappd.com/",
+       "confirmed": false,
+       "profile": "https://untappd.com/user/diego"
+      }
+     ]
+    },
+    {
+     "id": "vivino",
+     "label": "Vivino",
+     "color": "#a0183b",
+     "search": "https://www.vivino.com/search/wines?q={q}",
+     "accounts": [
+      {
+       "id": "diego",
+       "handle": "Diego",
+       "url": "https://www.vivino.com/",
+       "confirmed": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "others",
+   "label": "Others",
+   "apps": [
+    {
+     "id": "mysocials",
+     "label": "mySocials",
+     "color": "#e50914",
+     "frameable": true,
+     "edit": "https://github.com/diegonmarcos/diegonmarcos.github.io",
+     "accounts": [
+      {
+       "id": "public",
+       "handle": "public page",
+       "url": "https://diegonmarcos.github.io/mySocials/"
+      }
+     ]
+    },
+    {
+     "id": "orkut",
+     "label": "Orkut",
+     "color": "#ed2590",
+     "frameable": true,
+     "accounts": [
+      {
+       "id": "page",
+       "handle": "public page",
+       "url": "https://diegonmarcos.github.io/mySocials/orkut.html"
+      }
+     ]
+    },
+    {
+     "id": "icq",
+     "label": "ICQ",
+     "color": "#24c000",
+     "frameable": true,
+     "accounts": [
+      {
+       "id": "page",
+       "handle": "public page",
+       "url": "https://diegonmarcos.github.io/mySocials/icq.html"
+      }
+     ]
+    },
+    {
+     "id": "lemmy",
+     "label": "Lemmy",
+     "color": "#00bc8c",
+     "search": "https://lemmy.world/search?q={q}",
+     "accounts": [
+      {
+       "id": "diego",
+       "handle": "@diego",
+       "url": "https://lemmy.world/",
+       "confirmed": false,
+       "profile": "https://lemmy.world/u/diego"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
