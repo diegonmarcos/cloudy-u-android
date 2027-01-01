@@ -46,6 +46,7 @@ internal object WebBaked {
     val phonePages: Set<String> by lazy { unavailable.getValue("phone_pages").jsonArray.map { it.jsonPrimitive.content }.toSet() }
 
     val gatewayUrl: String by lazy { Json.parseToJsonElement(doc("web_ai")).jsonObject.getValue("gateway_url").jsonPrimitive.content }
+    val routingUrl: String by lazy { Json.parseToJsonElement(doc("web_ai")).jsonObject.getValue("routing_url").jsonPrimitive.content }
     val routerUrl: String by lazy { Json.parseToJsonElement(doc("web_ai")).jsonObject.getValue("router_url").jsonPrimitive.content }
 
     /** The packed public assets (build.json::web.docs "asset:<path>"); a private declaration is not among them, so its page says not served. */

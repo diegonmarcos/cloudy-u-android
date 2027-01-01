@@ -1,6 +1,10 @@
 package com.diegonmarcos.cloudsuperintel.ui
 
 import com.diegonmarcos.cloudsuperintel.declared
+import com.diegonmarcos.cloudsuperintel.rememberAiSources
+import com.diegonmarcos.cloudsuperintel.rows
+import com.diegonmarcos.superapp.chat.json.*
+import com.diegonmarcos.cloudsuperintel.declared
 import com.diegonmarcos.cloudsuperintel.rows
 import com.diegonmarcos.cloudsuperintel.fetchHealth
 import androidx.compose.foundation.background
@@ -24,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -37,9 +40,6 @@ import com.diegonmarcos.superapp.ai.AiAgents
 import com.diegonmarcos.superapp.ai.AiChatState
 import com.diegonmarcos.superapp.ai.AiSettingsPickers
 import com.diegonmarcos.superapp.ai.AiTheme
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import com.diegonmarcos.cloudsuperintel.res.Res
 import com.diegonmarcos.cloudsuperintel.res.agents_checking
 import com.diegonmarcos.cloudsuperintel.res.agents_gateway_down
@@ -75,11 +75,12 @@ object AgentTags {
  */
 @Composable
 fun AgentsPage(chat: AiChatState, theme: AiTheme, modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current.applicationContext
+    val ctx = siContext()
+    val sources = rememberAiSources()
     val rows = remember { Agents.rows(Agents.declared(ctx), AiAgents.load(ctx)) }
     // null = not asked yet, then the gateway's /health agents object, or an empty-handed answer (the gateway does not answer).
     val health by produceState<Pair<Boolean, JSONObject?>>(false to null, ctx) {
-        value = true to Agents.healthAgents(withContext(Dispatchers.IO) { Agents.fetchHealth(ctx) })
+        value = true to sources.healthAgents()
     }
     val c = theme.colors
     val t = theme.type

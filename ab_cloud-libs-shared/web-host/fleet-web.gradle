@@ -34,9 +34,10 @@ docs.putAll((ext.has('fleetWebDocs') ? ext.fleetWebDocs : [:]).collectEntries { 
 // so cloud-android-wasm-public.py reads the same bytes it read in the wasm
 def docsPack = packed ? groovy.json.JsonOutput.toJson(docs.collect { k, v -> [k.toString(), v.toString().length()] }) + '\n' + docs.values().join('') : ''
 
+// ext.fleetWebResDirs: the res/ folders of shared pages the app draws; the app's own come last, so its entry wins as in the APK's merge
+def resDirs = (ext.has('fleetWebResDirs') ? ext.fleetWebResDirs : []) + [file('src/main/res')]
 def values = { String xml, String tag ->
-    def f = file("src/main/res/values/${xml}.xml")
-    f.isFile() ? new groovy.xml.XmlSlurper().parse(f)."$tag".collect { [it.@name.text(), it.text()] } : []
+    resDirs.collect { new File(it, "values/${xml}.xml") }.findAll { it.isFile() }.collectMany { f -> new groovy.xml.XmlSlurper().parse(f)."$tag".collect { [it.@name.text(), it.text()] } }
 }
 def colors = values('colors', 'color').collectEntries { [(it[0]): it[1].trim()] }
 def argb = { String v ->

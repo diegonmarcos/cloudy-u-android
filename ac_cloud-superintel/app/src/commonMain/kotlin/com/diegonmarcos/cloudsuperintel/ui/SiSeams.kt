@@ -1,11 +1,15 @@
 package com.diegonmarcos.cloudsuperintel.ui
 
 import androidx.compose.runtime.Composable
+import com.diegonmarcos.cloudsuperintel.OrSnapshot
+import com.diegonmarcos.cloudsuperintel.RouterStatus
+import com.diegonmarcos.cloudtoolssmallllms.data.ModelsData
 import com.diegonmarcos.cloudsuperintel.NotebookConfig
 import com.diegonmarcos.cloudsuperintel.NotebookStore
 import com.diegonmarcos.cloudsuperintel.Ranker
 import com.diegonmarcos.cloudsuperintel.Source
 import com.diegonmarcos.superapp.ai.AiCtx
+import kotlinx.coroutines.flow.Flow
 
 /* What the shared pages ask of the platform: SiSeamsAndroid.kt on the phone, SiSeamsWasm.kt in the browser. */
 
@@ -24,3 +28,31 @@ internal expect val siFetchHeaders: Map<String, String>
 /** Opens the platform's file picker; [onPicked] gets the document as a source, or null when it is not readable text. */
 @Composable
 internal expect fun rememberDocPicker(cfg: NotebookConfig, onPicked: (Source?) -> Unit): () -> Unit
+
+/** Whether this platform can open another app at all. */
+internal expect val siOpensApps: Boolean
+
+internal expect fun siInstalled(ctx: AiCtx, app: String): Boolean
+
+/** #2503 Open one declared Cloud Code / Cloud Tools page; false when the app is not there (nothing else claims the link). */
+internal expect fun openCodeLink(ctx: AiCtx, app: String, link: String): Boolean
+
+/** #2503 The router's live state through the doors this platform has. */
+internal expect suspend fun siRouterStatus(ctx: AiCtx): RouterStatus
+
+/** OpenRouter's model list with its daily cache. */
+internal interface OrList {
+    suspend fun cached(): OrSnapshot?
+    suspend fun stale(): Boolean
+    suspend fun refresh(): OrSnapshot?
+}
+
+@Composable
+internal expect fun rememberOrList(): OrList
+
+/** #2503 Cloud Tools' `tools-models` dataset and the shared fleet declaration. */
+internal expect fun siToolsModels(ctx: AiCtx): Flow<ModelsData?>
+internal expect fun siToolsFleet(ctx: AiCtx): Flow<String?>
+
+/** A UTC time as the tables stamp it: date, minutes, "UTC". */
+internal expect fun siStamp(atMs: Long): String

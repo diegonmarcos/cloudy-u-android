@@ -54,7 +54,7 @@ if "?.gateway != false" not in ag: bad.append("G2 Agents.composer no longer drop
 if 'const val ASSET = "agents/agents.json"' not in ag: bad.append("G2 the declared list is not assets/agents/agents.json")
 
 # G3
-pg = code(os.path.join(kt, "ui/AgentsPage.kt"))
+pg = code(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/ui/AgentsPage.kt"))
 for need in ("Agents.rows(Agents.declared(ctx), AiAgents.load(ctx))", "Agents.state(d, health.second)", "AgentState.CHECKING", "chat.chooseAgent(d.id)", "AiSettingsPickers(chat, theme)", "rows.forEach"):
     if need not in pg: bad.append("G3 AgentsPage lacks %s" % need)
 if re.search(r"health\.second\s*\?:\s*return|if\s*\(\s*health\.second\s*==\s*null\s*\)\s*return|rows\s*=\s*if\s*\(health", pg): bad.append("G3 AgentsPage hides its rows behind the gateway")
@@ -96,7 +96,7 @@ for name, doc in (("agents.json", read(os.path.join(ast, "agents/agents.json")))
             for v in o: walk(v, path)
         elif isinstance(o, str) and re.fullmatch(r"[A-Za-z0-9+/=_-]{32,}", o): bad.append("G5 %s holds a long opaque string at %s (a key?)" % (name, path))
     walk(json.loads(doc))
-for f, root in (("Agents.kt", common), ("AgentsAndroid.kt", kt), ("ui/AgentsPage.kt", kt)):
+for f, root in (("Agents.kt", common), ("AgentsAndroid.kt", kt), ("ui/AgentsPage.kt", common)):
     t = code(os.path.join(root, f))
     for pat in (r"revealAiKey", r"EncryptedSharedPreferences", r"android\.util\.Log", r"Authorization"):
         if re.search(pat, t): bad.append("G5 %s matches %s: this app holds and logs no token" % (f, pat))
@@ -134,11 +134,11 @@ mutant "an agent loses its icon"      "python3 -c \"${PYA}d['agents'][0]['icon']
 mutant "AGY becomes a gateway mode"   "python3 -c \"${PYA}[a.update(gateway=True) for a in d['agents'] if a['id']=='agy'];json.dump(d,open(p,'w'))\"" "G2 Google AGY must be declared gateway:false"
 mutant "the composer reads its own list" "sed -i 's/Agents.composer(ctx.applicationContext)/AiAgents.load(ctx)/' $KT/SiAiAndroid.kt" "G2 SiAi must read the composer's agents"
 mutant "the composer keeps AGY"       "sed -i 's/?.gateway != false/?.gateway == null/' $CK/Agents.kt" "G2 Agents.composer no longer drops"
-mutant "the rows wait for the gateway" "sed -i 's/rows.forEach { d ->/(if (health.second == null) emptyList() else rows).forEach { d ->/' $KT/ui/AgentsPage.kt" "G3 AgentsPage lacks rows.forEach"
-mutant "the status is not layered"    "sed -i 's/Agents.state(d, health.second)/AgentLive(AgentState.REACHABLE)/' $KT/ui/AgentsPage.kt" "G3 AgentsPage lacks Agents.state"
+mutant "the rows wait for the gateway" "sed -i 's/rows.forEach { d ->/(if (health.second == null) emptyList() else rows).forEach { d ->/' $CK/ui/AgentsPage.kt" "G3 AgentsPage lacks rows.forEach"
+mutant "the status is not layered"    "sed -i 's/Agents.state(d, health.second)/AgentLive(AgentState.REACHABLE)/' $CK/ui/AgentsPage.kt" "G3 AgentsPage lacks Agents.state"
 mutant "a silent gateway empties it"  "sed -i 's/if (health == null) return AgentLive(AgentState.DOWN)/if (health == null) return AgentLive(AgentState.CHECKING)/' $CK/Agents.kt" "G3 a silent gateway must leave"
-mutant "Select does nothing"          "sed -i 's/chat.chooseAgent(d.id)/Unit/' $KT/ui/AgentsPage.kt" "G3 AgentsPage lacks chat.chooseAgent"
-mutant "the composer pickers go"      "sed -i 's/AiSettingsPickers(chat, theme)/Unit/' $KT/ui/AgentsPage.kt" "G3 AgentsPage lacks AiSettingsPickers"
+mutant "Select does nothing"          "sed -i 's/chat.chooseAgent(d.id)/Unit/' $CK/ui/AgentsPage.kt" "G3 AgentsPage lacks chat.chooseAgent"
+mutant "the composer pickers go"      "sed -i 's/AiSettingsPickers(chat, theme)/Unit/' $CK/ui/AgentsPage.kt" "G3 AgentsPage lacks AiSettingsPickers"
 mutant "the shell shows the old page" "sed -i 's/AgentsPage(chat, theme, Modifier.fillMaxSize())/Unit/' $KT/ui/SiShell.kt" "G3 the Agents page is not the shell"
 mutant "OpenRouter account dropped"   "python3 -c \"${PYC}d['accounts']=[a for a in d['accounts'] if a['id']!='openrouter'];json.dump(d,open(p,'w'))\"" "G4 the API accounts lack openrouter"
 mutant "Claude Code account dropped"  "python3 -c \"${PYC}d['accounts']=[a for a in d['accounts'] if a['id']!='claude-code'];json.dump(d,open(p,'w'))\"" "G4 the API accounts lack claude-code"
@@ -150,5 +150,5 @@ mutant "accounts hide when not served" "sed -i 's/if (cfg == null) item/if (cfg 
 mutant "a key is pasted in"           "python3 -c \"${PYC}d['accounts'][0]['key_ref']='sk-or-v1-0123456789abcdef0123456789abcdef';json.dump(d,open(p,'w'))\"" "G5 api-accounts.json holds a secret-shaped value"
 mutant "a token field appears"        "python3 -c \"${PYC}d['accounts'][0]['token']='x';json.dump(d,open(p,'w'))\"" "G5 api-accounts.json has a field accounts.token"
 mutant "an opaque string appears"     "python3 -c \"${PYA}d['agents'][0]['what']='QWxhZGRpbjpvcGVuIHNlc2FtZVF3ZXJ0eTEyMzQ1Ng';json.dump(d,open(p,'w'))\"" "G5 agents.json holds a long opaque string"
-mutant "the page logs"                "echo 'val x = android.util.Log' >> $KT/ui/AgentsPage.kt" "G5 ui/AgentsPage.kt matches android"
+mutant "the page logs"                "echo 'val x = android.util.Log' >> $CK/ui/AgentsPage.kt" "G5 ui/AgentsPage.kt matches android"
 [ "$FAILS" -eq 0 ] && echo "ALL GREEN" || { echo "$FAILS FAILED"; exit 1; }

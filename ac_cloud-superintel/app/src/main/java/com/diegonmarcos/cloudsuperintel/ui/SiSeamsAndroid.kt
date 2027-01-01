@@ -1,5 +1,18 @@
 package com.diegonmarcos.cloudsuperintel.ui
 
+import android.content.Intent
+import androidx.compose.runtime.remember
+import com.diegonmarcos.cloudsuperintel.BuildConfig
+import com.diegonmarcos.cloudsuperintel.OpenRouterModels
+import com.diegonmarcos.cloudsuperintel.OpenRouterStore
+import com.diegonmarcos.cloudsuperintel.OrSnapshot
+import com.diegonmarcos.cloudsuperintel.RouterStatus
+import com.diegonmarcos.cloudsuperintel.probe
+import com.diegonmarcos.cloudsuperintel.specialists.DeviceSpecialists
+import com.diegonmarcos.cloudtoolssmallllms.data.ModelsData
+import com.diegonmarcos.superapp.ai.AiPublicFetch
+import com.diegonmarcos.superapp.fleetdata.FleetData
+import kotlinx.coroutines.flow.Flow
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -58,3 +71,35 @@ private fun readDocument(ctx: Context, uri: Uri, cfg: NotebookConfig): Source? {
     val text = if (mime == "text/html") Notebook.htmlText(raw) else raw
     return if (text.isBlank()) null else Source(UUID.randomUUID().toString(), name, "doc", text, uri.toString())
 }
+
+internal actual val siOpensApps: Boolean get() = true
+
+internal actual fun siInstalled(ctx: AiCtx, app: String): Boolean = runCatching { ctx.packageManager.getPackageInfo(app, 0) }.isSuccess
+
+internal actual fun openCodeLink(ctx: AiCtx, app: String, link: String): Boolean = app.isNotBlank() && runCatching {
+    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}.isSuccess
+
+internal actual suspend fun siRouterStatus(ctx: AiCtx): RouterStatus =
+    withContext(Dispatchers.IO) { RouterStatus.probe(DeviceSpecialists.gatewayDoors(ctx), DeviceSpecialists::httpGet) }
+
+@Composable
+internal actual fun rememberOrList(): OrList {
+    val ctx = LocalContext.current.applicationContext
+    return remember(ctx) {
+        val store = OpenRouterStore(File(ctx.filesDir, "openrouter"), { url -> AiPublicFetch.get(url) }, sources = OpenRouterModels.sources(BuildConfig.ML_ROUTING_URL))
+        object : OrList {
+            override suspend fun cached(): OrSnapshot? = withContext(Dispatchers.IO) { store.cached() }
+            override suspend fun stale(): Boolean = withContext(Dispatchers.IO) { store.stale() }
+            override suspend fun refresh(): OrSnapshot? = withContext(Dispatchers.IO) { store.refresh() }
+        }
+    }
+}
+
+internal actual fun siToolsModels(ctx: AiCtx): Flow<ModelsData?> = FleetData.observe(ctx, ModelsData.DATASET) { ModelsData(it) }
+
+internal actual fun siToolsFleet(ctx: AiCtx): Flow<String?> = FleetData.observe(ctx, FLEET) { it }
+
+private val STAMP_FORMAT = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'", java.util.Locale.ROOT)
+
+internal actual fun siStamp(atMs: Long): String = java.time.Instant.ofEpochMilli(atMs).atOffset(java.time.ZoneOffset.UTC).format(STAMP_FORMAT)

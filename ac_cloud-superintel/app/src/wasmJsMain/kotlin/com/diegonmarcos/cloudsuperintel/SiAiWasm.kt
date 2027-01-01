@@ -18,9 +18,11 @@ import kotlinx.coroutines.flow.flowOf
 internal actual fun siReadPersonas(ctx: AiCtx): Personas.Served? = null
 internal actual fun siObservePersonas(ctx: AiCtx): Flow<Personas.Served?> = flowOf(null)
 internal actual fun siSessions(ctx: AiCtx): AiSessionStore = AiFileSessions(AiFile("ai-sessions.json"))
+actual fun Agents.declared(ctx: AiCtx): List<AgentDecl> = AiWeb.assets[Agents.ASSET]?.let { runCatching { Agents.parse(it.decodeToString()) }.getOrNull() }.orEmpty()
+
 /** The same rule as the phone's over the packed declaration: a declared agent that is not a gateway mode is not offered. */
 internal actual fun siAgents(ctx: AiCtx): List<AiAgent> =
-    Agents.composer(AiAgents.load(ctx), AiWeb.assets[Agents.ASSET]?.let { runCatching { Agents.parse(it.decodeToString()) }.getOrNull() }.orEmpty())
+    Agents.composer(AiAgents.load(ctx), Agents.declared(ctx))
 internal actual fun siGatewayUrl(): String = AiWeb.gatewayUrl
 
 /** The image flow reads its key from the phone's private store: a page holds no such key, so its chat is text on the gateway. */

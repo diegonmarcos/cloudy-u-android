@@ -24,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -32,19 +31,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.cloudsuperintel.BuildConfig
 import com.diegonmarcos.cloudsuperintel.OpenRouterModels
-import com.diegonmarcos.cloudsuperintel.OpenRouterStore
 import com.diegonmarcos.cloudsuperintel.OrRow
 import com.diegonmarcos.cloudsuperintel.OrSnapshot
 import com.diegonmarcos.superapp.ai.AiChatState
 import com.diegonmarcos.superapp.ai.AiModelCatalogue
 import com.diegonmarcos.superapp.ai.AiModelEntry
-import com.diegonmarcos.superapp.ai.AiPublicFetch
 import com.diegonmarcos.superapp.ai.AiTheme
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.File
 import com.diegonmarcos.cloudsuperintel.res.Res
 import com.diegonmarcos.cloudsuperintel.res.or_baked
 import com.diegonmarcos.cloudsuperintel.res.or_col_completion
@@ -86,8 +79,7 @@ object ModelsTags {
  */
 @Composable
 fun ModelsPage(chat: AiChatState, theme: AiTheme, onClose: () -> Unit, modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current.applicationContext
-    val store = remember { OpenRouterStore(File(ctx.filesDir, "openrouter"), { url -> AiPublicFetch.get(url) }, sources = OpenRouterModels.sources(BuildConfig.ML_ROUTING_URL)) }
+    val store = rememberOrList()
     var snap by remember { mutableStateOf<OrSnapshot?>(null) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
@@ -96,9 +88,9 @@ fun ModelsPage(chat: AiChatState, theme: AiTheme, onClose: () -> Unit, modifier:
     // On open: show the cache at once, then refresh when it is older than a day (or when Refresh was pressed).
     LaunchedEffect(kick) {
         busy = true
-        if (snap == null) snap = withContext(Dispatchers.IO) { store.cached() }
+        if (snap == null) snap = store.cached()
         val force = forced
-        val fresh = withContext(Dispatchers.IO) { if (force || store.stale()) store.refresh() else null }
+        val fresh = if (force || store.stale()) store.refresh() else null
         failed = fresh == null && (force || store.stale())
         if (fresh != null) snap = fresh
         forced = false
@@ -134,17 +126,13 @@ private fun OrCoreTable(tab: String, label: String, entries: List<AiModelEntry>,
             when {
                 snap == null && failed -> stringResource(Res.string.or_none_failed)
                 snap == null -> stringResource(Res.string.or_none)
-                else -> stringResource(Res.string.or_stamp, stampOf(snap.at), snap.models.size) + if (failed) " · " + stringResource(Res.string.or_failed_kept) else ""
+                else -> stringResource(Res.string.or_stamp, siStamp(snap.at), snap.models.size) + if (failed) " · " + stringResource(Res.string.or_failed_kept) else ""
             },
             color = if (failed) c.negative else c.text2, style = t.style(t.label), modifier = Modifier.padding(bottom = m.small).testTag(ModelsTags.STAMP),
         )
         if (entries.isNotEmpty()) MetaTable(rows, theme)
     }
 }
-
-private val STAMP_FORMAT = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'", java.util.Locale.ROOT)
-
-private fun stampOf(at: Long): String = java.time.Instant.ofEpochMilli(at).atOffset(java.time.ZoneOffset.UTC).format(STAMP_FORMAT)
 
 /** Column widths, by field (dp): the narrow ones stay narrow, the long text gets room; the table scrolls sideways as one block. */
 private fun widthOf(col: String): Dp = when (col) {

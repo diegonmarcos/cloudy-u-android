@@ -1,5 +1,8 @@
 package com.diegonmarcos.cloudsuperintel.ui
 
+import com.diegonmarcos.cloudsuperintel.bakedSectionsB64
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,17 +19,12 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.cloudsuperintel.BuildConfig
 import com.diegonmarcos.cloudsuperintel.SiColors
 import com.diegonmarcos.cloudsuperintel.RouterDecl
 import com.diegonmarcos.cloudsuperintel.RouterStatus
-import com.diegonmarcos.cloudsuperintel.specialists.DeviceSpecialists
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import com.diegonmarcos.cloudsuperintel.res.Res
 import com.diegonmarcos.cloudsuperintel.res.router_auth
 import com.diegonmarcos.cloudsuperintel.res.router_checking
@@ -47,14 +45,15 @@ object RouterTags {
 }
 
 /** #2503 Models > Router: every declared model API, its live state, what it routes and its endpoints. */
+@OptIn(ExperimentalEncodingApi::class)
 @Composable
 fun RouterPage(modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current.applicationContext
-    val providers = remember { RouterDecl.fromSections(String(java.util.Base64.getDecoder().decode(BuildConfig.UI_SECTIONS_B64))) }
+    val ctx = siContext()
+    val providers = remember { RouterDecl.fromSections(Base64.Default.decode(bakedSectionsB64).decodeToString()) }
     var round by remember { mutableIntStateOf(0) }
     val status by produceState<RouterStatus?>(null, round) {
         value = null
-        value = withContext(Dispatchers.IO) { RouterStatus.probe(DeviceSpecialists.gatewayDoors(ctx), DeviceSpecialists::httpGet) }
+        value = siRouterStatus(ctx)
     }
     val ink = MaterialTheme.colorScheme.onSurface
     val dim = MaterialTheme.colorScheme.onSurfaceVariant

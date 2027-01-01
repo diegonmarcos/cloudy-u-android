@@ -1,6 +1,6 @@
 package com.diegonmarcos.cloudsuperintel.ui
 
-import androidx.activity.compose.BackHandler
+import com.diegonmarcos.cloudsuperintel.PlatformBackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,7 +14,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
@@ -30,7 +29,6 @@ import com.diegonmarcos.cloudtoolssmallllms.ui.AppsPage
 import com.diegonmarcos.cloudtoolssmallllms.ui.MlsPage
 import com.diegonmarcos.cloudtoolssmallllms.ui.ModelsPage
 import com.diegonmarcos.cloudtoolssmallllms.ui.ModelsView
-import com.diegonmarcos.superapp.fleetdata.FleetData
 import com.diegonmarcos.cloudsuperintel.res.Res
 import com.diegonmarcos.cloudsuperintel.res.tools_loading
 import com.diegonmarcos.cloudsuperintel.res.tools_no_runtime
@@ -46,7 +44,7 @@ object ToolsTags {
 }
 
 /** The shared fleet declaration the MLs pages derive from. */
-private const val FLEET = "constellation-fleet"
+internal const val FLEET = "constellation-fleet"
 
 /**
  * #2503 The Apps page without Cloud Tools' on-device runtime: every app is browsed here; a run says it did not run, and
@@ -77,9 +75,9 @@ class SiApps(override val models: ModelsData, private val notRun: String, privat
  */
 @Composable
 fun ToolsPages(tools: ToolsDecl, entry: ToolsEntry, pageId: String, modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current
-    val data by produceState<ModelsData?>(null, ctx) { FleetData.observe(ctx, ModelsData.DATASET) { ModelsData(it) }.collect { value = it } }
-    val fleet by produceState<String?>(null, ctx) { FleetData.observe(ctx, FLEET) { it }.collect { value = it } }
+    val ctx = siContext()
+    val data by produceState<ModelsData?>(null, ctx) { siToolsModels(ctx).collect { value = it } }
+    val fleet by produceState<String?>(null, ctx) { siToolsFleet(ctx).collect { value = it } }
     var view by remember { mutableStateOf(ModelsView.TABLE) }
     Column(modifier) {
         if (entry.kind == ToolsDecl.KIND_MLS) {
@@ -105,7 +103,7 @@ fun ToolsPages(tools: ToolsDecl, entry: ToolsEntry, pageId: String, modifier: Mo
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             TextButton(onClick = open, modifier = Modifier.testTag(ToolsTags.OPEN)) { Text(stringResource(Res.string.tools_open_app)) }
-            AppsPage(apps, pageId) { BackHandler(onBack = it) }
+            AppsPage(apps, pageId) { PlatformBackHandler(true, it) }
         }
     }
 }

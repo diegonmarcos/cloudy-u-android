@@ -8,11 +8,7 @@ import com.diegonmarcos.superapp.ai.AiUrlHttp
 
 /* The Android half of [Agents] and [ApiAccounts]: where the declared lists are read from, the gateway's live answer, and the merge with libs:ai's agents. */
 
-/** Every declared agent, then every agent the composer offers that the declaration does not name (the design's extra gateway modes), so none is dropped. */
-fun Agents.rows(declared: List<AgentDecl>, offered: List<AiAgent>): List<AgentDecl> =
-    declared + offered.filter { o -> declared.none { it.id == o.id } }.map { AgentDecl(it.id, it.label, it.label.take(1), it.sub, "Fleet gateway my-ai-api (mesh only)", "", it.id, true) }
-
-fun Agents.declared(ctx: Context): List<AgentDecl> = runCatching { parse(AiData.asset(ctx, ASSET)) }.getOrDefault(emptyList())   // served, else the seed
+actual fun Agents.declared(ctx: Context): List<AgentDecl> = runCatching { parse(AiData.asset(ctx, ASSET)) }.getOrDefault(emptyList())   // served, else the seed
 
 fun Agents.composer(ctx: Context): List<AiAgent> = composer(AiAgents.load(ctx), declared(ctx))
 

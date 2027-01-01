@@ -31,7 +31,7 @@ want = [(by_id[i]["label"], by_id[i]["icon"], [(p["label"], p["icon"]) for p in 
 got = [(p["label"], p["icon"], [(c["label"], c["icon"]) for c in p["pages"] + p.get("links", [])]) for p in mine[0]["pages"]] if len(mine) == 1 else []
 if got != want: bad.append("T2 the Tools pages are not Cloud Tools' bar: %r != %r" % (got, want))
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsuperintel")
-page = read(os.path.join(kt, "ui/ToolsPages.kt"))
+page = read(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/ui/ToolsPages.kt")) + read(os.path.join(kt, "ui/SiSeamsAndroid.kt"))
 shell = read(os.path.join(kt, "ui/SiShell.kt"))
 toolshell = read(os.path.join(tools_dir, "app/src/main/java/com/diegonmarcos/cloudtoolssmallllms/ui/ToolsShell.kt"))
 for name in ("ModelsPage", "MlsPage", "AppsPage"):
@@ -89,12 +89,12 @@ K=app/src/main/java/com/diegonmarcos/cloudsuperintel
 T=../ac_cloud-tools-small-llms
 mutant "Cloud Tools renames a page"   "sed -i 's/\"label\": \"Retrieval\"/\"label\": \"Search\"/' $T/build.json"                       "T2 the Tools pages"
 mutant "a Tools page is dropped"      "python3 -I -c \"import json;p='build.json';d=json.load(open(p));[s['pages'].pop() for s in d['ui']['sections'] if s['id']=='cloudtools'];json.dump(d,open(p,'w'),indent=2)\"" "T2 the Tools pages"
-mutant "Apps is not drawn here"       "sed -i 's/AppsPage(apps, pageId)/Foo()/' $K/ui/ToolsPages.kt"                                  "T3 SuperIntel does not draw the shared AppsPage"
+mutant "Apps is not drawn here"       "sed -i 's/AppsPage(apps, pageId)/Foo()/' app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/ui/ToolsPages.kt"                                  "T3 SuperIntel does not draw the shared AppsPage"
 mutant "a page is copied"             "printf '\\nfun MlsPage() = Unit\\n' >> $T/app/src/commonMain/kotlin/com/diegonmarcos/cloudtoolssmallllms/AppRoot.kt" "T3 MlsPage must be declared once"
 mutant "the dataset is not served"    "sed -i 's/\"com.diegonmarcos.cloudsuperintel\"$/\"x\"/' ../data/fleet/manifest.json"          "T4 the manifest does not serve"
 mutant "Cloud Tools drops the link"   "sed -i 's/android:scheme=\"cloudtools\"/android:scheme=\"x\"/' $T/app/src/main/AndroidManifest.xml" "T5 Cloud Tools does not take"
 mutant "a link is edited by hand"     "sed -i 's#cloudtools://page/sensors\"#cloudtools://page/nowhere\"#' build.json"                "T5 tool_sensors links to no"
 mutant "the package query is dropped" "sed -i '/com.diegonmarcos.cloudtoolssmallllms\"/d' app/src/main/AndroidManifest.xml"           "T5 the manifest does not declare"
-mutant "the runtime note is dropped"  "sed -i 's/Res.string.tools_no_runtime/Res.string.tools_loading/' $K/ui/ToolsPages.kt"              "T6 the Apps page does not say"
+mutant "the runtime note is dropped"  "sed -i 's/Res.string.tools_no_runtime/Res.string.tools_loading/' app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/ui/ToolsPages.kt"              "T6 the Apps page does not say"
 
 echo; [ "$FAILS" -eq 0 ] && echo "ALL PASS" || { echo "$FAILS FAILED"; exit 1; }

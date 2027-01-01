@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudsuperintel
 
+import com.diegonmarcos.superapp.ai.AiCtx
 import com.diegonmarcos.superapp.ai.AiAgent
 import com.diegonmarcos.superapp.chat.json.*
 
@@ -80,3 +81,10 @@ object ApiAccounts {
 /** The agents the composer's picker offers: the shared list without the declared agents that are not a gateway mode. */
 fun Agents.composer(all: List<AiAgent>, declared: List<AgentDecl>): List<AiAgent> =
     all.filter { a -> declared.firstOrNull { it.id == a.id }?.gateway != false }
+
+/** Every declared agent, then every agent the composer offers that the declaration does not name (the design's extra gateway modes), so none is dropped. */
+fun Agents.rows(declared: List<AgentDecl>, offered: List<AiAgent>): List<AgentDecl> =
+    declared + offered.filter { o -> declared.none { it.id == o.id } }.map { AgentDecl(it.id, it.label, it.label.take(1), it.sub, "Fleet gateway my-ai-api (mesh only)", "", it.id, true) }
+
+/** The declared agents: the served list (else the seed) on the phone, the packed file in a browser. */
+expect fun Agents.declared(ctx: AiCtx): List<AgentDecl>

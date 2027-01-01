@@ -1,12 +1,8 @@
 package com.diegonmarcos.cloudsuperintel
 
 import com.diegonmarcos.superapp.ai.AiModelEntry
-import org.json.JSONArray
-import org.json.JSONObject
-import java.io.File
-import java.math.BigDecimal
-import java.time.Instant
-import java.time.ZoneOffset
+import com.diegonmarcos.superapp.chat.json.*
+import kotlin.time.Instant
 
 /**
  * #1854 One model with the FULL metadata OpenRouter's GET /api/v1/models carries: id, name, context length, the four prices
@@ -76,30 +72,47 @@ object OpenRouterModels {
 
     /** "$3" per 1M tokens from a per-token price string ("0.000003"); "free" for 0, "var" for a router's negative price, "-" for none. */
     fun perMillion(perToken: String?): String {
-        val v = perToken?.trim()?.toBigDecimalOrNull() ?: return "-"
-        if (v.signum() < 0) return "var"
-        if (v.signum() == 0) return "free"
-        return "$" + v.multiply(BigDecimal(1_000_000)).stripTrailingZeros().toPlainString()
+        val (sign, value) = decimal(perToken, 6) ?: return "-"
+        if (sign < 0) return "var"
+        if (sign == 0) return "free"
+        return "$" + value
     }
 
     /** "$0.01" for a flat per-request or per-image price; "free" for 0, "var" for negative, "-" for none. */
     fun flat(price: String?): String {
-        val v = price?.trim()?.toBigDecimalOrNull() ?: return "-"
-        if (v.signum() < 0) return "var"
-        if (v.signum() == 0) return "-"
-        return "$" + v.stripTrailingZeros().toPlainString()
+        val (sign, value) = decimal(price, 0) ?: return "-"
+        if (sign < 0) return "var"
+        if (sign == 0) return "-"
+        return "$" + value
+    }
+
+    private val NUMBER = Regex("""([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d{1,3}))?""")
+
+    /** [raw] times ten to the [shift], exactly: its sign (-1, 0, 1) and its plain digits without trailing zeros; null = not a number. */
+    private fun decimal(raw: String?, shift: Int): Pair<Int, String>? {
+        val m = NUMBER.matchEntire(raw?.trim().orEmpty()) ?: return null
+        val (minus, whole, fraction, exponent) = m.destructured
+        val digits = whole + fraction
+        if (digits.isEmpty()) return null
+        if (digits.all { it == '0' }) return 0 to "0"
+        val point = whole.length + shift + (exponent.toIntOrNull() ?: 0)
+        val padded = "0".repeat(maxOf(0, -point)) + digits + "0".repeat(maxOf(0, point - digits.length))
+        val at = maxOf(0, point)
+        val left = padded.take(at).trimStart('0').ifEmpty { "0" }
+        val right = padded.drop(at).trimEnd('0')
+        return (if (minus == "-") -1 else 1) to if (right.isEmpty()) left else "$left.$right"
     }
 
     /** "128K" / "1M" / "-" (the catalogue's words). */
     fun tokens(n: Long?): String = when {
         n == null || n <= 0 -> "-"
-        n >= 1_000_000 -> String.format(java.util.Locale.ROOT, "%.1f", n / 1_000_000.0).removeSuffix(".0") + "M"
+        n >= 1_000_000 -> oneDecimal(n / 1_000_000.0).removeSuffix(".0") + "M"
         n >= 1000 -> (n / 1000).toString() + "K"
         else -> n.toString()
     }
 
     /** "2025-03-14" (UTC) from epoch seconds; "-" for none. */
-    fun date(createdSec: Long): String = if (createdSec <= 0) "-" else Instant.ofEpochSecond(createdSec).atOffset(ZoneOffset.UTC).toLocalDate().toString()
+    fun date(createdSec: Long): String = if (createdSec <= 0) "-" else Instant.fromEpochSeconds(createdSec).toString().take(10)
 
     /** "yes" / "no" / "-". */
     fun yesNo(b: Boolean?): String = when (b) { true -> "yes"; false -> "no"; null -> "-" }
@@ -141,56 +154,4 @@ object OpenRouterModels {
         "description" -> m.description.ifBlank { "-" }
         else -> "-"
     }
-}
-
-/**
- * The on-disk cache of OpenRouter's model list and its refresh rule: [get] answers the cached list, fetching first when the cache is
- * older than [OpenRouterModels.MAX_AGE_MS] (or [force]d: the Refresh button); a failed fetch keeps the old cache. [fetch] is the
- * network door (the host passes libs:ai's public fetch, a test a fake); the clock is injected for the same reason.
- */
-class OpenRouterStore(
-    private val dir: File,
-    private val fetch: (String) -> String?,
-    private val clock: () -> Long = System::currentTimeMillis,
-    /** #2217 A5 the URLs read in order (OpenRouterModels.sources: the gateway first); the first that parses to a model wins. */
-    private val sources: List<String> = listOf(OpenRouterModels.URL),
-) {
-    private val body = File(dir, "openrouter-models.json")
-    private val stamp = File(dir, "openrouter-models.at")
-
-    /** The cached list, or null when none was ever stored (or it does not parse). */
-    fun cached(): OrSnapshot? {
-        if (!body.isFile || !stamp.isFile) return null
-        val at = stamp.readText().trim().toLongOrNull() ?: return null
-        val models = OpenRouterModels.parse(body.readText())
-        return if (models.isEmpty()) null else OrSnapshot(models, at)
-    }
-
-    /** True when there is no cache, or it is older than the daily window (a clock set back counts as stale). */
-    fun stale(): Boolean {
-        val c = cached() ?: return true
-        val age = clock() - c.at
-        return age < 0 || age >= OpenRouterModels.MAX_AGE_MS
-    }
-
-    /**
-     * One fetch now, from each of [sources] in order until one parses to at least one model (the gateway's list without its
-     * local experts counts only when OpenRouter models remain); that list replaces the cache. Null = every source failed (the
-     * old cache stays).
-     */
-    fun refresh(): OrSnapshot? {
-        val (text, models) = sources.asSequence()
-            .mapNotNull { url -> runCatching { fetch(url) }.getOrNull() }
-            .map { it to OpenRouterModels.parse(it) }
-            .firstOrNull { it.second.isNotEmpty() } ?: return null
-        val now = clock()
-        dir.mkdirs()
-        // The body first, the stamp last: a half-written pair reads as the old stamp over a new body, which parses and is only refreshed sooner.
-        body.writeText(text)
-        stamp.writeText(now.toString())
-        return OrSnapshot(models, now)
-    }
-
-    /** The list to show: refreshed when stale or [force]d, else the cache; a failed refresh falls back to the cache. */
-    fun get(force: Boolean = false): OrSnapshot? = if (force || stale()) refresh() ?: cached() else cached()
 }

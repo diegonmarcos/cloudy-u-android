@@ -126,14 +126,14 @@ for ctl in ("plugins", "weby_apps", "hooks"):
 tabs = json.loads(read(os.path.join(lib, "assets/ai/model-tabs.json")))
 core = [b for b in tabs["layout"] if b.get("header") == "Core"]
 if not core or [t for r in core[0]["rows"] for t in r] != ["frontier", "text", "search", "audio", "image", "video", "specialist", "tasks", "medium", "small"]: bad.append("P5 the Core list (the catalogue's tabs) changed")
-orm = code(os.path.join(kt, "OpenRouterModels.kt"))
+orm = code(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/OpenRouterModels.kt")) + code(os.path.join(kt, "OpenRouterStore.kt"))
 cols = re.search(r"val COLUMNS = listOf\((.*?)\)", orm, re.S)
 want = ["id", "name", "context_length", "prompt", "completion", "request", "image", "modality", "tokenizer", "max_completion_tokens", "is_moderated", "supported_parameters", "created", "description"]
 if not cols or re.findall(r'"([^"]+)"', cols.group(1)) != want: bad.append("P5 the OpenRouter table lost a field of the ticket")
 for need in ("OpenRouterStore(", "MAX_AGE_MS", "stale()", "refresh()"):
     if need not in orm: bad.append("P5 OpenRouterModels lacks %s (cache and daily refresh)" % need)
 if "24L * 60 * 60 * 1000" not in orm: bad.append("P5 the refresh is not once a day")
-mp = code(os.path.join(kt, "ui/ModelsPage.kt"))
+mp = code(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/ui/ModelsPage.kt"))
 for need in ("AiModelCatalogue(", "OrCoreTable(", "store.stale()", "ModelsTags.REFRESH", "Res.string.or_stamp"):
     if need not in mp: bad.append("P5 ModelsPage lacks %s" % need)
 lp = read(os.path.join(lib, "../commonMain/kotlin/com/diegonmarcos/superapp/ai/AiCataloguePages.kt"))
@@ -195,9 +195,9 @@ mutant "a chip is dropped from layout" "python3 -c \"import json;p='$LIB/assets/
 mutant "Cloudy Apps is not renamed"  "sed -i 's/\"label\": \"Cloudy Apps\"/\"label\": \"KG-Cloud-apps\"/' $LIB/assets/ai/ai-design.json" "P4 KG-Cloud-apps must be renamed"
 mutant "the Hooks chip is undrawn"   "sed -i 's/\"hooks\" -> HooksControl/\"hooksx\" -> HooksControl/' $LIB/../commonMain/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt" "P4 AiComposerBar draws no hooks control"
 mutant "a Core is dropped"           "python3 -c \"import json;p='$LIB/assets/ai/model-tabs.json';d=json.load(open(p));d['layout'][0]['rows'][2].remove('small');json.dump(d,open(p,'w'))\"" "P5 the Core list"
-mutant "a table field is dropped"    "sed -i 's/\"tokenizer\",//' $KT/OpenRouterModels.kt" "P5 the OpenRouter table lost a field"
-mutant "the daily refresh is lost"   "sed -i 's/24L \\* 60 \\* 60 \\* 1000/7L * 24 * 60 * 60 * 1000/' $KT/OpenRouterModels.kt" "P5 the refresh is not once a day"
-mutant "the Refresh button is lost"  "sed -i 's/ModelsTags.REFRESH/ModelsTags.STAMP/' $KT/ui/ModelsPage.kt" "P5 ModelsPage lacks ModelsTags.REFRESH"
+mutant "a table field is dropped"    "sed -i 's/\"tokenizer\",//' app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/OpenRouterModels.kt" "P5 the OpenRouter table lost a field"
+mutant "the daily refresh is lost"   "sed -i 's/24L \\* 60 \\* 60 \\* 1000/7L * 24 * 60 * 60 * 1000/' app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/OpenRouterModels.kt" "P5 the refresh is not once a day"
+mutant "the Refresh button is lost"  "sed -i 's/ModelsTags.REFRESH/ModelsTags.STAMP/' app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/ui/ModelsPage.kt" "P5 ModelsPage lacks ModelsTags.REFRESH"
 mutant "the per-Core block is lost"  "sed -i 's/tabExtra?.invoke(tab/tabExtra?.let(tab/' $LIB/../commonMain/kotlin/com/diegonmarcos/superapp/ai/AiCataloguePages.kt" "P5 the catalogue does not draw the host's per-Core block"
 mutant "MCP-KG is no longer the kg page" "python3 -c \"${PYP}d['pages']['mcp_kg']={'kind':'rows','sources':[{'asset':'ai/mcp.json','groups':['Mesh-only']}]};json.dump(d,open(p,'w'))\"" "P6 MCP-KG must be the kg page"
 mutant "MCP-KG forgets the buckets"  "sed -i 's/b.known.map/b.exact.map/' $CM/AiPages.kt" "P6 AiData.kgGroups lost b.known.map"

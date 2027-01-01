@@ -1,5 +1,18 @@
 package com.diegonmarcos.cloudsuperintel.ui
 
+import androidx.compose.runtime.remember
+import com.diegonmarcos.cloudsuperintel.OpenRouterModels
+import com.diegonmarcos.cloudsuperintel.OrSnapshot
+import com.diegonmarcos.cloudsuperintel.RouterStatus
+import com.diegonmarcos.cloudsuperintel.WebBaked
+import com.diegonmarcos.cloudsuperintel.nowMs
+import com.diegonmarcos.cloudtoolssmallllms.data.ModelsData
+import com.diegonmarcos.fleet.platform.FleetRequest
+import com.diegonmarcos.superapp.ai.AiPublicFetch
+import com.diegonmarcos.superapp.ai.aiOffMain
+import com.diegonmarcos.superapp.chat.json.*
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import com.diegonmarcos.cloudsuperintel.Notebook
@@ -43,3 +56,47 @@ internal actual fun rememberDocPicker(cfg: NotebookConfig, onPicked: (Source?) -
         }
     }
 }
+
+/** A page cannot open an Android app: the rows are listed with their links. */
+internal actual val siOpensApps: Boolean get() = false
+internal actual fun siInstalled(ctx: AiCtx, app: String): Boolean = false
+internal actual fun openCodeLink(ctx: AiCtx, app: String, link: String): Boolean = false
+
+/** A browser has one door, the public one, signed with the bearer the person gave this page. */
+internal actual suspend fun siRouterStatus(ctx: AiCtx): RouterStatus {
+    val bearer = AiWeb.bearer().ifBlank { null }
+    suspend fun get(path: String) = runCatching { FleetPlatform.current.http.send(FleetRequest(WebBaked.routingUrl + path, bearer = bearer, anonymous = true, timeoutMs = 10000)) }.getOrNull()
+    val health = get("/health")
+    val door = RouterStatus.DoorState("public", health?.code?.coerceAtLeast(0) ?: 0)
+    suspend fun read(path: String): JSONObject? = if (door.up) get(path)?.takeIf { it.ok }?.body?.let { runCatching { JSONObject(it) }.getOrNull() } else null
+    val models = read("/v1/models")?.optJSONArray("data")?.let { a -> (0 until a.length()).map { a.getJSONObject(it).optString("id") } }
+    return RouterStatus(listOf(door), models, read("/v1/experts")?.optJSONArray("experts")?.length())
+}
+
+/** OpenRouter's public list, cached in the browser's store for a day. */
+@Composable
+internal actual fun rememberOrList(): OrList = remember {
+    object : OrList {
+        private val kv get() = FleetPlatform.current.kv("si-openrouter")
+        private var held: OrSnapshot? = null
+
+        override suspend fun cached(): OrSnapshot? = held ?: kv.getString("body")?.let { OpenRouterModels.parse(it) }?.takeIf { it.isNotEmpty() }
+            ?.let { OrSnapshot(it, kv.getLong("at", 0)) }?.also { held = it }
+
+        override suspend fun stale(): Boolean = cached()?.let { nowMs() - it.at !in 0 until OpenRouterModels.MAX_AGE_MS } ?: true
+
+        override suspend fun refresh(): OrSnapshot? {
+            val text = runCatching { aiOffMain { AiPublicFetch.get(OpenRouterModels.URL) } }.getOrNull() ?: return null
+            val models = OpenRouterModels.parse(text).ifEmpty { return null }
+            // a list too big for the browser's quota still shows; it is only read again next time
+            runCatching { kv.putString("body", text); kv.putLong("at", nowMs()) }
+            return OrSnapshot(models, nowMs()).also { held = it }
+        }
+    }
+}
+
+internal actual fun siToolsModels(ctx: AiCtx): Flow<ModelsData?> = flowOf(runCatching { ModelsData(WebBaked.doc("tools-models")) }.getOrNull())
+
+internal actual fun siToolsFleet(ctx: AiCtx): Flow<String?> = flowOf(WebBaked.doc("constellation-fleet"))
+
+internal actual fun siStamp(atMs: Long): String = kotlin.time.Instant.fromEpochMilliseconds(atMs).toString().take(16).replace('T', ' ') + " UTC"
