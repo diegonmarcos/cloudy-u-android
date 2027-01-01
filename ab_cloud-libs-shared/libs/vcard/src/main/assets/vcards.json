@@ -713,6 +713,33 @@
      "from": "idFields.es.mrz3",
      "value": "APELLIDOS<<NOMBRE<<<<<<<"
     }
+   ],
+   "docs": [
+    {
+     "label": "Nacimiento",
+     "from": "idFields.es.docBirth",
+     "value": "URL"
+    },
+    {
+     "label": "Pasaporte",
+     "from": "idFields.es.docPassport",
+     "value": "URL"
+    },
+    {
+     "label": "Conducir",
+     "from": "idFields.es.docLicence",
+     "value": "URL"
+    },
+    {
+     "label": "Náutica",
+     "from": "idFields.es.docBoat",
+     "value": "URL"
+    },
+    {
+     "label": "Sanidad",
+     "from": "idFields.es.docHealth",
+     "value": "URL"
+    }
    ]
   },
   {
@@ -971,6 +998,33 @@
     {
      "from": "idFields.br.mrz3",
      "value": "SOBRENOME<<NOME<<<<<<<"
+    }
+   ],
+   "docs": [
+    {
+     "label": "Certidão",
+     "from": "idFields.br.docBirth",
+     "value": "URL"
+    },
+    {
+     "label": "Passaporte",
+     "from": "idFields.br.docPassport",
+     "value": "URL"
+    },
+    {
+     "label": "CNH",
+     "from": "idFields.br.docLicence",
+     "value": "URL"
+    },
+    {
+     "label": "Eleitor",
+     "from": "idFields.br.docVoter",
+     "value": "URL"
+    },
+    {
+     "label": "SUS",
+     "from": "idFields.br.docHealth",
+     "value": "URL"
     }
    ]
   }

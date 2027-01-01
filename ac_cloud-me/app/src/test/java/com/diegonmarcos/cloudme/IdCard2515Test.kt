@@ -188,6 +188,11 @@ class IdCard2515Test {
             "Tel. emerg.|idFields.br.emergencyTel|+00 00 0000",
         ),
     )
+    // the document codes of the mocks (the signed Verify code is not built)
+    private val docs = mapOf(
+        "id-es" to listOf("Nacimiento|idFields.es.docBirth", "Pasaporte|idFields.es.docPassport", "Conducir|idFields.es.docLicence", "Náutica|idFields.es.docBoat", "Sanidad|idFields.es.docHealth"),
+        "id-br" to listOf("Certidão|idFields.br.docBirth", "Passaporte|idFields.br.docPassport", "CNH|idFields.br.docLicence", "Eleitor|idFields.br.docVoter", "SUS|idFields.br.docHealth"),
+    )
     private val spec = mapOf("id-es" to (esFront to esBack), "id-br" to (brFront to brBack))
     private val mrz = mapOf(
         "id-es" to listOf("idFields.es.mrz1|IDESPXXX000000000X<<<<<<<<<<<<", "idFields.es.mrz2|YYMMDD0M311231ESP<<<<<<<<<<<0", "idFields.es.mrz3|APELLIDOS<<NOMBRE<<<<<<<"),
@@ -207,7 +212,8 @@ class IdCard2515Test {
             if (card.getJSONArray("back").objects().map { c -> c.getString("title") to c.getJSONArray("fields").objects().map(::line) } != back) bad.add("$id back")
             if (card.getJSONArray("mrz").objects().map { it.getString("from") + "|" + it.getString("value") } != mrz.getValue(id)) bad.add("$id mrz")
             if (card.getJSONObject("blood").getString("value") != "X+") bad.add("$id blood")
-            listOf("front", "back", "mrz", "blood").forEach(card::remove)
+            if (card.getJSONArray("docs").objects().map(::line) != docs.getValue(id).map { "$it|URL" }) bad.add("$id docs")
+            listOf("front", "back", "mrz", "blood", "docs").forEach(card::remove)
             val found = ArrayList<Pair<String, String>>().also { strings(card, "ids", it) }
             found.filterNot { (key, value) ->
                 when (key) {
@@ -231,6 +237,7 @@ class IdCard2515Test {
         for ((_, card) in spec) (card.first + card.second.flatMap { it.second }).map { it.split('|') }.filter { it[1].isNotEmpty() }.forEach { put(it[1], it[2]) }
         for (lines in mrz.values) lines.forEach { put(it.substringBefore('|'), it.substringAfter('|')) }
         for (cc in listOf("es", "br")) put("idFields.$cc.blood", "X+")
+        for (list in docs.values) list.forEach { put(it.substringAfter('|'), "https://example.invalid/vault/" + it.substringAfter('|')) }
         return root.toString()
     }
 
@@ -306,6 +313,17 @@ class IdCard2515Test {
     @Test fun `a proven permanent right is listed`() {
         val dated = edit { it.id(1).getJSONArray("permanent").put(JSONObject().put("country", "Testland").put("type", "permanent residence").put("since", "2000").put("until", "2001")) }
         assertEquals("Testland · permanent residence" to "since 2000 · until 2001", card("id-br", dated).identity!!.back.single { it.title.startsWith("VIS") }.fields.first().let { it.label to it.value })
+    }
+
+    @Test fun `a served document is a real code on the card, and an unserved one is none`() {
+        val data = served()
+        for ((id, list) in docs) {
+            val want = list.map { it.substringBefore('|') to "served:" + it.substringAfter('|') }
+            val all = codes(card(id, data = data)).filter { it.section == "document" }
+            assertEquals(want, all.map { it.label to it.value })
+            for (code in all) assertEquals(code.value, Decoder().decode(QrCode.matrix(code.value)).text)
+            assertEquals(emptyList<String>(), codes(card(id, data = null)).filter { it.section == "document" }.map { it.label })
+        }
     }
 
     @Test fun `each side draws its generated map, Spain and Germany marked and Sao Paulo city behind the BR back`() {

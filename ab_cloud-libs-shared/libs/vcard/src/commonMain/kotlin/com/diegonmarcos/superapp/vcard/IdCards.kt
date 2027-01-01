@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -81,6 +83,7 @@ data class IdFace(
     val title: String, val subtitle: String, val accent: Long, val stripe: List<Long>, val flags: List<String>, val signature: String,
     val front: List<IdField>, val back: List<IdColumn>, val micro: String, val frontMap: List<IdMapLayer>, val backMap: List<IdMapLayer>,
     val residence: String, val blood: String, val mrz: List<String>,
+    val docs: List<IdField>,   // a document's name to the address of its file in the private vault: a code each
 )
 
 private fun JsonElement?.obj() = this as? JsonObject ?: JsonObject(emptyMap())
@@ -145,6 +148,7 @@ fun VCards.ids(declaration: String, dataset: String?): List<VCard> {
                 // the visas stand before the last column, the contact, as on the mocks
                 back = columnsHeld.dropLast(1) + visas(c["visaTitle"].text(), c["permanent"].list(), c["passport"].text(), root["visas"].obj()) + columnsHeld.takeLast(1),
                 residence = residence, blood = served(c["blood"].obj()["from"].text()), mrz = c["mrz"].list().map { served(it.obj()["from"].text()) }.filter { it.isNotBlank() },
+                docs = c["docs"].list().map { it.obj() }.map { IdField(it["label"].text(), served(it["from"].text())) }.filter { it.value.isNotBlank() },
                 micro = c["micro"].text(), frontMap = map(c["frontMap"].text()), backMap = map(c["backMap"].text()),
             ),
         )
@@ -306,6 +310,7 @@ private fun Silhouette(modifier: Modifier, alpha: Float = 1f) {
 }
 
 /** The back: chip, download-all, the card's own codes (real ones only), then the declared columns two to a row. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun IdBack(card: VCard, face: IdFace, onCode: (VCardCode) -> Unit, onDownload: () -> Unit) {
     val all = remember(card) { codes(card) }
@@ -318,11 +323,12 @@ internal fun IdBack(card: VCard, face: IdFace, onCode: (VCardCode) -> Unit, onDo
                     Modifier.size(24.dp).clip(CircleShape).background(Color.White).clickable { onDownload() }.semantics { contentDescription = "Download all" }.testTag("vcard:${card.id}:download-all"),
                     contentAlignment = Alignment.Center,
                 ) { Text("⤓", color = Color(face.accent), fontSize = 15.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold) }
-                Spacer(Modifier.weight(1f))
-                all.forEach { code ->
-                    Column(Modifier.width(44.dp).clip(RoundedCornerShape(5.dp)).background(Color.White).clickable { onCode(code) }.padding(2.dp).testTag("vcard:${card.id}:${code.file}"), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Qr(code.value, code.label, Modifier.size(40.dp))
-                        Text(code.label, color = Faded, fontSize = 6.sp, lineHeight = 7.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    all.forEach { code ->
+                        Column(Modifier.width(44.dp).clip(RoundedCornerShape(5.dp)).background(Color.White).clickable { onCode(code) }.padding(2.dp).testTag("vcard:${card.id}:${code.file}"), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Qr(code.value, code.label, Modifier.size(40.dp))
+                            Text(code.label, color = Faded, fontSize = 6.sp, lineHeight = 7.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }
