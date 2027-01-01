@@ -1,0 +1,48 @@
+# #2526 phase 1: Cloud Media's Kotlin Multiplatform build beside Tauri. Unit tests (Android) and a Kotlin/Wasm compile of the same
+# commonMain. Compile only: nothing is packaged or published; ship-cloud-media-center.yml still ships the Tauri app until phase 4.
+name: media-center-kmp-compile
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ac_cloud-media-center/app/**"
+      - "ac_cloud-media-center/build.gradle"
+      - "ac_cloud-media-center/settings.gradle"
+      - "ac_cloud-media-center/gradle.properties"
+      - "ac_cloud-media-center/build.json"
+      - "ab_cloud-libs-shared/build-logic/**"
+      - "1_cicd/src/cicd/media-center-kmp-compile.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: media-center-kmp-compile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Android build environment (JDK, SDK, Gradle with cache; throwaway keystore, nothing is signed)
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: ac_cloud-media-center-kmp
+      - name: Unit tests of the shared code (:app:testDebugUnitTest)
+        working-directory: ac_cloud-media-center
+        env:
+          GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: gradle :app:testDebugUnitTest --no-daemon --no-configuration-cache --console=plain
+      - name: Compile the shared code for Kotlin/Wasm (:app:compileKotlinWasmJs)
+        working-directory: ac_cloud-media-center
+        env:
+          YARN_IGNORE_PATH: "1"
+          GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: gradle -Pfleet.wasm=true :app:compileKotlinWasmJs --no-daemon --no-configuration-cache --console=plain
