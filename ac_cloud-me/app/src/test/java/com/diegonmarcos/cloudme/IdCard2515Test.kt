@@ -387,7 +387,9 @@ class IdCard2515Test {
         assertEquals(es.bottom.value, eu.bottom.value, 0.5f)
         assertEquals(es.bottom.value, de.bottom.value, 0.5f)
         assertEquals((es.left - eu.right).value, (de.left - es.right).value, 0.5f)
-        val bottom = compose.onNodeWithTag("vcard:id-es:card").getUnclippedBoundsInRoot().bottom.value
+        // measured before the flip: the node carries the rotation, so turned it reports the mirrored corner
+        val face = compose.onNodeWithTag("vcard:id-es:card").getUnclippedBoundsInRoot()
+        val bottom = face.bottom.value
         for (field in card.identity!!.front) {
             val at = compose.onNodeWithText(field.label.uppercase(), useUnmergedTree = true).getUnclippedBoundsInRoot()
             assertTrue("${field.label} is off the card", at.bottom.value + 12f < bottom)
@@ -400,7 +402,6 @@ class IdCard2515Test {
         compose.onNodeWithText("VISAS · ES PASSPORT", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("idcard:flag:de", useUnmergedTree = true).assertDoesNotExist()
         // the back: nine document codes in one row, every column side by side, nothing past the card
-        val face = compose.onNodeWithTag("vcard:id-es:card").getUnclippedBoundsInRoot()
         val codes = codes(card).filter { it.section == "document" }.map { compose.onNodeWithTag("vcard:id-es:${it.file}", useUnmergedTree = true).getUnclippedBoundsInRoot() }
         assertEquals(9, codes.size)
         val columns = card.identity!!.back.map { compose.onNodeWithTag("idcard:column:${it.title}", useUnmergedTree = true).getUnclippedBoundsInRoot() }
