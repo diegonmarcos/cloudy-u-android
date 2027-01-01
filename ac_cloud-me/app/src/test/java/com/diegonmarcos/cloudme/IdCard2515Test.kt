@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.height
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -36,9 +38,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * #2515 the two universal ID cards of libs:vcard. They are public, and only with what the owner made public: the guard below reads
- * every string of `ids` and fails on anything shaped like a document number, a date, an MRZ, a picture or a typed phone. The one
- * exception is the declared MOCK number on each card's front: the real ones come only from the served private dataset.
+ * #2515 the two universal ID cards of libs:vcard (Cloud Me and Cloud Wallet draw this one declaration). The public side holds every
+ * field of the approved mocks with a mock value only: the guard is the parity with the mocks, slot by slot. Real values come only
+ * from the served private dataset.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w411dp-h891dp")
@@ -73,67 +75,226 @@ class IdCard2515Test {
         }
     }
 
-    // card to (label, dataset path, mock): the only number-shaped values the public declaration may hold
-    private val mocks = mapOf("id-es" to Triple("DNI / NIE", "ids.es", "X0000000T"), "id-br" to Triple("CPF", "ids.br", "000.000.000-00"))
+    // The approved mocks (cloud-me-pvt-tasks #2515, 2515-mock-es-v2.html and 2515-mock-br-v2.html), front and back, as "label|from|value".
+    // `from` empty = a public value; else the value is the mock's placeholder and the real one is only in the served private dataset.
+    private val esFront = listOf(
+        "Apellidos / Surname||COELHO MARCOS",
+        "Nombre / Name||DIEGO",
+        "Sexo / Sex|idFields.es.sex|X",
+        "Nacionalidad / Nationality||ESP",
+        "Fecha nacimiento / Birth|idFields.es.birthDate|DD MM YYYY",
+        "Ciudadanía / Citizenship||Español de Origen",
+        "Servicio militar / Military||Teniente",
+        "DNI / NIE|ids.es|X0000000T",
+        "Validez / Expiry|idFields.es.expiry|DD MM YYYY",
+        "Núm. soporte / Doc. no.|idFields.es.support|XXX000000",
+        "CAN|idFields.es.can|000000",
+        "Expedición / Issued|idFields.es.issued|DD MM YYYY",
+        "Equipo / Office|idFields.es.office|00000X0X0",
+        "Idiomas / Languages||Português · Español · English",
+    )
+    private val esBack = listOf(
+        "DNI · DOMICILIO" to listOf(
+            "Lugar nacim.|idFields.es.birthPlace|Ciudad, Provincia",
+            "Hijo de|idFields.es.parents|PADRE / MADRE",
+            "Domicilio ES|idFields.es.address|Calle 00, Ciudad",
+            "Municipio|idFields.es.municipality|Ciudad · Provincia",
+        ),
+        "PASAPORTE" to listOf(
+            "Número|idFields.es.passportNumber|XXX000000",
+            "Tipo · Código|idFields.es.passportType|X · XXX",
+            "Expedición|idFields.es.passportIssued|DD MM YYYY",
+            "Caducidad|idFields.es.passportExpiry|DD MM YYYY",
+        ),
+        "CONDUCIR" to listOf(
+            "Número|idFields.es.drivingNumber|00000000X",
+            "Categorías|idFields.es.drivingCategories|XX · XX",
+            "Expedición|idFields.es.drivingIssued|DD MM YYYY",
+            "Caducidad|idFields.es.drivingExpiry|DD MM YYYY",
+        ),
+        "NÁUTICA" to listOf(
+            "Título||PER",
+            "Número|idFields.es.boatNumber|00000000X",
+            "Expedición|idFields.es.boatIssued|DD MM YYYY",
+            "Caducidad|idFields.es.boatExpiry|DD MM YYYY",
+        ),
+        "SANIDAD · FISCAL" to listOf(
+            "NASS|idFields.es.nass|00/00000000/00",
+            "T. sanitaria|idFields.es.healthCard|XXXX000000000",
+            "NIF|idFields.es.nif|00000000X",
+        ),
+        "RESIDENCIA · DE" to listOf(
+            "Wohnsitz / Address|idFields.es.residenceAddress|Straße 00, Berlin",
+            "Steuer-ID|idFields.es.steuerId|00 000 000 000",
+            "Sozialvers.-Nr.|idFields.es.svNumber|00 000000 X 000",
+            "Krankenkasse|idFields.es.kvnr|KVNR X000000000",
+        ),
+        "CONTACTO" to listOf(
+            "Email||me@diegonmarcos.com",
+            "Teléfono|contact.tel|",
+            "Emergencia|idFields.es.emergencyName|Nombre",
+            "Tel. emerg.|idFields.es.emergencyTel|+00 000 000",
+        ),
+    )
+    private val brFront = listOf(
+        "Nome / Name||DIEGO NEPOMUCENO MARCOS",
+        "Sexo / Sex|idFields.br.sex|X",
+        "Nacionalidade||BRASILEIRA",
+        "Data de nascimento|idFields.br.birthDate|DD/MM/AAAA",
+        "Naturalidade|idFields.br.birthPlace|Cidade / UF",
+        "Filiação · Pai / Mãe|idFields.br.parents|NOME DO PAI · NOME DA MÃE",
+        "CPF · Nº CIN|ids.br|000.000.000-00",
+        "Validade / Expiry|idFields.br.expiry|DD/MM/AAAA",
+        "RG nº · Órgão/UF|idFields.br.rg|00.000.000-0 · SSP/UF",
+        "Expedição / Issued|idFields.br.rgIssued|DD/MM/AAAA",
+        "Local de emissão|idFields.br.rgPlace|Cidade / UF",
+        "Reservista||Tenente",
+    )
+    private val brBack = listOf(
+        "ORIGEM · CERTIDÃO" to listOf(
+            "Cartório|idFields.br.registry|Nome · Cidade/UF",
+            "Livro · Folha|idFields.br.book|A-000 · 000",
+            "Termo / Matrícula|idFields.br.term|000000",
+            "Estado civil|idFields.br.civilStatus|ESTADO CIVIL",
+        ),
+        "PASSAPORTE" to listOf(
+            "Número|idFields.br.passportNumber|XX000000",
+            "Tipo · País|idFields.br.passportType|X · XXX",
+            "Expedição|idFields.br.passportIssued|DD/MM/AAAA",
+            "Validade|idFields.br.passportExpiry|DD/MM/AAAA",
+        ),
+        "CNH" to listOf(
+            "Registro|idFields.br.cnhNumber|00000000000",
+            "Categoria|idFields.br.cnhCategory|XX",
+            "1ª habilitação|idFields.br.cnhFirst|DD/MM/AAAA",
+            "Validade|idFields.br.cnhExpiry|DD/MM/AAAA",
+        ),
+        "ELEITOR · MILITAR" to listOf(
+            "Título|idFields.br.voterId|000000000000",
+            "Zona · Seção|idFields.br.voterZone|000 · 0000",
+            "Reservista|idFields.br.reservista|Nº 000000",
+            "Patente||Tenente",
+        ),
+        "SAÚDE · TRABALHO" to listOf(
+            "CNS (SUS)|idFields.br.cns|000000000000000",
+            "PIS/NIS|idFields.br.pis|00000000000",
+            "CTPS|idFields.br.ctps|0000000/000",
+            "Tipo sanguíneo|idFields.br.bloodType|X+",
+        ),
+        "CONTATO" to listOf(
+            "Email||me@diegonmarcos.com",
+            "Telefone|contact.tel|",
+            "Emergência|idFields.br.emergencyName|Nome",
+            "Tel. emerg.|idFields.br.emergencyTel|+00 00 0000",
+        ),
+    )
+    private val spec = mapOf("id-es" to (esFront to esBack), "id-br" to (brFront to brBack))
+    private val mrz = mapOf(
+        "id-es" to listOf("idFields.es.mrz1|IDESPXXX000000000X<<<<<<<<<<<<", "idFields.es.mrz2|YYMMDD0M311231ESP<<<<<<<<<<<0", "idFields.es.mrz3|APELLIDOS<<NOMBRE<<<<<<<"),
+        "id-br" to listOf("idFields.br.mrz1|IDBRA000000000<0000000000000<<<<<<", "idFields.br.mrz2|YYMMDD0M311231BRA<<<<<<<<<<<0", "idFields.br.mrz3|SOBRENOME<<NOME<<<<<<<"),
+    )
 
+    private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
+    private fun line(f: JSONObject) = f.getString("label") + "|" + f.optString("from") + "|" + f.optString("value")
+
+    /** Every slot of the declaration that differs from the approved mocks, and any other string shaped like a secret. */
     private fun leaks(declared: String): List<String> {
-        val cards = JSONObject(declared).getJSONArray("ids")
-        for (i in 0 until cards.length()) {
-            val (label, from, mock) = mocks[cards.getJSONObject(i).getString("id")] ?: continue
-            val front = cards.getJSONObject(i).getJSONArray("front")
-            val at = (0 until front.length()).firstOrNull { front.getJSONObject(it).let { f -> f.getString("label") == label && f.optString("from") == from && f.getString("value") == mock } }
-            if (at != null) front.remove(at)
+        val bad = ArrayList<String>()
+        for (card in JSONObject(declared).getJSONArray("ids").objects()) {
+            val id = card.getString("id")
+            val (front, back) = spec.getValue(id)
+            if (card.getJSONArray("front").objects().map(::line) != front) bad.add("$id front")
+            if (card.getJSONArray("back").objects().map { c -> c.getString("title") to c.getJSONArray("fields").objects().map(::line) } != back) bad.add("$id back")
+            if (card.getJSONArray("mrz").objects().map { it.getString("from") + "|" + it.getString("value") } != mrz.getValue(id)) bad.add("$id mrz")
+            if (card.getJSONObject("blood").getString("value") != "X+") bad.add("$id blood")
+            listOf("front", "back", "mrz", "blood").forEach(card::remove)
+            val found = ArrayList<Pair<String, String>>().also { strings(card, "ids", it) }
+            found.filterNot { (key, value) ->
+                when (key) {
+                    "frontMap", "backMap" -> value.matches(Regex("[MLZ0-9 .,-]+"))
+                    "accent", "stripe" -> value.matches(Regex("#[0-9A-F]{6}"))
+                    else -> !Regex("\\d{3,}|\\d{2}[./ -]\\d{2}[./ -]\\d{2}|<<|base64|data:").containsMatchIn(value)
+                }
+            }.forEach { bad.add("$id ${it.first}") }
         }
-        val found = ArrayList<Pair<String, String>>().also { strings(cards, "ids", it) }
-        return found.filterNot { (key, value) ->
-            when (key) {
-                "frontMap", "backMap" -> value.matches(Regex("[MLZ0-9 .,-]+"))
-                "accent", "stripe" -> value.matches(Regex("#[0-9A-F]{6}"))
-                else -> !Regex("\\d{3,}|\\d{2}[./ -]\\d{2}[./ -]\\d{2}|<<|base64|data:").containsMatchIn(value)
-            }
-        }.map { it.first }
+        return bad
     }
 
-    @Test fun `no number, date, MRZ, picture or typed phone is in the public ID declaration`() {
+    /** Every `from` path of a card, each served with [value] of it. */
+    private fun served(value: (path: String, mock: String) -> String = { path, _ -> "served:$path" }): String {
+        val root = JSONObject().put("schemaVersion", 1)
+        fun put(path: String, mock: String) {
+            val keys = path.split('.')
+            var node = root
+            for (k in keys.dropLast(1)) node = node.optJSONObject(k) ?: JSONObject().also { node.put(k, it) }
+            node.put(keys.last(), value(path, mock))
+        }
+        for ((_, card) in spec) (card.first + card.second.flatMap { it.second }).map { it.split('|') }.filter { it[1].isNotEmpty() }.forEach { put(it[1], it[2]) }
+        for (lines in mrz.values) lines.forEach { put(it.substringBefore('|'), it.substringAfter('|')) }
+        for (cc in listOf("es", "br")) put("idFields.$cc.blood", "X+")
+        return root.toString()
+    }
+
+    @Test fun `the declaration is the approved mocks, field by field, with only mocks for private values`() {
         assertEquals(emptyList<String>(), leaks(declaration))
-        for (secret in listOf("X1234567", "18.07.1990", "P<BRA<<NAME", "data:image/png;base64,AAAA", "+00 000 000 000")) {
-            val mutant = edit { it.id(0).getJSONArray("front").put(JSONObject().put("label", "x").put("value", secret)) }
-            assertEquals(secret, listOf("value"), leaks(mutant))
-        }
-        // a real-shaped number in the place of a mock is a leak
-        for ((i, value) in listOf(0 to "X1234567L", 1 to "123.456.789-09")) {
-            val mutant = edit { d -> d.id(i).getJSONArray("front").let { f -> (0 until f.length()).map { f.getJSONObject(it) }.single { it.has("from") }.put("value", value) } }
-            assertEquals(value, listOf("value"), leaks(mutant))
-        }
-    }
-
-    @Test fun `the ID numbers come from the served dataset, and unserved show the mock marked as one`() {
-        val served = """{"ids":{"es":"served-es","br":"served-br"}}"""
-        for ((id, field) in mocks) {
-            val (label, from, mock) = field
-            val key = from.substringAfter('.')
-            assertEquals("served-$key", card(id, data = served).front().toMap()[label])
-            assertEquals(mock, card(id, data = null).front().toMap()["$label · MOCK"])
+        // a real-shaped value in ANY private slot, or an extra public field, is a leak
+        for (i in 0..1) {
+            val card = JSONObject(declaration).id(i)
+            val slots = card.getJSONArray("front").objects() + card.getJSONArray("back").objects().flatMap { it.getJSONArray("fields").objects() }
+            for (n in slots.indices.filter { slots[it].has("from") }) {
+                val mutant = edit { d ->
+                    val c = d.id(i)
+                    (c.getJSONArray("front").objects() + c.getJSONArray("back").objects().flatMap { it.getJSONArray("fields").objects() })[n].put("value", "X1234567")
+                }
+                assertTrue(slots[n].getString("label"), leaks(mutant).isNotEmpty())
+            }
+            for (key in listOf("signature", "micro")) assertTrue(key, leaks(edit { it.id(i).put(key, "18.07.1990") }).isNotEmpty())
+            assertTrue(leaks(edit { it.id(i).getJSONArray("front").put(JSONObject().put("label", "x").put("value", "y")) }).isNotEmpty())
         }
     }
 
-    @Test fun `the cards hold the fields of the approved mocks that are public, and no other`() {
-        val es = card("id-es")
-        assertEquals(
-            listOf(
-                "Apellidos / Surname" to "COELHO MARCOS", "DNI / NIE" to "served-es", "Nombre / Name" to "DIEGO", "Nacionalidad / Nationality" to "ESP", "Ciudadanía / Citizenship" to "Español de Origen",
-                "Servicio militar / Military" to "Teniente", "Idiomas / Languages" to "Português · Español · English",
-            ),
-            es.front(),
-        )
-        assertEquals(listOf("NÁUTICA", "RESIDENCIA · DE", "CONTACTO", "VISAS"), es.identity!!.back.map { it.title })
-        assertEquals(listOf("Email" to "me@diegonmarcos.com", "Teléfono" to "+00 000 000 000"), es.back()["CONTACTO"])
-        assertEquals("Diego Coelho Marcos", es.name)
-        val br = card("id-br")
-        assertEquals(listOf("Nome / Name" to "DIEGO NEPOMUCENO MARCOS", "CPF" to "served-br", "Nacionalidade" to "BRASILEIRA", "Reservista" to "Tenente"), br.front())
-        assertEquals(listOf("MILITAR", "CONTATO", "VISAS"), br.identity!!.back.map { it.title })
-        // unserved: the phone draws no row, nothing stands in for it
-        assertEquals(listOf("Email" to "me@diegonmarcos.com"), card("id-es", data = null).back()["CONTACTO"])
+    @Test fun `with every field served the card shows every field of the mock, in its order, and no mock`() {
+        val data = served()
+        for ((id, card) in spec) {
+            val shown = card(id, data = data)
+            fun want(line: String) = line.split('|').let { (label, from, value) -> label to if (from.isEmpty()) value else "served:$from" }
+            assertEquals(card.first.map(::want), shown.front())
+            val back = shown.identity!!.back
+            assertEquals(card.second.map { it.first } + if (id == "id-es") "VISAS · ES PASSPORT" else "VISTOS · BR PASSPORT", back.map { it.title })
+            assertEquals(card.second.map { it.second.map(::want) }, back.dropLast(1).map { c -> c.fields.map { it.label to it.value } })
+            assertEquals(mrz.getValue(id).map { "served:" + it.substringBefore('|') }, shown.identity!!.mrz)
+            assertEquals("served:idFields.${id.substringAfter('-')}.blood", shown.identity!!.blood)
+        }
+    }
+
+    @Test fun `a field the served record does not hold draws nothing, and an unserved record shows marked mocks`() {
+        val empty = """{"ids":{},"idFields":{"es":{},"br":{}}}"""
+        for ((id, card) in spec) {
+            val public = { lines: List<String> -> lines.map { it.split('|') }.filter { it[1].isEmpty() }.map { it[0] to it[2] } }
+            val held = card(id, data = empty)
+            assertEquals(public(card.first), held.front())
+            assertEquals(card.second.map { it.first to public(it.second) }.filter { it.second.isNotEmpty() }, held.identity!!.back.dropLast(1).map { c -> c.title to c.fields.map { it.label to it.value } })
+            assertEquals(emptyList<String>(), held.identity!!.mrz)
+            assertEquals("", held.identity!!.blood)
+            val unserved = card(id, data = null)
+            assertEquals(card.first.map { it.split('|') }.map { (label, from, value) -> (if (from.isEmpty()) label else "$label · MOCK") to value }, unserved.front())
+            assertEquals(emptyList<String>(), unserved.identity!!.mrz)
+        }
+    }
+
+    @Test fun `both backs count the tourist visas of their own passport from the dated dataset`() {
+        val visas = JSONObject(declaration).getJSONObject("visas")
+        for ((id, passport) in listOf("id-es" to "ES", "id-br" to "BR")) {
+            val counts = visas.getJSONObject("counts").getJSONObject(passport)
+            fun n(key: String) = "${counts.getInt(key)} destinations"
+            assertEquals(
+                listOf(
+                    "Permanent" to "none on file", "Tourist · visa-free" to n("visaFree"), "Tourist · on arrival" to n("onArrival"), "Tourist · e-visa" to n("eVisa"),
+                    "Tourist · ETA" to n("eta"), "Source · as of ${visas.getString("asOf")}" to "Passport Index dataset",
+                ),
+                card(id).identity!!.back.last().fields.map { it.label to it.value },
+            )
+        }
     }
 
     @Test fun `the residence flag shows only when it differs from the citizenship`() {
@@ -142,20 +303,9 @@ class IdCard2515Test {
         assertEquals(listOf("eu", "es"), card("id-es", edit { it.id(0).put("residence", "es") }).identity!!.flags)
     }
 
-    @Test fun `visas list the proven permanent rights and count the tourist ones only from the dated dataset`() {
-        val none = edit { it.getJSONObject("visas").put("asOf", "").put("counts", JSONObject()) }
-        assertEquals(listOf("Permanent" to "none on file"), card("id-br", none).back()["VISAS"])
-        val dated = edit {
-            it.getJSONObject("visas").put("asOf", "2000-01-02").put("source", "test").put("counts", JSONObject().put("BR", JSONObject().put("visaFree", 7).put("onArrival", 3).put("eVisa", 2).put("eta", 1)))
-            it.id(1).getJSONArray("permanent").put(JSONObject().put("country", "Testland").put("type", "permanent residence").put("since", "2000").put("until", "2001"))
-        }
-        assertEquals(
-            listOf(
-                "Testland · permanent residence" to "since 2000 · until 2001", "Tourist · Visa-free" to "7 destinations", "Tourist · On arrival" to "3 destinations",
-                "Tourist · e-Visa" to "2 destinations", "Tourist · eTA" to "1 destinations", "Source · as of 2000-01-02" to "test",
-            ),
-            card("id-br", dated).back()["VISAS"],
-        )
+    @Test fun `a proven permanent right is listed`() {
+        val dated = edit { it.id(1).getJSONArray("permanent").put(JSONObject().put("country", "Testland").put("type", "permanent residence").put("since", "2000").put("until", "2001")) }
+        assertEquals("Testland · permanent residence" to "since 2000 · until 2001", card("id-br", dated).identity!!.back.last().fields.first().let { it.label to it.value })
     }
 
     @Test fun `the VCards are what they were without the ID cards`() {
@@ -175,18 +325,28 @@ class IdCard2515Test {
         }
     }
 
-    @Test fun `the card draws its flags and a tap turns it to the codes and the visas`() {
-        val card = card("id-es")
+    @Test fun `the flags sit on one baseline, the residence one smaller, every front field fits, and a tap turns the card`() {
+        // the mock's placeholders are as long as real values
+        val card = card("id-es", data = served { _, mock -> mock })
         compose.setContent { Column(Modifier.verticalScroll(rememberScrollState())) { VCardView(card) } }
-        compose.onNodeWithTag("idcard:flag:de", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("Español de Origen", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("served-es", useUnmergedTree = true).assertIsDisplayed()
+        fun flag(code: String) = compose.onNodeWithTag("idcard:flag:$code", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val (eu, es, de) = listOf(flag("eu"), flag("es"), flag("de"))
+        assertEquals(es.height.value, eu.height.value, 0.5f)
+        assertEquals(es.height.value * 0.6f, de.height.value, 1f)
+        assertEquals(es.bottom.value, eu.bottom.value, 0.5f)
+        assertEquals(es.bottom.value, de.bottom.value, 0.5f)
+        assertEquals((es.left - eu.right).value, (de.left - es.right).value, 0.5f)
+        val bottom = compose.onNodeWithTag("vcard:id-es:card").getUnclippedBoundsInRoot().bottom.value
+        for (field in card.identity!!.front) {
+            val at = compose.onNodeWithText(field.label.uppercase(), useUnmergedTree = true).getUnclippedBoundsInRoot()
+            assertTrue("${field.label} is off the card", at.bottom.value + 12f < bottom)
+        }
         compose.onNodeWithText("Português · Español · English", useUnmergedTree = true).assertIsDisplayed()   // the last field
         compose.onNodeWithTag("vcard:id-es:download-all", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("vcard:id-es:card").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("vcard:id-es:download-all", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("VISAS", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("VISAS · ES PASSPORT", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("idcard:flag:de", useUnmergedTree = true).assertDoesNotExist()
     }
 }

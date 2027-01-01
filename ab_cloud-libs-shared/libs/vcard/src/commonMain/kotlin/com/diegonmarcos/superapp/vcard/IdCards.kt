@@ -54,6 +54,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
@@ -71,10 +72,11 @@ data class IdField(val label: String, val value: String, val wide: Boolean = fal
 
 data class IdColumn(val title: String, val fields: List<IdField>)
 
-/** What an ID card draws and a VCard does not. [flags] already holds the residence flag, present only when it differs from the citizenship. */
+/** What an ID card draws and a VCard does not. [flags] already holds the [residence] flag, present only when it differs from the citizenship. */
 data class IdFace(
     val title: String, val subtitle: String, val accent: Long, val stripe: List<Long>, val flags: List<String>, val signature: String,
     val front: List<IdField>, val back: List<IdColumn>, val micro: String, val frontMap: String, val backMap: String, val fill: Boolean,
+    val residence: String, val blood: String, val mrz: List<String>,
 )
 
 private fun JsonElement?.obj() = this as? JsonObject ?: JsonObject(emptyMap())
@@ -83,28 +85,30 @@ private fun JsonElement?.text() = (this as? JsonPrimitive)?.content.orEmpty()
 private fun argb(hex: String) = 0xFF000000L or hex.removePrefix("#").toLong(16)
 
 /** The tourist counts of one passport, as the scheduled job wrote them; in the order the card names them. */
-private val TOURIST = listOf("visaFree" to "Visa-free", "onArrival" to "On arrival", "eVisa" to "e-Visa", "eta" to "eTA")
+private val TOURIST = listOf("visaFree" to "visa-free", "onArrival" to "on arrival", "eVisa" to "e-visa", "eta" to "ETA")
 
 /** The Visas column: the permanent rights proven by a document, then the tourist counts of [passport] with their source and date. */
-private fun visas(permanent: List<JsonElement>, passport: String, data: JsonObject): IdColumn {
+private fun visas(title: String, permanent: List<JsonElement>, passport: String, data: JsonObject): IdColumn {
     val held = permanent.map { it.obj() }.map { IdField(it["country"].text() + " · " + it["type"].text(), "since " + it["since"].text() + " · until " + it["until"].text()) }
     val fields = held.ifEmpty { listOf(IdField("Permanent", "none on file")) }
     val counts = data["counts"].obj()[passport].obj()
     val asOf = data["asOf"].text()
     val tourist = if (asOf.isEmpty()) emptyList() else TOURIST.mapNotNull { (key, label) -> counts[key].text().takeIf { it.isNotEmpty() }?.let { IdField("Tourist · $label", "$it destinations") } }
-    return IdColumn("VISAS", if (tourist.isEmpty()) fields else fields + tourist + IdField("Source · as of $asOf", data["source"].text()))
+    return IdColumn(title, if (tourist.isEmpty()) fields else fields + tourist + IdField("Source · as of $asOf", data["source"].text().substringBefore(',')))
 }
 
 /** The ID cards of [declaration]; [dataset] is the served personal/qrcodes text the `from` values come out of (null = not served). */
 fun VCards.ids(declaration: String, dataset: String?): List<VCard> {
     val root = Json.parseToJsonElement(declaration).obj()
     val data = dataset?.let { runCatching { Json.parseToJsonElement(it).obj() }.getOrNull() }.obj()
+    fun served(from: String) = from.split('.').fold(data as JsonElement?) { node, k -> node.obj()[k] }.text()
     return root["ids"].list().map { it.obj() }.map { c ->
         val entries = ArrayList<VCardEntry>()
+        val held = data["idFields"].obj().containsKey(c["record"].text())
         val columns = c["back"].list().map { it.obj() }.map { column ->
             IdColumn(column["title"].text(), column["fields"].list().map { it.obj() }.mapNotNull { f ->
                 val from = f["from"].text()
-                val value = if (from.isEmpty()) f["value"].text() else from.split('.').fold(data as JsonElement?) { node, k -> node.obj()[k] }.text()
+                val value = if (from.isEmpty()) f["value"].text() else served(from)
                 val kind = f["kind"].text()
                 if (value.isBlank()) return@mapNotNull null
                 if (kind.isNotEmpty()) entries.add(VCardEntry("contact", f["label"].text().uppercase(), f["label"].text().uppercase(), value, kind, ""))
@@ -114,6 +118,7 @@ fun VCards.ids(declaration: String, dataset: String?): List<VCard> {
         val citizenship = c["citizenship"].text()
         val residence = c["residence"].text()
         val accent = argb(c["accent"].text())
+        val columnsHeld = columns.filter { it.fields.isNotEmpty() }
         VCard(
             id = c["id"].text(), label = c["label"].text(), title = c["title"].text(), palette = listOf(accent, accent, accent),
             given = c["given"].text(), family = c["family"].text(), titles = emptyList(), work = false,
@@ -122,14 +127,16 @@ fun VCards.ids(declaration: String, dataset: String?): List<VCard> {
                 title = c["title"].text(), subtitle = c["subtitle"].text(), accent = accent, stripe = c["stripe"].list().map { argb(it.text()) },
                 flags = c["flags"].list().map { it.text() } + listOf(citizenship, residence.takeIf { it != citizenship }.orEmpty()).filter { it.isNotEmpty() },
                 signature = c["signature"].text(),
-                // a front field with `from` shows the served value; unserved, its declared `value` is a sample and says so
-                front = c["front"].list().map { it.obj() }.map { f ->
+                // a front field with `from` shows the served value; with no record served, its declared `value` is a mock and says so
+                front = c["front"].list().map { it.obj() }.mapNotNull { f ->
                     val from = f["from"].text()
-                    val served = if (from.isEmpty()) "" else from.split('.').fold(data as JsonElement?) { node, k -> node.obj()[k] }.text()
-                    val label = f["label"].text() + if (from.isNotEmpty() && served.isBlank()) " · MOCK" else ""
-                    IdField(label, served.ifBlank { f["value"].text() }, f["wide"].text() == "true")
+                    val value = if (from.isEmpty()) "" else served(from)
+                    val mock = from.isNotEmpty() && value.isBlank()
+                    if (mock && held) return@mapNotNull null
+                    IdField(f["label"].text() + if (mock) " · MOCK" else "", value.ifBlank { f["value"].text() }, f["wide"].text() == "true")
                 },
-                back = columns + visas(c["permanent"].list(), c["passport"].text(), root["visas"].obj()),
+                back = columnsHeld + visas(c["visaTitle"].text(), c["permanent"].list(), c["passport"].text(), root["visas"].obj()),
+                residence = residence, blood = served(c["blood"].obj()["from"].text()), mrz = c["mrz"].list().map { served(it.obj()["from"].text()) }.filter { it.isNotBlank() },
                 micro = c["micro"].text(), frontMap = c["frontMap"].text(), backMap = c["backMap"].text(), fill = c["fill"].text() == "true",
             ),
         )
@@ -180,8 +187,8 @@ private fun DrawScope.guilloche(color: Color) {
 
 /** eu, es, de, br and sp (the city of São Paulo, without its arms: no coat of arms is drawn on these cards). */
 @Composable
-private fun Flag(code: String) {
-    Box(Modifier.size(27.dp, 18.dp).clip(RoundedCornerShape(2.dp)).semantics { contentDescription = "Flag $code" }.testTag("idcard:flag:$code"), contentAlignment = Alignment.Center) {
+private fun Flag(code: String, small: Boolean) {
+    Box(Modifier.size(if (small) DpSize(18.dp, 10.8.dp) else DpSize(27.dp, 18.dp)).clip(RoundedCornerShape(2.dp)).semantics { contentDescription = "Flag $code" }.testTag("idcard:flag:$code"), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
@@ -230,11 +237,16 @@ internal fun IdFront(face: IdFace) {
             val portrait = maxWidth * 0.27f
             Column(Modifier.fillMaxSize()) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    face.flags.forEach { Flag(it) }
-                    Column(Modifier.padding(start = 4.dp)) {
+                    // one baseline, equal gaps; the residence flag is the smaller one
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) { face.flags.forEach { Flag(it, it == face.residence) } }
+                    Column(Modifier.padding(start = 4.dp).weight(1f)) {
                         Text(face.title, color = Color(face.accent), fontSize = 15.sp, lineHeight = 17.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp, maxLines = 1)
                         Text(face.subtitle, color = Faded, fontSize = 6.sp, lineHeight = 8.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, maxLines = 1)
                     }
+                    if (face.blood.isNotBlank()) Text(
+                        face.blood, color = Color.White, fontSize = 8.sp, lineHeight = 10.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+                        modifier = Modifier.clip(CircleShape).background(Color(0xFFB3121B)).padding(horizontal = 6.dp, vertical = 2.dp).testTag("idcard:blood"),
+                    )
                 }
                 Row(Modifier.padding(vertical = 5.dp).fillMaxWidth().height(2.dp)) { face.stripe.forEach { Box(Modifier.weight(1f).height(2.dp).background(Color(it))) } }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -242,10 +254,10 @@ internal fun IdFront(face: IdFace) {
                         Silhouette(Modifier.fillMaxWidth().aspectRatio(3.5f / 4.5f).clip(RoundedCornerShape(6.dp)))
                         Text(face.signature, color = Color(0xFF23324D), fontSize = 12.sp, fontStyle = FontStyle.Italic, fontFamily = FontFamily.Cursive, maxLines = 1)
                     }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         pairs(face.front).forEach { row ->
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                row.forEach { Field(it, Modifier.weight(1f)) }
+                                row.forEach { Field(it, Modifier.weight(1f), small = true) }
                                 if (row.size == 1 && !row[0].wide) Spacer(Modifier.weight(1f))
                             }
                         }
@@ -316,6 +328,7 @@ internal fun IdBack(card: VCard, face: IdFace, onCode: (VCardCode) -> Unit, onDo
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
+            face.mrz.forEach { Text(it, color = Ink, fontSize = 7.sp, lineHeight = 9.sp, fontFamily = FontFamily.Monospace, maxLines = 1, softWrap = false) }
         }
     }
 }

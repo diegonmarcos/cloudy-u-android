@@ -426,7 +426,7 @@
    "path": "M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"
   }
  },
- "_doc_ids": "#2515 the two universal ID cards (owner, 2027-01-01: public). ONLY what is written here is public: names, nationality and citizenship, residence country and city, languages, military service, boat licence, contact, and and MOCK sample numbers (X0000000T, 000.000.000-00) on the card fronts: the real DNI/NIE and CPF are `from` the private served dataset (`ids`) at runtime and are never written here. NO real document or passport number, MRZ, date of birth, signature, photo or street address: they stay in the vault (guard: IdCard2515Test). The phone is `from` the served dataset, as on the VCards. Maps are the mock's outlines. `permanent` lists permanent residence / visa rights proven by a vault document (none found 2027-01-01). Tourist counts are NOT typed here: `visas` is written by 1_cicd/src/scripts/id-visa-counts.py.",
+ "_doc_ids": "#2515 the two universal ID cards, every field of the approved mocks (2515-mock-{es,br}-v2). Public here: names, nationality and citizenship, languages, military service, boat licence title, email. Every other field is `from` the private served dataset (`ids`, `idFields`) at runtime and its `value` here is a MOCK, never a real value (guard and parity: IdCard2515Test). `record` names the card's record in `idFields`: when it is served, a field it does not hold draws nothing; unserved, a front field draws its mock marked MOCK and a back field draws nothing. No photograph or signature is published. Maps are the mock's outlines. `permanent` lists permanent residence / visa rights proven by a vault document (none found 2027-01-01). Tourist counts are NOT typed here: `visas` is written by 1_cicd/src/scripts/id-visa-counts.py.",
  "ids": [
   {
    "id": "id-es",
@@ -455,20 +455,26 @@
    "front": [
     {
      "label": "Apellidos / Surname",
-     "value": "COELHO MARCOS"
-    },
-    {
-     "label": "DNI / NIE",
-     "from": "ids.es",
-     "value": "X0000000T"
+     "value": "COELHO MARCOS",
+     "wide": true
     },
     {
      "label": "Nombre / Name",
      "value": "DIEGO"
     },
     {
+     "label": "Sexo / Sex",
+     "from": "idFields.es.sex",
+     "value": "X"
+    },
+    {
      "label": "Nacionalidad / Nationality",
      "value": "ESP"
+    },
+    {
+     "label": "Fecha nacimiento / Birth",
+     "from": "idFields.es.birthDate",
+     "value": "DD MM YYYY"
     },
     {
      "label": "Ciudadanía / Citizenship",
@@ -479,6 +485,36 @@
      "value": "Teniente"
     },
     {
+     "label": "DNI / NIE",
+     "from": "ids.es",
+     "value": "X0000000T"
+    },
+    {
+     "label": "Validez / Expiry",
+     "from": "idFields.es.expiry",
+     "value": "DD MM YYYY"
+    },
+    {
+     "label": "Núm. soporte / Doc. no.",
+     "from": "idFields.es.support",
+     "value": "XXX000000"
+    },
+    {
+     "label": "CAN",
+     "from": "idFields.es.can",
+     "value": "000000"
+    },
+    {
+     "label": "Expedición / Issued",
+     "from": "idFields.es.issued",
+     "value": "DD MM YYYY"
+    },
+    {
+     "label": "Equipo / Office",
+     "from": "idFields.es.office",
+     "value": "00000X0X0"
+    },
+    {
      "label": "Idiomas / Languages",
      "value": "Português · Español · English",
      "wide": true
@@ -486,11 +522,121 @@
    ],
    "back": [
     {
+     "title": "DNI · DOMICILIO",
+     "fields": [
+      {
+       "label": "Lugar nacim.",
+       "from": "idFields.es.birthPlace",
+       "value": "Ciudad, Provincia"
+      },
+      {
+       "label": "Hijo de",
+       "from": "idFields.es.parents",
+       "value": "PADRE / MADRE"
+      },
+      {
+       "label": "Domicilio ES",
+       "from": "idFields.es.address",
+       "value": "Calle 00, Ciudad"
+      },
+      {
+       "label": "Municipio",
+       "from": "idFields.es.municipality",
+       "value": "Ciudad · Provincia"
+      }
+     ]
+    },
+    {
+     "title": "PASAPORTE",
+     "fields": [
+      {
+       "label": "Número",
+       "from": "idFields.es.passportNumber",
+       "value": "XXX000000"
+      },
+      {
+       "label": "Tipo · Código",
+       "from": "idFields.es.passportType",
+       "value": "X · XXX"
+      },
+      {
+       "label": "Expedición",
+       "from": "idFields.es.passportIssued",
+       "value": "DD MM YYYY"
+      },
+      {
+       "label": "Caducidad",
+       "from": "idFields.es.passportExpiry",
+       "value": "DD MM YYYY"
+      }
+     ]
+    },
+    {
+     "title": "CONDUCIR",
+     "fields": [
+      {
+       "label": "Número",
+       "from": "idFields.es.drivingNumber",
+       "value": "00000000X"
+      },
+      {
+       "label": "Categorías",
+       "from": "idFields.es.drivingCategories",
+       "value": "XX · XX"
+      },
+      {
+       "label": "Expedición",
+       "from": "idFields.es.drivingIssued",
+       "value": "DD MM YYYY"
+      },
+      {
+       "label": "Caducidad",
+       "from": "idFields.es.drivingExpiry",
+       "value": "DD MM YYYY"
+      }
+     ]
+    },
+    {
      "title": "NÁUTICA",
      "fields": [
       {
        "label": "Título",
        "value": "PER"
+      },
+      {
+       "label": "Número",
+       "from": "idFields.es.boatNumber",
+       "value": "00000000X"
+      },
+      {
+       "label": "Expedición",
+       "from": "idFields.es.boatIssued",
+       "value": "DD MM YYYY"
+      },
+      {
+       "label": "Caducidad",
+       "from": "idFields.es.boatExpiry",
+       "value": "DD MM YYYY"
+      }
+     ]
+    },
+    {
+     "title": "SANIDAD · FISCAL",
+     "fields": [
+      {
+       "label": "NASS",
+       "from": "idFields.es.nass",
+       "value": "00/00000000/00"
+      },
+      {
+       "label": "T. sanitaria",
+       "from": "idFields.es.healthCard",
+       "value": "XXXX000000000"
+      },
+      {
+       "label": "NIF",
+       "from": "idFields.es.nif",
+       "value": "00000000X"
       }
      ]
     },
@@ -499,7 +645,23 @@
      "fields": [
       {
        "label": "Wohnsitz / Address",
-       "value": "Berlin, Germany"
+       "from": "idFields.es.residenceAddress",
+       "value": "Straße 00, Berlin"
+      },
+      {
+       "label": "Steuer-ID",
+       "from": "idFields.es.steuerId",
+       "value": "00 000 000 000"
+      },
+      {
+       "label": "Sozialvers.-Nr.",
+       "from": "idFields.es.svNumber",
+       "value": "00 000000 X 000"
+      },
+      {
+       "label": "Krankenkasse",
+       "from": "idFields.es.kvnr",
+       "value": "KVNR X000000000"
       }
      ]
     },
@@ -515,6 +677,16 @@
        "label": "Teléfono",
        "from": "contact.tel",
        "kind": "phone"
+      },
+      {
+       "label": "Emergencia",
+       "from": "idFields.es.emergencyName",
+       "value": "Nombre"
+      },
+      {
+       "label": "Tel. emerg.",
+       "from": "idFields.es.emergencyTel",
+       "value": "+00 000 000"
       }
      ]
     }
@@ -522,7 +694,27 @@
    "permanent": [],
    "micro": "TARJETA PERSONAL · NO ES UN DOCUMENTO OFICIAL · PERSONAL CARD · NOT AN OFFICIAL DOCUMENT",
    "frontMap": "M60 300 L95 255 L140 262 L150 238 L120 226 L135 200 L170 205 L190 180 L215 192 L232 160 L262 150 L270 120 L300 104 L318 70 L350 58 L380 40 L410 52 L398 86 L430 96 L470 84 L500 110 L540 120 L560 160 L520 190 L540 230 L500 250 L470 236 L440 262 L455 300 L420 320 L392 296 L360 320 L330 300 L300 330 L280 310 L250 330 L228 300 L200 312 L180 292 L150 300 L130 330 L90 336 Z M210 120 L232 96 L250 110 L236 136 Z M150 160 L170 140 L180 168 L160 180 Z",
-   "backMap": "M120 120 L190 96 L260 104 L330 100 L400 112 L450 128 L470 150 L440 176 L430 214 L400 246 L392 282 L350 306 L300 318 L250 330 L210 320 L180 300 L150 304 L132 280 L140 246 L120 214 L126 180 L110 150 Z M480 210 L500 204 L506 220 L488 226 Z M520 220 L534 216 L536 228 Z"
+   "backMap": "M120 120 L190 96 L260 104 L330 100 L400 112 L450 128 L470 150 L440 176 L430 214 L400 246 L392 282 L350 306 L300 318 L250 330 L210 320 L180 300 L150 304 L132 280 L140 246 L120 214 L126 180 L110 150 Z M480 210 L500 204 L506 220 L488 226 Z M520 220 L534 216 L536 228 Z",
+   "record": "es",
+   "visaTitle": "VISAS · ES PASSPORT",
+   "blood": {
+    "from": "idFields.es.blood",
+    "value": "X+"
+   },
+   "mrz": [
+    {
+     "from": "idFields.es.mrz1",
+     "value": "IDESPXXX000000000X<<<<<<<<<<<<"
+    },
+    {
+     "from": "idFields.es.mrz2",
+     "value": "YYMMDD0M311231ESP<<<<<<<<<<<0"
+    },
+    {
+     "from": "idFields.es.mrz3",
+     "value": "APELLIDOS<<NOMBRE<<<<<<<"
+    }
+   ]
   },
   {
    "id": "id-br",
@@ -553,14 +745,54 @@
      "wide": true
     },
     {
-     "label": "CPF",
-     "from": "ids.br",
-     "value": "000.000.000-00",
-     "wide": true
+     "label": "Sexo / Sex",
+     "from": "idFields.br.sex",
+     "value": "X"
     },
     {
      "label": "Nacionalidade",
      "value": "BRASILEIRA"
+    },
+    {
+     "label": "Data de nascimento",
+     "from": "idFields.br.birthDate",
+     "value": "DD/MM/AAAA"
+    },
+    {
+     "label": "Naturalidade",
+     "from": "idFields.br.birthPlace",
+     "value": "Cidade / UF"
+    },
+    {
+     "label": "Filiação · Pai / Mãe",
+     "from": "idFields.br.parents",
+     "value": "NOME DO PAI · NOME DA MÃE",
+     "wide": true
+    },
+    {
+     "label": "CPF · Nº CIN",
+     "from": "ids.br",
+     "value": "000.000.000-00"
+    },
+    {
+     "label": "Validade / Expiry",
+     "from": "idFields.br.expiry",
+     "value": "DD/MM/AAAA"
+    },
+    {
+     "label": "RG nº · Órgão/UF",
+     "from": "idFields.br.rg",
+     "value": "00.000.000-0 · SSP/UF"
+    },
+    {
+     "label": "Expedição / Issued",
+     "from": "idFields.br.rgIssued",
+     "value": "DD/MM/AAAA"
+    },
+    {
+     "label": "Local de emissão",
+     "from": "idFields.br.rgPlace",
+     "value": "Cidade / UF"
     },
     {
      "label": "Reservista",
@@ -569,11 +801,126 @@
    ],
    "back": [
     {
-     "title": "MILITAR",
+     "title": "ORIGEM · CERTIDÃO",
      "fields": [
+      {
+       "label": "Cartório",
+       "from": "idFields.br.registry",
+       "value": "Nome · Cidade/UF"
+      },
+      {
+       "label": "Livro · Folha",
+       "from": "idFields.br.book",
+       "value": "A-000 · 000"
+      },
+      {
+       "label": "Termo / Matrícula",
+       "from": "idFields.br.term",
+       "value": "000000"
+      },
+      {
+       "label": "Estado civil",
+       "from": "idFields.br.civilStatus",
+       "value": "ESTADO CIVIL"
+      }
+     ]
+    },
+    {
+     "title": "PASSAPORTE",
+     "fields": [
+      {
+       "label": "Número",
+       "from": "idFields.br.passportNumber",
+       "value": "XX000000"
+      },
+      {
+       "label": "Tipo · País",
+       "from": "idFields.br.passportType",
+       "value": "X · XXX"
+      },
+      {
+       "label": "Expedição",
+       "from": "idFields.br.passportIssued",
+       "value": "DD/MM/AAAA"
+      },
+      {
+       "label": "Validade",
+       "from": "idFields.br.passportExpiry",
+       "value": "DD/MM/AAAA"
+      }
+     ]
+    },
+    {
+     "title": "CNH",
+     "fields": [
+      {
+       "label": "Registro",
+       "from": "idFields.br.cnhNumber",
+       "value": "00000000000"
+      },
+      {
+       "label": "Categoria",
+       "from": "idFields.br.cnhCategory",
+       "value": "XX"
+      },
+      {
+       "label": "1ª habilitação",
+       "from": "idFields.br.cnhFirst",
+       "value": "DD/MM/AAAA"
+      },
+      {
+       "label": "Validade",
+       "from": "idFields.br.cnhExpiry",
+       "value": "DD/MM/AAAA"
+      }
+     ]
+    },
+    {
+     "title": "ELEITOR · MILITAR",
+     "fields": [
+      {
+       "label": "Título",
+       "from": "idFields.br.voterId",
+       "value": "000000000000"
+      },
+      {
+       "label": "Zona · Seção",
+       "from": "idFields.br.voterZone",
+       "value": "000 · 0000"
+      },
+      {
+       "label": "Reservista",
+       "from": "idFields.br.reservista",
+       "value": "Nº 000000"
+      },
       {
        "label": "Patente",
        "value": "Tenente"
+      }
+     ]
+    },
+    {
+     "title": "SAÚDE · TRABALHO",
+     "fields": [
+      {
+       "label": "CNS (SUS)",
+       "from": "idFields.br.cns",
+       "value": "000000000000000"
+      },
+      {
+       "label": "PIS/NIS",
+       "from": "idFields.br.pis",
+       "value": "00000000000"
+      },
+      {
+       "label": "CTPS",
+       "from": "idFields.br.ctps",
+       "value": "0000000/000"
+      },
+      {
+       "label": "Tipo sanguíneo",
+       "from": "idFields.br.bloodType",
+       "value": "X+"
       }
      ]
     },
@@ -589,6 +936,16 @@
        "label": "Telefone",
        "from": "contact.tel",
        "kind": "phone"
+      },
+      {
+       "label": "Emergência",
+       "from": "idFields.br.emergencyName",
+       "value": "Nome"
+      },
+      {
+       "label": "Tel. emerg.",
+       "from": "idFields.br.emergencyTel",
+       "value": "+00 00 0000"
       }
      ]
     }
@@ -596,7 +953,27 @@
    "permanent": [],
    "micro": "CARTÃO PESSOAL · NÃO É UM DOCUMENTO OFICIAL · PERSONAL CARD · NOT AN OFFICIAL DOCUMENT",
    "frontMap": "M250 30 L300 40 L350 60 L400 70 L430 100 L420 140 L400 170 L380 210 L350 250 L330 290 L300 330 L280 370 L265 390 L255 360 L262 320 L250 280 L230 240 L215 200 L200 160 L205 120 L220 80 Z",
-   "backMap": "M180 90 L240 70 L300 80 L340 60 L400 80 L460 110 L500 150 L480 190 L450 230 L420 280 L380 320 L340 350 L300 340 L280 300 L240 280 L210 240 L170 220 L150 180 L160 130 Z"
+   "backMap": "M180 90 L240 70 L300 80 L340 60 L400 80 L460 110 L500 150 L480 190 L450 230 L420 280 L380 320 L340 350 L300 340 L280 300 L240 280 L210 240 L170 220 L150 180 L160 130 Z",
+   "record": "br",
+   "visaTitle": "VISTOS · BR PASSPORT",
+   "blood": {
+    "from": "idFields.br.blood",
+    "value": "X+"
+   },
+   "mrz": [
+    {
+     "from": "idFields.br.mrz1",
+     "value": "IDBRA000000000<0000000000000<<<<<<"
+    },
+    {
+     "from": "idFields.br.mrz2",
+     "value": "YYMMDD0M311231BRA<<<<<<<<<<<0"
+    },
+    {
+     "from": "idFields.br.mrz3",
+     "value": "SOBRENOME<<NOME<<<<<<<"
+    }
+   ]
   }
  ],
  "visas": {
