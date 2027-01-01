@@ -75,7 +75,7 @@ class IdCard2515Test {
         }
     }
 
-    // The approved mocks (cloud-me-pvt-tasks #2515, 2515-mock-es-v2.html and 2515-mock-br-v2.html), front and back, as "label|from|value".
+    // The approved mocks (cloud-me-pvt-tasks #2515, 2515-mock-es-v4.html and 2515-mock-br-v4.html), front and back, as "label|from|value|append".
     // `from` empty = a public value; else the value is the mock's placeholder and the real one is only in the served private dataset.
     private val esFront = listOf(
         "Apellidos / Surname||COELHO MARCOS",
@@ -84,7 +84,7 @@ class IdCard2515Test {
         "Nacionalidad / Nationality||ESP",
         "Fecha nacimiento / Birth|idFields.es.birthDate|DD MM YYYY",
         "Ciudadanía / Citizenship||Español de Origen",
-        "Servicio militar / Military||Teniente",
+        "Servicio militar / Military||Teniente|idFields.es.militaryId",
         "DNI / NIE|ids.es|X0000000T",
         "Validez / Expiry|idFields.es.expiry|DD MM YYYY",
         "Núm. soporte / Doc. no.|idFields.es.support|XXX000000",
@@ -97,8 +97,16 @@ class IdCard2515Test {
         "DNI · DOMICILIO" to listOf(
             "Lugar nacim.|idFields.es.birthPlace|Ciudad, Provincia",
             "Hijo de|idFields.es.parents|PADRE / MADRE",
-            "Domicilio ES|idFields.es.address|Calle 00, Ciudad",
+            "Domicilio ES · padrón|idFields.es.address|Calle 00, Ciudad",
             "Municipio|idFields.es.municipality|Ciudad · Provincia",
+            "Alta padrón|idFields.es.padronSince|DD MM YYYY",
+        ),
+        "RESIDENCIA · DE" to listOf(
+            "Wohnsitz · Anmeldung|idFields.es.residenceAddress|Straße 00, Berlin",
+            "Angemeldet seit|idFields.es.anmeldungDate|DD MM YYYY",
+            "Steuer-ID|idFields.es.steuerId|00 000 000 000",
+            "Sozialvers.-Nr.|idFields.es.svNumber|00 000000 X 000",
+            "Krankenkasse|idFields.es.kvnr|KVNR X000000000",
         ),
         "PASAPORTE" to listOf(
             "Número|idFields.es.passportNumber|XXX000000",
@@ -122,12 +130,15 @@ class IdCard2515Test {
             "NASS|idFields.es.nass|00/00000000/00",
             "T. sanitaria|idFields.es.healthCard|XXXX000000000",
             "NIF|idFields.es.nif|00000000X",
+            "EHIC · TSE|idFields.es.ehic|80724 0000000000",
+            "EHIC validez|idFields.es.ehicExpiry|MM/YY",
+            "COVID cert|idFields.es.covidCert|V · 0 doses · YYYY",
         ),
-        "RESIDENCIA · DE" to listOf(
-            "Wohnsitz / Address|idFields.es.residenceAddress|Straße 00, Berlin",
-            "Steuer-ID|idFields.es.steuerId|00 000 000 000",
-            "Sozialvers.-Nr.|idFields.es.svNumber|00 000000 X 000",
-            "Krankenkasse|idFields.es.kvnr|KVNR X000000000",
+        "EDUCACIÓN" to listOf(
+            "Título|idFields.es.degree|Título",
+            "Universidad|idFields.es.university|Universidad · año",
+            "Homologación ES|idFields.es.homologation|Nº · DD MM YYYY",
+            "École 42|idFields.es.school42|Ciudad · cursus",
         ),
         "CONTACTO" to listOf(
             "Email||me@diegonmarcos.com",
@@ -148,7 +159,7 @@ class IdCard2515Test {
         "RG nº · Órgão/UF|idFields.br.rg|00.000.000-0 · SSP/UF",
         "Expedição / Issued|idFields.br.rgIssued|DD/MM/AAAA",
         "Local de emissão|idFields.br.rgPlace|Cidade / UF",
-        "Reservista||Tenente",
+        "Reservista||Tenente|idFields.br.reservista",
     )
     private val brBack = listOf(
         "ORIGEM · CERTIDÃO" to listOf(
@@ -180,6 +191,13 @@ class IdCard2515Test {
             "PIS/NIS|idFields.br.pis|00000000000",
             "CTPS|idFields.br.ctps|0000000/000",
             "Tipo sanguíneo|idFields.br.bloodType|X+",
+            "CIVP · febre amarela|idFields.br.civp|DD/MM/AAAA",
+        ),
+        "EDUCAÇÃO · PROFISSÃO" to listOf(
+            "Graduação|idFields.br.degree|Curso",
+            "Instituição|idFields.br.university|Universidade · ano",
+            "CREA / CONFEA|idFields.br.crea|Nº 0000000000 · UF",
+            "Diploma · apostila|idFields.br.diploma|Nº · DD/MM/AAAA",
         ),
         "CONTATO" to listOf(
             "Email||me@diegonmarcos.com",
@@ -188,10 +206,10 @@ class IdCard2515Test {
             "Tel. emerg.|idFields.br.emergencyTel|+00 00 0000",
         ),
     )
-    // the document codes of the mocks (the signed Verify code is not built)
+    // the nine document codes of each v4 mock
     private val docs = mapOf(
-        "id-es" to listOf("Nacimiento|idFields.es.docBirth", "Pasaporte|idFields.es.docPassport", "Conducir|idFields.es.docLicence", "Náutica|idFields.es.docBoat", "Sanidad|idFields.es.docHealth"),
-        "id-br" to listOf("Certidão|idFields.br.docBirth", "Passaporte|idFields.br.docPassport", "CNH|idFields.br.docLicence", "Eleitor|idFields.br.docVoter", "SUS|idFields.br.docHealth"),
+        "id-es" to listOf("Verificar|idFields.es.docVerify", "Nacimiento|idFields.es.docBirth", "Pasaporte|idFields.es.docPassport", "Conducir|idFields.es.docLicence", "Náutica|idFields.es.docBoat", "Sanidad|idFields.es.docHealth", "EHIC|idFields.es.docEhic", "Anmeldung|idFields.es.docAnmeldung", "Título|idFields.es.docDegree"),
+        "id-br" to listOf("Verificar|idFields.br.docVerify", "Certidão|idFields.br.docBirth", "Passaporte|idFields.br.docPassport", "CNH|idFields.br.docLicence", "Eleitor|idFields.br.docVoter", "SUS|idFields.br.docHealth", "Reservista|idFields.br.docReservist", "CIVP|idFields.br.docCivp", "Diploma|idFields.br.docDegree"),
     )
     private val spec = mapOf("id-es" to (esFront to esBack), "id-br" to (brFront to brBack))
     private val mrz = mapOf(
@@ -200,7 +218,7 @@ class IdCard2515Test {
     )
 
     private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
-    private fun line(f: JSONObject) = f.getString("label") + "|" + f.optString("from") + "|" + f.optString("value")
+    private fun line(f: JSONObject) = f.getString("label") + "|" + f.optString("from") + "|" + f.optString("value") + (f.optString("append").takeIf { it.isNotEmpty() }?.let { "|$it" } ?: "")
 
     /** Every slot of the declaration that differs from the approved mocks, and any other string shaped like a secret. */
     private fun leaks(declared: String): List<String> {
@@ -235,6 +253,7 @@ class IdCard2515Test {
             node.put(keys.last(), value(path, mock))
         }
         for ((_, card) in spec) (card.first + card.second.flatMap { it.second }).map { it.split('|') }.filter { it[1].isNotEmpty() }.forEach { put(it[1], it[2]) }
+        for ((_, card) in spec) card.first.map { it.split('|') }.filter { it.size == 4 }.forEach { put(it[3], "number") }
         for (lines in mrz.values) lines.forEach { put(it.substringBefore('|'), it.substringAfter('|')) }
         for (cc in listOf("es", "br")) put("idFields.$cc.blood", "X+")
         for (list in docs.values) list.forEach { put(it.substringAfter('|'), "https://example.invalid/vault/" + it.substringAfter('|')) }
@@ -263,7 +282,7 @@ class IdCard2515Test {
         val data = served()
         for ((id, card) in spec) {
             val shown = card(id, data = data)
-            fun want(line: String) = line.split('|').let { (label, from, value) -> label to if (from.isEmpty()) value else "served:$from" }
+            fun want(line: String) = line.split('|').let { p -> p[0] to (if (p[1].isEmpty()) p[2] else "served:${p[1]}") + if (p.size == 4) " · served:${p[3]}" else "" }
             assertEquals(card.first.map(::want), shown.front())
             val back = shown.identity!!.back
             val titles = card.second.map { it.first }
@@ -380,5 +399,16 @@ class IdCard2515Test {
         compose.onNodeWithTag("vcard:id-es:download-all", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("VISAS · ES PASSPORT", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("idcard:flag:de", useUnmergedTree = true).assertDoesNotExist()
+        // the back: nine document codes in one row, every column side by side, nothing past the card
+        val face = compose.onNodeWithTag("vcard:id-es:card").getUnclippedBoundsInRoot()
+        val codes = codes(card).filter { it.section == "document" }.map { compose.onNodeWithTag("vcard:id-es:${it.file}", useUnmergedTree = true).getUnclippedBoundsInRoot() }
+        assertEquals(9, codes.size)
+        val columns = card.identity!!.back.map { compose.onNodeWithTag("idcard:column:${it.title}", useUnmergedTree = true).getUnclippedBoundsInRoot() }
+        for ((kind, row) in listOf("code" to codes, "column" to columns)) {
+            for (at in row) {
+                assertEquals("$kind not in one row", row.first().top.value, at.top.value, 0.5f)
+                assertTrue("$kind off the card", at.left.value >= face.left.value && at.right.value <= face.right.value && at.bottom.value <= face.bottom.value)
+            }
+        }
     }
 }
