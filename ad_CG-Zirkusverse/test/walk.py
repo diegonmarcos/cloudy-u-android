@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Headless walk of the five tabs, every subpage and Settings on a 360x780 phone (ticket #2500).
+"""Headless walk of the six tabs, every subpage and Settings on a 360x780 phone (ticket #2500).
 
   walk.py [web_dir]     screenshots go to $WALK_OUT (default: a temp dir); exits 1 on any failure
 
@@ -9,7 +9,9 @@ import base64, json, os, shutil, subprocess, sys, tempfile, time
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(APP, "web")
 OUT = os.environ.get("WALK_OUT") or tempfile.mkdtemp(prefix="zirkus-walk-")
-BOTTOM = ["music-prod", "video-prod", "home", "game-prod", "web-games"]
+BOTTOM = ["scripts", "music-prod", "video-prod", "music", "videos", "games"]
+EMBEDS = ["scripts", "music", "videos", "games"]
+STRIP = ["web-games", "game-prod"]   # under the Games tab
 
 
 class Chrome:
@@ -26,7 +28,7 @@ class Chrome:
             os.dup2(a, 3)
             os.dup2(b, 4)
         self.p = subprocess.Popen([exe, "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--remote-debugging-pipe",
-                                   "--allow-file-access-from-files", "--user-data-dir=" + self.profile],
+                                   "--allow-file-access-from-files", "--host-resolver-rules=MAP * ~NOTFOUND", "--user-data-dir=" + self.profile],
                                   preexec_fn=fds, pass_fds=(3, 4), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.close(r_in)
         os.close(w_out)
@@ -139,6 +141,13 @@ def frame(c, where, selected):
     ok(c.js("document.documentElement.scrollWidth<=360"), where + ": the page scrolls sideways")
 
 
+def embedded(c, tab):
+    url = c.js("ZIRKUS.nav.sections.find(s=>s.id===%s).url" % json.dumps(tab))
+    ok(c.js("(document.querySelector('iframe[data-embed]')||{}).src") == url, tab + ": embeds " + str(url))
+    ok(c.js("(function(){var f=document.querySelector('.embed iframe').getBoundingClientRect(), i=document.getElementById('island').getBoundingClientRect(), r=document.querySelector('.row1').getBoundingClientRect();"
+            "return f.width===360 && f.height>500 && f.top>=r.bottom && f.bottom<=i.top})()"), tab + ": the site fills the page between the first row and the bar")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     c = Chrome()
@@ -146,12 +155,21 @@ def main():
         c.open()
         c.goto("index.html")
         projects = c.js("ZIRKUS.projects.map(p=>({id:p.id,tab:p.tab,play:p.play_url||''}))")
-        for tab in BOTTOM:
+        for tab in BOTTOM + ["home"] + STRIP:
             name = "index.html" if tab == "home" else tab + ".html"
-            c.click('#island a[data-id="%s"]' % tab)
+            if tab == "home":
+                c.click(".row1 a[aria-label=Home]")
+            elif tab in STRIP:
+                c.goto("games.html")
+                c.click('.tabs a[data-section="%s"]' % tab)
+            else:
+                c.click('#island a[data-id="%s"]' % tab)
             if not c.ready(name):
                 continue
-            frame(c, tab, tab)
+            lit = "games" if tab in STRIP else "" if tab == "home" else tab
+            frame(c, tab, lit)
+            if tab in EMBEDS:
+                embedded(c, tab)
             c.shot("tab-" + tab)
             c.stay("#url")
             ok(c.js("!document.getElementById('menu').hidden"), tab + ": the Url dropdown opens")
@@ -159,7 +177,7 @@ def main():
             for p in [p for p in projects if p["tab"] == tab]:
                 c.click('[data-row="%s"]' % p["id"])
                 if c.ready("project.html"):
-                    frame(c, p["id"], tab)
+                    frame(c, p["id"], lit)
                     ok(c.js("!!document.querySelector('[data-readme]') && !!document.querySelector('[data-repo]')"), p["id"] + ": README and repo")
                     if p["play"]:
                         ok(c.js("(document.querySelector('[data-play]')||{}).href") == p["play"], p["id"] + ": play link")
@@ -167,7 +185,7 @@ def main():
                 c.goto(name)
         c.goto("index.html")
         tiles = c.js("[...document.querySelectorAll('.home .line a')].map(a=>a.getAttribute('href'))")
-        ok(len(tiles) == len(projects) + 5, "Home grid: one tile per project and Settings page (%d)" % len(tiles))
+        ok(len(tiles) == len(projects) + 5 + len(EMBEDS), "Home grid: one tile per project, site and Settings page (%d)" % len(tiles))
         for href in tiles:
             c.goto("index.html")
             c.click('.home a[href="%s"]' % href)

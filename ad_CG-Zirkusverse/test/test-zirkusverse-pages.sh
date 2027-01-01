@@ -24,10 +24,11 @@ let fails = 0;
 const ok = (c, m) => { if (!c) { fails++; console.log('  FAIL ' + m); } };
 const all = (html, re) => [...html.matchAll(re)].map((m) => m[1]);
 
-const BAR = ['music-prod', 'video-prod', 'home', 'game-prod', 'web-games'];
+const BAR = ['scripts', 'music-prod', 'video-prod', 'music', 'videos', 'games'];
+const EMBEDS = ['scripts', 'music', 'videos', 'games'];
 const bar = A.island(Z, I, 'home');
 ok(all(bar, /data-id="([^"]+)"/g).join() === BAR.join(), 'bottom bar order is ' + BAR.join(' | '));
-ok(all(bar, /aria-label="([^"]+)"/g).join() === 'Music Prod,Video Prod,Home,Game Prod,Web Games', 'bottom bar labels');
+ok(all(bar, /aria-label="([^"]+)"/g).join() === 'Scripts,Music Prod,Video Prod,Music,Videos,Games', 'bottom bar labels');
 const row = A.firstRow(Z, I, 'music-prod');
 ok(all(row, /class="(?:home|ai|settings)"[^>]*aria-label="([^"]+)"/g).join() === 'Home,AI,Settings', 'first row is Url | Home AI Settings');
 ok(row.includes('<bdi>Zirkusverse / Music Prod</bdi>'), 'the Url breadcrumb');
@@ -49,7 +50,29 @@ for (const p of Z.projects) {
 const home = A.home(Z, I);
 const tiles = all(home, /data-page="([^"]+)"/g);
 const declared = Z.nav.sections.filter((s) => s.id !== 'home').flatMap((s) => A.children(Z, s).map((c) => c.id));
-ok(tiles.join() === declared.join() && tiles.length === Z.projects.length + 5, 'Home is one tile per declared page and subpage');
+for (const id of EMBEDS) {
+  const s = Z.nav.sections.find((x) => x.id === id) || {};
+  ok(/^https:\/\/[^/]+\/CG-circus\/[a-z]+\/$/.test(s.url || '') && s.url.endsWith('/' + id + '/'), id + ': its declared public URL');
+  ok((A.render(Z, I, {}, id).body.match(/<iframe [^>]*src="([^"]+)"/) || [])[1] === s.url, id + ' opens its site embedded');
+}
+// parity: every page the app had before #2522, the four new ones and the five games are reached by tapping from the start page
+const seen = new Set(), todo = [Z.nav.default_section + '.html'];
+while (todo.length) {
+  let href = todo.pop().split('#')[0];
+  if (href === 'home.html') href = 'index.html';
+  if (seen.has(href)) continue;
+  seen.add(href);
+  const [file, q] = href.split('?p=');
+  const page = file === 'index.html' ? 'home' : file.replace('.html', '');
+  if (page !== 'project' && page !== 'home' && page !== 'settings' && page !== 'ai' && !Z.nav.sections.some((s) => s.id === page)) continue;
+  const r = A.render(Z, I, { android: true, tauri: true }, page, q && decodeURIComponent(q), '');
+  const html = A.firstRow(Z, I, r.section, r.leaf).replace(/<div class="menu"[\s\S]*$/, '') + r.strip + r.body + A.island(Z, I, r.lit);
+  todo.push(...all(html, /href="([a-z-]+\.html(?:\?p=[^"#]+)?)(?:#[^"]*)?"/g));
+}
+const GAME_IDS = ['console', 'pinball', 'mario', 'pac-man', 'clumsy-bird'];
+const WANTED = ['index.html', 'settings.html', 'ai.html', ...['music-prod', 'video-prod', 'game-prod', 'web-games', ...EMBEDS].map((p) => p + '.html'), ...GAME_IDS.map((g) => 'project.html?p=' + g)];
+for (const w of WANTED) ok(seen.has(w), 'unreachable: ' + w);
+ok(tiles.join() === declared.join() && tiles.length === Z.projects.length + 5 + EMBEDS.length, 'Home is one tile per declared page and subpage');
 for (const s of Z.nav.sections) ok(s.id === 'home' || home.includes('data-section="' + s.id + '"'), 'Home groups section ' + s.id);
 const st = A.settings(Z, I, { android: true, tauri: true }, '');
 ok(all(st.strip, /data-sub="([^"]+)"/g).join() === 'profile,apps,defaults,source,ui', 'Settings parents in order');
@@ -57,7 +80,7 @@ ok(all(st.strip, /<i>([^<]+)<\/i>/g).join() === '||,|', 'Settings separators: Pr
 ok(A.settings(Z, I, { android: true, tauri: true }, 'defaults').body.includes('S.fleet_configs_page=about'), 'Default Configs opens the native fleet pages');
 ok(A.settings(Z, I, { android: false, tauri: false }, 'defaults').body.includes('Opens on the Android app') , 'the web build says where native pages open');
 for (const s of Z.nav.sections) for (const x of [s.icon, ...(s.pages || []).map((p) => p.icon)]) ok(!!I[x], 'icon ' + x);
-for (const f of ['index', 'music-prod', 'video-prod', 'game-prod', 'web-games', 'settings', 'project', 'ai'])
+for (const f of ['scripts', 'music', 'videos', 'games', 'index', 'music-prod', 'video-prod', 'game-prod', 'web-games', 'settings', 'project', 'ai'])
   ok(fs.existsSync(path.join(app, 'web', f + '.html')) && read('web/' + f + '.html').includes('data-page="' + (f === 'index' ? 'home' : f) + '"'), 'web/' + f + '.html');
 
 // token parity: no colour or font is declared by the pages, and every var() they use is a fleet token
@@ -96,6 +119,9 @@ mutant "a token that is not fleet"  web/assets/app.css 's + "\n.x { color: var(-
 mutant "a play link lost"           web/data/zirkus.js 's.replace("\"play_url\"", "\"play_gone\"", 1)'
 mutant "a README lost"              web/data/zirkus.js 're.sub(r"\"readme\": \"# Music - DAW[^\n]*\"", "\"readme\": \"\"", s, count=1)'
 mutant "Home hand-listed"           web/assets/app.js  's.replace("var tiles = children(Z, s).map(", "var tiles = children(Z, s).slice(0, 1).map(")'
+mutant "a current page dropped"     web/data/zirkus.js 's.replace("\"id\": \"game-prod\"", "\"id\": \"gone\"")'
+mutant "a game dropped"             web/data/zirkus.js 're.sub(r"\"mario\",\s+(?=\"pac-man\")", "", s, count=1)'
+mutant "a site not embedded"        web/assets/app.js  's.replace("esc(s.url)", "esc(Z.name)")'
 mutant "a Settings parent lost"     web/data/zirkus.js 's.replace("\"id\": \"source\"", "\"id\": \"gone\"")'
 
 D="$W/theme"; mkdir -p "$D"; cp -r "$ROOT/ad_CG-Zirkusverse" "$D/"; ln -s "$ROOT/ab_cloud-libs-shared" "$D/ab_cloud-libs-shared"

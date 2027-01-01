@@ -3,14 +3,22 @@ window.ZIRKUS = {
  "name": "Zirkusverse",
  "nav": {
   "bottom_nav": [
+   "scripts",
    "music-prod",
    "video-prod",
-   "home",
-   "game-prod",
-   "web-games"
+   "music",
+   "videos",
+   "games"
   ],
+  "prefetch_embeds": true,
   "default_section": "home",
   "sections": [
+   {
+    "id": "scripts",
+    "label": "Scripts",
+    "icon": "menu_book",
+    "url": "https://diegonmarcos.github.io/CG-circus/scripts/"
+   },
    {
     "id": "music-prod",
     "label": "Music Prod",
@@ -24,6 +32,28 @@ window.ZIRKUS = {
     "family": "2.2.2"
    },
    {
+    "id": "music",
+    "label": "Music",
+    "icon": "graphic_eq",
+    "url": "https://diegonmarcos.github.io/CG-circus/music/"
+   },
+   {
+    "id": "videos",
+    "label": "Videos",
+    "icon": "play_circle",
+    "url": "https://diegonmarcos.github.io/CG-circus/videos/"
+   },
+   {
+    "id": "games",
+    "label": "Games",
+    "icon": "games",
+    "url": "https://diegonmarcos.github.io/CG-circus/games/",
+    "also": [
+     "web-games",
+     "game-prod"
+    ]
+   },
+   {
     "id": "home",
     "label": "Home",
     "icon": "home"
@@ -32,13 +62,15 @@ window.ZIRKUS = {
     "id": "game-prod",
     "label": "Game Prod",
     "icon": "games",
-    "family": "2.2.3"
+    "family": "2.2.3",
+    "tab": "games"
    },
    {
     "id": "web-games",
     "label": "Web Games",
     "icon": "public",
-    "family": "2.2.4"
+    "family": "2.2.4",
+    "tab": "games"
    },
    {
     "id": "settings",
