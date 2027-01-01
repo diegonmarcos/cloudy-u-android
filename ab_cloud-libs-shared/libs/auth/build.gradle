@@ -51,7 +51,9 @@ def googleSecret = (System.getenv('GOOGLE_DEVICE_CLIENT_SECRET') ?: '').trim()
 if (!googleSecret) {
     def vaultDir = System.getenv('VAULT_DIR')
     if (vaultDir) {
-        def sf = file("${vaultDir}/Shared/Providers/B_SERVICES-CLOUD/b15-google-oauth/device_client_secret")
+        // #2517 the vault's Shared/ is becoming Secrets/: read whichever the checkout has.
+        def top = file("${vaultDir}/Secrets").isDirectory() ? 'Secrets' : 'Shared'
+        def sf = file("${vaultDir}/${top}/Providers/B_SERVICES-CLOUD/b15-google-oauth/device_client_secret")
         if (sf.exists()) googleSecret = sf.text.trim()
     }
 }

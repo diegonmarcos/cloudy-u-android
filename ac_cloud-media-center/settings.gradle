@@ -22,3 +22,12 @@ apply from: '../ab_cloud-libs-shared/web-host/web-repos.settings.gradle'   // #2
 
 rootProject.name = "cloud-media-center"
 include ':app'
+
+// The shared libraries, from build.json::modules (src-tauri/gen/android/settings.gradle reads the same map).
+def buildJson = new groovy.json.JsonSlurper().parse(file('build.json'))
+buildJson.modules.each { name, _spec ->
+    if (name.startsWith('_')) return
+    include ":${name}"
+    project(":${name}").projectDir = file(_spec?.dir ?: name.replace(':', '/'))
+}
+project(':libs').projectDir = project(':libs:core').projectDir.parentFile

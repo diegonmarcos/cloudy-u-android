@@ -30,6 +30,9 @@
   "https://plugins.gradle.org/m2"
  ],
  "maven_group_licences": {
+  "io.ktor": {
+   "licence": "Apache-2.0"
+  },
   "androidx": {
    "licence": "Apache-2.0"
   },

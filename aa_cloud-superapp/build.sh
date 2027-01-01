@@ -175,6 +175,8 @@ _resolve_signing() {
     exit 1
   fi
   vault="${VAULT_DIR:-$HOME/git/cloud-vault}"
+  # #2517 the vault's Shared/ is becoming Secrets/: read whichever the checkout has.
+  if [ -d "$vault/Secrets" ]; then ks_rel="${ks_rel/#Shared\//Secrets/}"; sec_rel="${sec_rel/#Shared\//Secrets/}"; fi
   ks="$vault/$ks_rel"
   if [ ! -f "$ks" ]; then
     errlog "FATAL signing: the ONE shared constellation keystore is missing at $ks"
@@ -246,6 +248,7 @@ _resolve_media_keys() {
   sec_rel="$(_release_var '.keyboard_media.vault_secrets')"
   [ -z "$sec_rel" ] && return 0
   vault="${VAULT_DIR:-$HOME/git/cloud-vault}"
+  if [ -d "$vault/Secrets" ]; then sec_rel="${sec_rel/#Shared\//Secrets/}"; fi   # #2517 Shared/ is becoming Secrets/
   sec="$vault/$sec_rel"
   [ -f "$sec" ] || { log "media: no GIF key file at vault/$sec_rel — GIF tab off (stickers unaffected)"; return 0; }
   command -v sops >/dev/null 2>&1 || { log "media: sops not on PATH — skipping GIF API keys"; return 0; }
@@ -895,7 +898,8 @@ step_gh_release() {
 # ─── Sync the QR manifest from the front/linktree project ──
 # #1562 the QR manifest (personal contact data, tier 1) is NO LONGER an APK asset: Cloud Wallet reads it at runtime from Cloud Account
 # (dataset personal/qrcodes). The linktree project still owns the source; this command refreshes the PRIVATE served copy,
-# cloud-me-pvt-configs fleet-data/1/personal/qrcodes.json (schemaVersion added, content otherwise byte-for-byte), from the local front clone.
+# cloud-me-pvt-configs fleet-data/1/personal/qrcodes.json (schemaVersion added), from the local front clone. It MERGES: #2515 `ids` and
+# `idFields` live only in the served copy and survive the refresh (test: 1_cicd/src/scripts/test/sync-qrcodes.test.sh).
 # One knob each: FRONT_REPO and CONFIGS_REPO (default sibling paths). Idempotent; the diff is left in that repo's `git status`.
 step_sync_qrcodes() {
   local src="${FRONT_REPO:-$HOME/git/front-diegonmarcos}/a-Portals/linktree/src/typescript/qrcode/qrcodes.json"
@@ -903,10 +907,14 @@ step_sync_qrcodes() {
   [ -f "$src" ] || { errlog "sync-qrcodes: source not found: $src (set FRONT_REPO if your front clone lives elsewhere)"; exit 1; }
   [ -d "$(dirname "$dst")" ] || { errlog "sync-qrcodes: private target dir not found: $(dirname "$dst") (set CONFIGS_REPO)"; exit 1; }
   python3 - "$src" "$dst" <<'PY'
-import json, sys
+import json, os, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
-d = {"schemaVersion": 1, **{k: v for k, v in d.items() if k != "schemaVersion"}}
-open(sys.argv[2], "w", encoding="utf-8").write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+d["schemaVersion"] = 1
+# a served copy that cannot be read stops here: overwriting it would lose what only it holds
+old = json.load(open(sys.argv[2], encoding="utf-8")) if os.path.exists(sys.argv[2]) else {}
+keep = ("ids", "idFields")
+out = {k: d[k] if k in d else old[k] for k in ["schemaVersion", *old, *d] if k in d or k in keep}
+open(sys.argv[2], "w", encoding="utf-8").write(json.dumps(out, indent=2, ensure_ascii=False) + "\n")
 PY
   log "sync-qrcodes: $(basename "$dst") ← $src ($(wc -c < "$dst") B)"
   log "  review with: git -C \"$(dirname "$dst")\" diff -- qrcodes.json"

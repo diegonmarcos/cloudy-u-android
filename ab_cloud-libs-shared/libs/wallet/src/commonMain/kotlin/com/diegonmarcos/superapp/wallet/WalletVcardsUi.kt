@@ -1,6 +1,18 @@
 package com.diegonmarcos.superapp.wallet
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.window.Dialog
+import com.diegonmarcos.superapp.vcard.VCard
+import com.diegonmarcos.superapp.vcard.VCardActions
+import com.diegonmarcos.superapp.vcard.fileStem
+import com.diegonmarcos.superapp.vcard.rememberVCardActions
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -25,17 +37,80 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** #2514 the VCards tab: the two VCards of libs:vcard and (#2515) its two ID cards, the ones Cloud Me shows, over the served contact. */
+/** The cards of libs:vcard in the order the tab shows them: Personal, Pro, EU Spain ID, Brasil ID. */
+internal fun walletVcards(declaration: String, served: String?): List<VCard> =
+    if (declaration.isBlank()) emptyList()
+    else VCards.parse(declaration, served).sortedBy { it.id != "personal" } + VCards.ids(declaration, served)
+
+/** The name the redesign gives a card above it. */
+internal fun vcardHeading(card: VCard): String = when (card.id) {
+    "personal" -> "Personal"
+    "professional" -> "Pro"
+    "id-es" -> "EU Spain ID"
+    "id-br" -> "Brasil ID"
+    else -> card.title
+}
+
+internal fun filterVcards(cards: List<VCard>, filter: String): List<VCard> = cards.filter {
+    when (filter) {
+        "personal" -> it.id == "personal"
+        "pro" -> it.id == "professional"
+        "ids" -> it.identity != null
+        else -> true
+    }
+}
+
+/**
+ * #2528 the VCards tab: every card in one scroll (libs:vcard's own two-sided card, shared with Cloud Me), under each Download .vcf,
+ * Share card, Full-screen QR and its fields; the stored VCard records (imported, business card) follow under All.
+ */
 @Composable
-internal fun WalletVcardsTab() {
+internal fun WalletVcardsTab(filter: String, records: List<WalletStore.Card>, onRecordTap: (WalletStore.Card) -> Unit) {
     val env = LocalWalletEnv.current
     val served by env.qrManifest()
-    val cards = remember(served) { if (env.vcardsJson.isBlank()) emptyList() else VCards.parse(env.vcardsJson, served?.text) + VCards.ids(env.vcardsJson, served?.text) }
+    val cards = remember(served) { walletVcards(env.vcardsJson, served?.text) }
+    val actions = rememberVCardActions()
+    val say = LocalWalletSay.current
+    var full by remember { mutableStateOf<VCard?>(null) }
     // lazy: only the cards on screen exist (their codes, prints and rows), the memory budget of the emulator run
     LazyColumn(Modifier.fillMaxSize()) {
-        items(cards, key = { it.id }) {
-            val missing = if (it.identity == null) "Phone, address and birthday are" else "The phone is"
-            VCardView(it, notice = if (served?.text == null) "$missing not served yet: from your account." else null)
+        item { Note("Every card in one scroll; Show details opens a table where each field copies on its own", Modifier.padding(horizontal = 14.dp)) }
+        items(filterVcards(cards, filter), key = { it.id }) { card ->
+            Hero {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(vcardHeading(card), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Note(if (card.identity != null) "ID" else "vCard")
+                }
+                val missing = if (card.identity == null) "Phone, address and birthday are" else "The phone is"
+                VCardView(card, notice = if (served?.text == null) "$missing not served yet: from your account." else null, actions = actions) {
+                    ChipRow(Modifier.padding(top = 8.dp)) {
+                        Chip("Download .vcf") { say(actions.save(fileStem(card) + ".vcf", "text/vcard", card.vcf.encodeToByteArray())) }
+                        Chip("Share card") { say(actions.share(fileStem(card) + ".vcf", "text/vcard", card.vcf)) }
+                        Chip("Full-screen QR") { full = card }
+                    }
+                    DetailsBar("vcard_${card.id}", vcardRows(card), actions)
+                }
+            }
+        }
+        if (filter == "all") items(records, key = { it.id }) { record ->
+            Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp).height(180.dp).clickable { onRecordTap(record) }) {
+                WalletCardView(card = record, isExpanded = false, modifier = Modifier.fillMaxSize())
+            }
+        }
+    }
+    full?.let { card -> FullScreenQr(card.vcf, vcardHeading(card), actions) { full = null } }
+}
+
+/** A code alone on white at full brightness; a tap closes it. */
+@Composable
+internal fun FullScreenQr(payload: String, label: String, actions: VCardActions, onClose: () -> Unit) {
+    val env = LocalWalletEnv.current
+    Dialog(onDismissRequest = onClose) {
+        actions.FullBrightness()
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).clickable(onClick = onClose).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            env.QrImage(payload, label, Modifier.fillMaxWidth().aspectRatio(1f))
+            Text(label, color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp))
+            Text("Tap to close", color = Color.DarkGray, fontSize = 12.sp)
         }
     }
 }

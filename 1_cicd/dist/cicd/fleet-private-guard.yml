@@ -54,3 +54,6 @@ jobs:
       # #2475 the private vault's folder names (fleet-data/1/personal, checked out above) are nowhere in the public tree
       - name: No private vault name in the public tree
         run: bash 1_cicd/src/scripts/test/vault-names-guard.test.sh
+      # #2515 the served contact file keeps the ID record when build.sh sync-qrcodes refreshes it
+      - name: sync-qrcodes merges, never overwrites the private ID record
+        run: bash 1_cicd/src/scripts/test/sync-qrcodes.test.sh

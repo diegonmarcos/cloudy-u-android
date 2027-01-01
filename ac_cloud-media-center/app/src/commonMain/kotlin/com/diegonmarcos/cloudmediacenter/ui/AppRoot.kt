@@ -1,6 +1,5 @@
 package com.diegonmarcos.cloudmediacenter.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,55 +7,96 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import coil3.ImageLoader
+import coil3.compose.setSingletonImageLoaderFactory
+import coil3.network.ktor3.KtorNetworkFetcherFactory
+import com.diegonmarcos.cloudmediacenter.AppConfig
 import com.diegonmarcos.cloudmediacenter.Catalog
+import com.diegonmarcos.cloudmediacenter.DataRepo
 import com.diegonmarcos.cloudmediacenter.Group
 import com.diegonmarcos.cloudmediacenter.MediaState
+import com.diegonmarcos.cloudmediacenter.pages.ArtistMeta
+import com.diegonmarcos.cloudmediacenter.pages.DATA_FILES
+import com.diegonmarcos.cloudmediacenter.pages.GenreStream
+import com.diegonmarcos.cloudmediacenter.pages.MusicData
+import com.diegonmarcos.cloudmediacenter.pages.MusicStore
+import com.diegonmarcos.cloudmediacenter.pages.PageJson
+import com.diegonmarcos.cloudmediacenter.pages.Query
+import com.diegonmarcos.cloudmediacenter.pages.Section
+import com.diegonmarcos.cloudmediacenter.pages.library
+import com.diegonmarcos.cloudmediacenter.pages.places
+import com.diegonmarcos.cloudmediacenter.pages.section
 import com.diegonmarcos.cloudmediacenter.unavailable
+import com.diegonmarcos.fleet.platform.AppPlatform
+import com.diegonmarcos.fleet.platform.PlatformTarget
+import kotlinx.coroutines.launch
 
-/** Phase 1 shell over the declaration: the address, the favourites pill and page buttons, the engine switch, the seven tabs. */
+private const val STORE_FILE = "music-library.json"
+
+/**
+ * The app: the address, the favourites pill and page buttons, the page, the seven tabs. The favourites page of every tab is
+ * the page the web app drew (Music with Cards | Folders | Chart); Search and Player list their declared sources.
+ */
 @Composable
-fun AppRoot(catalog: Catalog, web: Boolean) {
-    var state by remember { mutableStateOf(MediaState.start(catalog)) }
+fun AppRoot(platform: AppPlatform, start: String?) {
+    val catalog = remember { Catalog.parse(AppConfig.MEDIA) }
+    val dataUrl = AppConfig.DATA_URL
+    setSingletonImageLoaderFactory { context ->
+        ImageLoader.Builder(context).components { add(KtorNetworkFetcherFactory()) }.build()
+    }
+    var state by remember {
+        val first = MediaState.start(catalog)
+        mutableStateOf(if (start != null && catalog.tabs.any { it.id == start }) first.open(start) else first)
+    }
     val tab = catalog.tab(state.tab)
     val page = tab.pages.firstOrNull { it.id == state.page() }
     MaterialTheme(colorScheme = darkColorScheme()) {
         Surface(Modifier.fillMaxSize()) {
-            Column {
+            Column(Modifier.safeDrawingPadding()) {
                 Text(state.address(catalog), Modifier.padding(12.dp))
                 Strip {
-                    Choice(tab.favourites.label, page == null) { state = state.openPage(MediaState.FAVOURITES) }
-                    tab.pages.forEach { p -> Choice(p.label, p.id == page?.id) { state = state.openPage(p.id) } }
+                    FilterChip(page == null, { state = state.openPage(MediaState.FAVOURITES) }, { Text(tab.favourites.label) })
+                    tab.pages.forEach { p -> FilterChip(p.id == page?.id, { state = state.openPage(p.id) }, { Text(p.label) }) }
                 }
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+                Column(Modifier.weight(1f).fillMaxWidth()) {
                     if (page == null) {
-                        tab.favourites.rows.forEach { row ->
-                            Text(row.label, style = MaterialTheme.typography.titleMedium)
-                            row.items.forEach { Text(it) }
-                        }
+                        Favourites(platform, dataUrl, tab.id)
                     } else {
-                        if (page.id == "player" || page.id == "stores" || page.id == "pinterest") {
-                            Strip { catalog.engines.forEach { e -> Choice(e.label, e.id == state.engine()) { state = state.useEngine(e.id) } } }
+                        Column(Modifier.padding(horizontal = 12.dp)) {
+                            if (page.groups.isNotEmpty()) {
+                                Strip {
+                                    catalog.engines.forEach { e ->
+                                        FilterChip(e.id == state.engine(), { state = state.useEngine(e.id) }, { Text(e.label) })
+                                    }
+                                }
+                            }
+                            val engine = catalog.engines.firstOrNull { it.id == state.engine() }
+                            val own = page.groups.isEmpty() || engine == null || engine.id == MediaState.WEB
+                            val groups = if (own) page.groups else engine?.groups.orEmpty()
+                            Sources(groups + Group("", page.engines), platform)
                         }
-                        val engine = catalog.engines.firstOrNull { it.id == state.engine() }
-                        val groups = if (page.groups.isEmpty() || engine == null || engine.id == MediaState.WEB) page.groups else engine.groups
-                        Sources(groups, web)
-                        page.engines.forEach { Text(it.name) }
                     }
                 }
-                Strip { catalog.tabs.forEach { t -> Choice(t.label, t.id == tab.id) { state = state.open(t.id) } } }
+                Strip { catalog.tabs.forEach { t -> FilterChip(t.id == tab.id, { state = state.open(t.id) }, { Text(t.label) }) } }
             }
         }
     }
@@ -64,24 +104,152 @@ fun AppRoot(catalog: Catalog, web: Boolean) {
 
 @Composable
 private fun Strip(content: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        content()
-    }
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) { content() }
 }
 
 @Composable
-private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
-    val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-    Text(label, Modifier.clickable(onClick = onClick).padding(8.dp), color = color)
-}
-
-@Composable
-private fun Sources(groups: List<Group>, web: Boolean) {
-    groups.forEach { group ->
-        Text(group.label, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
-        group.sources.forEach { source ->
-            val why = unavailable(source, web)
-            Text(if (why == null) source.name else "${source.name} ($why)")
+private fun Sources(groups: List<Group>, platform: AppPlatform) {
+    val web = platform.target == PlatformTarget.BROWSER
+    LazyColumn {
+        groups.forEach { group ->
+            if (group.label.isNotEmpty()) item { SectionTitle(group.label) }
+            group.sources.forEach { source ->
+                item {
+                    val why = unavailable(source, web)
+                    TextButton(enabled = why == null && source.url.isNotEmpty(), onClick = { platform.actions.openUrl(source.url) }) {
+                        Text(if (why == null) source.name else "${source.name} ($why)")
+                    }
+                }
+            }
         }
     }
+}
+
+/** One tab's own page over its data file. */
+@Composable
+private fun Favourites(platform: AppPlatform, dataUrl: String, tab: String) {
+    val repo = remember { DataRepo(platform, dataUrl) }
+    val scope = rememberCoroutineScope()
+    val file = DATA_FILES.getValue(tab)
+    var content by remember(tab) { mutableStateOf<Section?>(null) }
+    var music by remember(tab) { mutableStateOf<MusicData?>(null) }
+    var failed by remember(tab) { mutableStateOf("") }
+    var query by remember(tab) { mutableStateOf(Query()) }
+    var movie by remember(tab) { mutableStateOf("") }
+    var store by remember { mutableStateOf(MusicStore()) }
+    var folder by remember(tab) { mutableStateOf("") }
+    var opened by remember(tab) { mutableStateOf<Opened?>(null) }
+    var ask by remember(tab) { mutableStateOf<Ask?>(null) }
+    var meta by remember { mutableStateOf<ArtistMeta?>(null) }
+    var stream by remember { mutableStateOf<GenreStream?>(null) }
+
+    LaunchedEffect(tab) {
+        if (tab == "music") store = MusicStore.parse(platform.files.readText(STORE_FILE))
+        val known = repo.load(file) { text ->
+            runCatching {
+                content = section(tab, text)
+                if (tab == "music") music = PageJson.decodeFromString(MusicData.serializer(), text)
+            }.onFailure { failed = it.message.orEmpty() }
+        }
+        if (!known) failed = "no connection and no copy on this device yet"
+    }
+    LaunchedEffect(tab, store.view) {
+        if (tab == "music" && store.view == "chart") {
+            repo.load("genre-stream") { stream = PageJson.decodeFromString(GenreStream.serializer(), it) }
+            repo.load("artist-meta") { meta = PageJson.decodeFromString(ArtistMeta.serializer(), it) }
+        }
+    }
+
+    val shown = content
+    if (shown == null) {
+        Text(if (failed.isEmpty()) "Loading…" else "Could not load $file: $failed", Modifier.padding(24.dp), color = dim())
+        return
+    }
+    val lib = remember(music) { music?.let { library(it) } }
+    val model = music?.let { data -> lib?.let { l -> MusicModel(data, l, store) { next ->
+        store = next
+        scope.launch { platform.files.writeText(STORE_FILE, next.text()) }
+    } } }
+    val taps = Taps(
+        open = { platform.actions.openUrl(it) },
+        playlist = { query = query.copy(playlist = it, q = "") },
+        movie = { movie = it },
+        back = {
+            opened = null
+            query = query.copy(playlist = "")
+        },
+    )
+
+    Column(Modifier.fillMaxSize()) {
+        Text(shown.sub, Modifier.padding(horizontal = 12.dp), color = dim())
+        OutlinedTextField(
+            query.q,
+            { query = query.copy(q = it) },
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            placeholder = { Text(shown.hint) },
+            singleLine = true,
+        )
+        if (model != null) {
+            MusicViews(model.store.view) { view ->
+                opened = null
+                query = query.copy(playlist = "")
+                model.save(model.store.copy(view = view))
+            }
+        }
+        val cards = model == null || model.store.view == "cards"
+        if (shown.chips.isNotEmpty() && cards && opened == null) {
+            Strip {
+                FilterChip(query.section.isEmpty(), { query = query.copy(section = "", playlist = "") }, { Text("All") })
+                shown.chips.forEach { c ->
+                    FilterChip(query.section == c.id, { query = query.copy(section = c.id, playlist = "") }, { Text(c.label) })
+                }
+            }
+        }
+        val open = opened
+        when {
+            model != null && open != null -> {
+                if (open.type == "artist") Text(artistLine(meta, stream, open.ref), Modifier.padding(horizontal = 12.dp), color = dim())
+                TextButton(onClick = { ask = Ask.Menu(open.type, open.ref) }) { Text("⋯ Folders") }
+                Page(openedBlocks(model, open), taps)
+            }
+            model != null && model.store.view == "folders" && query.playlist.isEmpty() -> FoldersView(
+                model, folder, query.q,
+                enter = {
+                    folder = it
+                    query = query.copy(q = "")
+                },
+                open = { type, ref ->
+                    when (type) {
+                        "folder" -> folder = ref
+                        "playlist" -> query = query.copy(playlist = ref, q = "")
+                        else -> opened = Opened(type, ref)
+                    }
+                },
+                ask = { ask = it },
+            )
+            model != null && model.store.view == "chart" -> {
+                val s = stream
+                val m = meta
+                if (s == null || m == null) {
+                    Text("Loading…", Modifier.padding(24.dp), color = dim())
+                } else {
+                    val placed = remember(model.library, m, s) { places(model.library, m, s) }
+                    ChartView(s, placed, query.q) { opened = Opened("artist", it) }
+                }
+            }
+            else -> Page(shown.blocks(query), taps)
+        }
+    }
+    val dialog = ask
+    if (model != null && dialog != null) FolderDialog(model, dialog, folder, { ask = it }, { folder = "" })
+    val detail = if (movie.isEmpty()) null else shown.movie(movie)
+    if (detail != null) MovieSheet(detail, taps.open) { movie = "" }
+}
+
+@Composable
+private fun Page(blocks: List<com.diegonmarcos.cloudmediacenter.pages.Block>, taps: Taps) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp)) { blockItems(blocks, taps) }
 }

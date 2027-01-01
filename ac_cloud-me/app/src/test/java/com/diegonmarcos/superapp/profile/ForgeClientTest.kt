@@ -153,6 +153,24 @@ class ForgeClientTest {
         assertTrue(calls[1].first.startsWith("https://gitea.test/api/v1/repos/owner/vault/raw/Shared/configs/profile-secrets.json?ref=main"))
     }
 
+    /** #2517 the vault moved Shared/ to Secrets/: every file is still read, listed, written and deleted; nothing is recreated under Shared/. */
+    @Test fun declared_shared_paths_follow_the_rename() {
+        val files = hashMapOf("Secrets/configs/devices/galaxy.json" to "{}")
+        val writes = mutableListOf<String>()
+        val c = ForgeClient(github, token, { method, url, _, _ ->
+            val path = url.substringAfter("/contents/").substringBefore("?")
+            if (method != "GET") { writes += "$method $path"; 200 to "{}" }
+            else if (path == "Secrets" || path == "Secrets/configs/devices") 200 to """[{"name":"galaxy.json","path":"Secrets/configs/devices/galaxy.json","sha":"s"}]"""
+            else files[path]?.let { 200 to JSONObject().put("sha", "s").put("content", java.util.Base64.getEncoder().encodeToString(it.toByteArray())).toString() } ?: (404 to "{}")
+        })
+        assertEquals("{}", (c.get("Shared/configs/devices/galaxy.json", "main") as Result.Ok).value.text)
+        assertEquals(1, (c.list("Shared/configs/devices", "main") as Result.Ok).value.size)
+        c.put("Shared/configs/devices/new.json", "x", null, "m", "main")
+        c.delete("Shared/configs/devices/galaxy.json", "s", "m", "main")
+        assertEquals(listOf("PUT Secrets/configs/devices/new.json", "DELETE Secrets/configs/devices/galaxy.json"), writes)
+        assertEquals(null, ForgeClient.renamed("superapp-config.json"))
+    }
+
     @Test fun put_dry_shape_is_the_same_body_on_both_bases() {
         val a = ForgeClient(github, "-").putShape("Shared/configs/devices/galaxy.json", "s", "m", "main")
         val b = ForgeClient(gitea, "-").putShape("Shared/configs/devices/galaxy.json", "s", "m", "main")

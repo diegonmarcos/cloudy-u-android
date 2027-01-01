@@ -6,7 +6,8 @@ data class VCardCode(val section: String, val label: String, val value: String, 
 /** Every code of [card]: the whole contact first (under Contact), then one per entry, in the card's order. */
 fun codes(card: VCard): List<VCardCode> {
     val all = listOf(VCardCode(card.sections.firstOrNull()?.id.orEmpty(), "vCard", card.vcf, card.vcf, "")) +
-        card.entries.map { VCardCode(it.section, title(it.label), if (it.kind == "address" || it.link.isBlank()) it.value else it.link, it.value, "") }
+        card.entries.map { VCardCode(it.section, title(it.label), if (it.kind == "address" || it.link.isBlank()) it.value else it.link, it.value, "") } +
+        card.identity?.docs.orEmpty().map { VCardCode("document", it.label, it.value, it.value, "") }   // #2515 an ID card's documents
     return all.mapIndexed { i, c -> c.copy(file = "qr-" + (i + 1).toString().padStart(2, '0') + "-" + slug(c.label) + ".png") }
 }
 

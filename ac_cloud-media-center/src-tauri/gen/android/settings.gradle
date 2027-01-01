@@ -10,7 +10,7 @@ include ':app'
 def appDir = '../../..'
 def buildJson = new groovy.json.JsonSlurper().parse(file("${appDir}/build.json"))
 buildJson.modules.each { name, _spec ->
-    if (name.startsWith('_')) return
+    if (name.startsWith('_') || _spec?.app == 'kotlin') return   // #2526 the Kotlin app's own (app/)
     include ":${name}"
     project(":${name}").projectDir = file("${appDir}/${_spec?.dir ?: name.replace(':', '/')}")
 }

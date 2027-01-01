@@ -602,6 +602,7 @@ jobs:
           echo "dist is ${size} MB (budget 20 MB)"
           [ "$size" -le "20" ] || { echo "::error::the wasm dist is ${size} MB, over build.json::web.size_budget_mb 20"; exit 1; }
           bash "ac_cloud-wallet/test/test-wallet-web.sh"
+          bash "ac_cloud-wallet/test/test-privacy-2528.sh"
 
       - name: "Screenshot the rendered page (#2484: phone and desktop)"
         if: steps.wasm_gate.outputs.skip != 'true'
