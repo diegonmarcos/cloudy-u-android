@@ -57,9 +57,9 @@ internal fun WalletHomeTab(cards: List<WalletStore.Card>, onOpen: (WalletStore.C
                 }
             }
             ChipRow(Modifier.padding(top = 8.dp)) {
-                Chip("Share") { say(actions.share(fileStem(pro) + ".vcf", "text/vcard", pro.vcf)) }
-                Chip("Full-screen QR") { full = true }
-                Chip("Download .vcf") { say(actions.save(fileStem(pro) + ".vcf", "text/vcard", pro.vcf.encodeToByteArray())) }
+                WalletChip("Share") { say(actions.share(fileStem(pro) + ".vcf", "text/vcard", pro.vcf)) }
+                WalletChip("Full-screen QR") { full = true }
+                WalletChip("Download .vcf") { say(actions.save(fileStem(pro) + ".vcf", "text/vcard", pro.vcf.encodeToByteArray())) }
             }
         }
         cards.filter { it.isTicket && !it.isPastTicket }.minByOrNull { it.eventAt }?.let { next ->
@@ -68,8 +68,8 @@ internal fun WalletHomeTab(cards: List<WalletStore.Card>, onOpen: (WalletStore.C
                 Text("${next.brand} ${next.tagline}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Note("${WalletDates.weekday(next.eventAt)} · ${WalletDates.time(next.eventAt)}")
                 ChipRow {
-                    Chip(if (next.kind == "flight") "Show boarding pass" else "Show ticket") { onOpen(next) }
-                    Chip("Add to calendar") {
+                    WalletChip(if (next.kind == "flight") "Show boarding pass" else "Show ticket") { onOpen(next) }
+                    WalletChip("Add to calendar") {
                         val day = WalletDates.day(next.eventAt)
                         val start = icsStamp(day.year, day.month.ordinal + 1, day.day, WalletDates.time(next.eventAt))
                         say(actions.save(next.id + ".ics", "text/calendar", ics(next.id, "${next.brand} ${next.tagline}", next.eventLocation, start).encodeToByteArray()))
@@ -89,7 +89,7 @@ internal fun WalletHomeTab(cards: List<WalletStore.Card>, onOpen: (WalletStore.C
         }
         Hero {
             Note("Quick IDs")
-            ChipRow { home.quickIds.forEach { quick -> Chip(quick.label) { onQuick(quick) } } }
+            ChipRow { home.quickIds.forEach { quick -> WalletChip(quick.label) { onQuick(quick) } } }
         }
         Hero {
             Note("Expiring soon")

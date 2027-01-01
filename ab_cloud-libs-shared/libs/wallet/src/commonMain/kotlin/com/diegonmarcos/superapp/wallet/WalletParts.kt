@@ -45,7 +45,7 @@ internal val Warn = Color(0xFFFBBF24)
 val LocalWalletSay = staticCompositionLocalOf<(String?) -> Unit> { {} }
 
 @Composable
-fun Chip(label: String, active: Boolean = false, onClick: () -> Unit) {
+fun WalletChip(label: String, active: Boolean = false, onClick: () -> Unit) {
     Text(
         label, color = Color.White, fontSize = 11.sp,
         modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(if (active) Accent else Color(0xFF262633)).clickable(onClick = onClick)
@@ -104,11 +104,11 @@ fun DetailsBar(id: String, rows: List<DetailRow>, actions: VCardActions) {
                     if (masked && revealed != i) "••••••" else row.value, color = Color.White, fontSize = 12.sp,
                     modifier = Modifier.weight(1f).clickable(enabled = masked) { revealed = if (revealed == i) -1 else i }.testTag("value:$id:$i"),
                 )
-                Chip("Copy") { say(actions.copy(row.label, row.value)) }
+                WalletChip("Copy") { say(actions.copy(row.label, row.value)) }
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) {
-            Chip("Copy all") { say(actions.copy("all fields", copyAll(rows))) }
+            WalletChip("Copy all") { say(actions.copy("all fields", copyAll(rows))) }
         }
     }
 }

@@ -74,9 +74,9 @@ internal fun WalletPayTab(
                 Text("${card.brand} · ${card.account}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Note(if (revealed) PayDetails.line(card, pay) else "Card number · expiry · CVV (tap to reveal, 30 s) · limits · freeze · last 5 transactions")
                 ChipRow {
-                    Chip("Reveal") { revealed = true }
+                    WalletChip("Reveal") { revealed = true }
                     // these live in the issuer's app: the wallet holds no card credentials
-                    listOf("Freeze", "Limits", "Transactions", "Open Revolut").forEach { label -> Chip(label) { env.openUrl("https://app.revolut.com/") } }
+                    listOf("Freeze", "Limits", "Transactions", "Open Revolut").forEach { label -> WalletChip(label) { env.openUrl("https://app.revolut.com/") } }
                 }
             }
         }
@@ -101,10 +101,10 @@ fun TransferCard(title: String, rows: List<DetailRow>, actions: VCardActions, on
             }
         }
         ChipRow(Modifier.padding(top = 6.dp)) {
-            Chip("Copy IBAN") { say(actions.copy("IBAN", rows.first().value)) }
-            Chip("Copy all") { say(actions.copy("account", copyAll(rows))) }
-            Chip("QR (EPC)", onClick = onQr)
-            Chip("Share PDF", onClick = onSharePdf)
+            WalletChip("Copy IBAN") { say(actions.copy("IBAN", rows.first().value)) }
+            WalletChip("Copy all") { say(actions.copy("account", copyAll(rows))) }
+            WalletChip("QR (EPC)", onClick = onQr)
+            WalletChip("Share PDF", onClick = onSharePdf)
         }
     }
 }

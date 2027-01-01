@@ -72,7 +72,7 @@ internal fun WalletIdsTab(country: String, focus: String?, cards: List<WalletSto
                 Note("Each document shows a sample image of that document type, marked SAMPLE DOC, with your data in the Show details table; front / back tap to flip.")
                 ChipRow(Modifier.padding(vertical = 4.dp)) {
                     docTypes.forEach { type ->
-                        Chip(type, active = type in chosen) { types = (if (type in chosen) chosen - type else chosen + type).joinToString(",") }
+                        WalletChip(type, active = type in chosen) { types = (if (type in chosen) chosen - type else chosen + type).joinToString(",") }
                     }
                 }
             }
@@ -99,11 +99,11 @@ fun DocumentEntry(doc: DocDecl, rows: List<DetailRow>, actions: VCardActions, lo
         SampleFace(doc, back, Modifier.fillMaxWidth().clickable { back = !back }, load)
         Note(doc.scan)
         ChipRow {
-            Chip("Front", active = !back) { back = false }
-            Chip("Back", active = back) { back = true }
-            Chip("Full screen") { full = true }
-            Chip("Share") { say(actions.share(doc.id + ".txt", "text/plain", copyAll(rows))) }
-            Chip("PDF") { say(actions.save(doc.id + ".pdf", "application/pdf", textPdf(doc.title, rows).encodeToByteArray())) }
+            WalletChip("Front", active = !back) { back = false }
+            WalletChip("Back", active = back) { back = true }
+            WalletChip("Full screen") { full = true }
+            WalletChip("Share") { say(actions.share(doc.id + ".txt", "text/plain", copyAll(rows))) }
+            WalletChip("PDF") { say(actions.save(doc.id + ".pdf", "application/pdf", textPdf(doc.title, rows).encodeToByteArray())) }
         }
         DetailsBar("doc_${doc.id}", rows, actions)
     }

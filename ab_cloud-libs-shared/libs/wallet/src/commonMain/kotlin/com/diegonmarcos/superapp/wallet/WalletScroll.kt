@@ -65,7 +65,7 @@ fun WalletScrollPage(env: WalletEnv, page: String, modifier: Modifier = Modifier
             if (page == "docs") {
                 var country by rememberSaveable { mutableStateOf("all") }
                 ChipRow(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
-                    listOf("all", "eu", "es", "de", "br").forEach { Chip(if (it == "all") "All" else it.uppercase(), active = it == country) { country = it } }
+                    listOf("all", "eu", "es", "de", "br").forEach { WalletChip(if (it == "all") "All" else it.uppercase(), active = it == country) { country = it } }
                 }
                 WalletIdsTab(country, null, cards) {}
                 return@Scroll
@@ -116,8 +116,8 @@ private fun ShareChips(id: String, title: String, rows: List<DetailRow>, actions
     val say = LocalWalletSay.current
     ChipRow(Modifier.padding(top = 6.dp)) {
         first()
-        Chip("Share") { say(actions.share("$id.txt", "text/plain", copyAll(rows))) }
-        Chip("PDF") { say(actions.save("$id.pdf", "application/pdf", textPdf(title, rows).encodeToByteArray())) }
+        WalletChip("Share") { say(actions.share("$id.txt", "text/plain", copyAll(rows))) }
+        WalletChip("PDF") { say(actions.save("$id.pdf", "application/pdf", textPdf(title, rows).encodeToByteArray())) }
     }
 }
 
@@ -136,7 +136,7 @@ private fun PayEntry(card: WalletStore.Card, rows: List<DetailRow>, actions: VCa
     Hero {
         Head(card.brand, card.kind.uppercase())
         Box(Modifier.fillMaxWidth().aspectRatio(1.586f).clickable { full = true }) { WalletCardView(card = card, isExpanded = false, modifier = Modifier.fillMaxSize()) }
-        ShareChips(card.id, card.brand, rows, actions) { Chip("Full screen") { full = true } }
+        ShareChips(card.id, card.brand, rows, actions) { WalletChip("Full screen") { full = true } }
         DetailsBar("pay_${card.id}", rows, actions)
     }
     if (full) Dialog(onDismissRequest = { full = false }) {

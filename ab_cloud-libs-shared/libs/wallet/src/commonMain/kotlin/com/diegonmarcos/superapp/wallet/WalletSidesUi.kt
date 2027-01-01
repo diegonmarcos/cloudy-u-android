@@ -56,7 +56,7 @@ internal fun walletSides(tab: WalletTab): List<WalletSide> = when (tab) {
 @Composable
 internal fun WalletMyRow(tab: WalletTab, side: WalletSide?, onSide: (WalletSide?) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Chip("★ My ${tab.label}", active = side == null) { onSide(null) }
+        WalletChip("★ My ${tab.label}", active = side == null) { onSide(null) }
         Spacer(Modifier.weight(1f))
         walletSides(tab).forEach {
             Icon(
@@ -80,10 +80,10 @@ internal fun WalletSidePage(
         WalletSide.Search -> SearchPage(cards, onOpen, onDocument)
         WalletSide.Scan -> Column(Modifier.fillMaxSize()) {
             Hero { Text("Camera: scan a QR, barcode, document or ticket to add it", color = Color.White, fontSize = 13.sp) }
-            ChipRow(Modifier.padding(horizontal = 14.dp)) { Chip("Scan or import", onClick = onAdd) }
+            ChipRow(Modifier.padding(horizontal = 14.dp)) { WalletChip("Scan or import", onClick = onAdd) }
         }
         WalletSide.Add -> ChipRow(Modifier.fillMaxSize().padding(14.dp)) {
-            listOf("Card", "Pass", "Ticket", "Document").forEach { Chip("+ $it", onClick = onAdd) }
+            listOf("Card", "Pass", "Ticket", "Document").forEach { WalletChip("+ $it", onClick = onAdd) }
         }
         WalletSide.Archive -> CardList(cards.filter { it.isPastTicket || it.isPastBooking }, "Past tickets and stays", onOpen)
         WalletSide.Share -> SharePage(tab)
@@ -153,11 +153,11 @@ private fun SharePage(tab: WalletTab) {
             if (open != title) return@items
             val chosen = rows.filter { it.label !in left }
             Column(Modifier.padding(horizontal = 14.dp)) {
-                ChipRow { rows.forEach { row -> Chip(row.label, active = row.label !in left) { left = if (row.label in left) left - row.label else left + row.label } } }
+                ChipRow { rows.forEach { row -> WalletChip(row.label, active = row.label !in left) { left = if (row.label in left) left - row.label else left + row.label } } }
                 ChipRow(Modifier.padding(top = 8.dp)) {
-                    Chip("Share text") { say(actions.share("$title.txt", "text/plain", copyAll(chosen))) }
-                    Chip("PDF") { say(actions.save("$title.pdf", "application/pdf", textPdf(title, chosen).encodeToByteArray())) }
-                    Chip("QR") { qr = copyAll(chosen) }
+                    WalletChip("Share text") { say(actions.share("$title.txt", "text/plain", copyAll(chosen))) }
+                    WalletChip("PDF") { say(actions.save("$title.pdf", "application/pdf", textPdf(title, chosen).encodeToByteArray())) }
+                    WalletChip("QR") { qr = copyAll(chosen) }
                 }
             }
         }
