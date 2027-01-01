@@ -106,8 +106,8 @@ fun GitPageScreen(
     }
     var source by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(volumes) { if (source.isEmpty() && volumes.isNotEmpty()) source = GitSources.idOf(storage, volumes) }
-    val sourcePrefs = remember { ctx.getSharedPreferences("git_sources", android.content.Context.MODE_PRIVATE) }
-    var excluded by remember { mutableStateOf(sourcePrefs.getStringSet("excluded", null).orEmpty().toSet()) }
+    val sourcePrefs = remember { ctx.getSharedPreferences(GitStorage.PREFS, android.content.Context.MODE_PRIVATE) }
+    var excluded by remember { mutableStateOf(sourcePrefs.getStringSet("sources_excluded", null).orEmpty().toSet()) }
     val volume = volumes.firstOrNull { it.id == source }
     fun selectSource(id: String) {
         source = id
@@ -158,7 +158,7 @@ fun GitPageScreen(
             else -> AnimatedContent(targetState = current, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "git_page", modifier = Modifier.weight(1f)) { selected ->
                 val key = (if (storageRepos == null) "" else "/" + storage.id) + "/" + source + "/" + selected
                 val id = if (selected == GitBlocks.PUBLIC_PAGE) GitBlocks.PUBLIC_PAGE else "me"
-                val toggle: (String) -> Unit = { s -> excluded = if (s in excluded) excluded - s else excluded + s; sourcePrefs.edit().putStringSet("excluded", excluded).apply() }
+                val toggle: (String) -> Unit = { s -> excluded = if (s in excluded) excluded - s else excluded + s; sourcePrefs.edit().putStringSet("sources_excluded", excluded).apply() }
                 when (id) {
                     "me" -> GitReposScreen(git, actions, nextRun, view = GitView.ME, prefs = prefs, storageRepos = storageRepos, storageKey = key,
                         storageMenu = storageMenu, cloneTargets = cloneTargets, selectedStorage = storage, onStorageChanged = { storageRefresh++ },
