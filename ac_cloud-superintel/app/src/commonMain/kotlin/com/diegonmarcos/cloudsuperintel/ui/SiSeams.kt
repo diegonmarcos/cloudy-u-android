@@ -70,6 +70,14 @@ internal expect fun rememberOrList(): OrList
 /** A UTC time as the tables stamp it: date, minutes, "UTC". */
 internal expect fun siStamp(atMs: Long): String
 
+/** The test tags of the Tools section (the pages inside it carry :tools-pages' own). */
+object ToolsTags {
+    const val ROW = "tools_section_row"
+    const val LOADING = "tools_section_loading"
+    const val NO_RUNTIME = "tools_section_no_runtime"
+    const val OPEN = "tools_section_open"
+}
+
 /* The shell's seams. */
 
 /** The Context and API pages' declaration, now and after every update. */
