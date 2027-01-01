@@ -11,7 +11,9 @@ plugins {
     id 'com.android.library'
     id 'org.jetbrains.kotlin.android' apply false
 }
-def web = findProperty('fleet.wasm') == 'true' && findProject(':libs:platform') != null
+// AGP 9 refuses the multiplatform plugin beside com.android.library, and no AGP 9 page compiles this lib: it stays plain Android there
+def agp9 = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0].toInteger() >= 9
+def web = !agp9 && findProperty('fleet.wasm') == 'true' && findProject(':libs:platform') != null
 if (web) {
     apply plugin: 'org.jetbrains.kotlin.multiplatform'
 } else if (project.extensions.findByName('kotlin') == null) {
