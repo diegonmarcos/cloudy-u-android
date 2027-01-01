@@ -1,3 +1,4 @@
+# ─── GENERATED: do not edit — edit 1_cicd/src/scripts/id-maps.py ───
 #!/usr/bin/env python3
 """#2515 the maps of the two universal ID cards: real outlines, simplified and written into `maps` of libs:vcard's vcards.json.
 
