@@ -12,10 +12,6 @@ import com.diegonmarcos.superapp.ai.AiUrlHttp
 fun Agents.rows(declared: List<AgentDecl>, offered: List<AiAgent>): List<AgentDecl> =
     declared + offered.filter { o -> declared.none { it.id == o.id } }.map { AgentDecl(it.id, it.label, it.label.take(1), it.sub, "Fleet gateway my-ai-api (mesh only)", "", it.id, true) }
 
-/** The agents the composer's picker offers: the shared list without the declared agents that are not a gateway mode. */
-fun Agents.composer(all: List<AiAgent>, declared: List<AgentDecl>): List<AiAgent> =
-    all.filter { a -> declared.firstOrNull { it.id == a.id }?.gateway != false }
-
 fun Agents.declared(ctx: Context): List<AgentDecl> = runCatching { parse(AiData.asset(ctx, ASSET)) }.getOrDefault(emptyList())   // served, else the seed
 
 fun Agents.composer(ctx: Context): List<AiAgent> = composer(AiAgents.load(ctx), declared(ctx))

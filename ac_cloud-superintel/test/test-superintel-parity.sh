@@ -95,10 +95,10 @@ for m in ("seven_day", "week_left", "week_est", "day_tokens", "month_tokens", "l
 for need in ("TokenTable(", "AiTags.COST_WEEK", "AiTags.COST_DAILY", "AiTags.COST_MONTHLY", "row.claude", "row.openrouter", "Res.string.cost_refresh", "cost_week", "cfg.columns"):
     if need not in screens: bad.append("P3 AiScreens no longer draws %s of the Cost page" % need)
 shell = code(os.path.join(kt, "ui/SiShell.kt"))
-wins = code(os.path.join(kt, "ui/SiWindows.kt"))
-if "siWindows(aiPages[PAGE_COST])" not in shell or 'PAGE_COST = "cost"' not in shell: bad.append("P3 SiShell does not build the Cost window from the cost page")
+wins = code(os.path.join(cm, "ui/SiWindows.kt"))
+if "siWindows(aiPages[PAGE_COST]) { AiPage(it) }" not in shell or 'PAGE_COST = "cost"' not in shell: bad.append("P3 SiShell does not build the Cost window from the cost page")
 if "windows = windows" not in shell: bad.append("P3 the top-right icons are not wired to the windows")
-if "usage = { _, close -> SiWindow(" not in wins or "AiPage(cost)" not in wins: bad.append("P3 the Cost window does not draw the whole Cost page (AiPage)")
+if "usage = { _, close -> SiWindow(" not in wins or "page(cost)" not in wins: bad.append("P3 the Cost window does not draw the whole Cost page (AiPage)")
 for tag in ("COST", "CONTEXT", "FILES"):
     if "WindowTags.%s" % tag not in wins: bad.append("P3 the %s window is missing" % tag)
 if "asked.section == PAGE_COST" not in shell or "costFromLink" not in shell: bad.append("P3 the SuperApp badge's deep link no longer opens Cost")
@@ -187,7 +187,7 @@ mutant "the page selection is lost"  "sed -i 's/keep.isEmpty() || keep.any { it.
 mutant "Cost page is lost"           "python3 -c \"${PYP}del d['pages']['cost'];json.dump(d,open(p,'w'))\"" "P3 pages.json lost the cost page"
 mutant "a Cost row is lost"          "python3 -c \"${PYP}p='$FX/cost.json';d=json.load(open(p));d['rows']=[r for r in d['rows'] if r['openrouter']!='est_30d'];json.dump(d,open(p,'w'))\"" "P3 cost.json lost the est_30d row"
 mutant "the Daily table is lost"     "sed -i 's/AiTags.COST_DAILY/AiTags.COST_DAILX/g' $KT/ui/AiScreens.kt" "P3 AiScreens no longer draws AiTags.COST_DAILY"
-mutant "the Cost window is hollow"   "sed -i 's/AiPage(cost)/Unit/' $KT/ui/SiWindows.kt" "P3 the Cost window does not draw the whole Cost page"
+mutant "the Cost window is hollow"   "sed -i 's/page(cost)/Unit/' $CM/ui/SiWindows.kt" "P3 the Cost window does not draw the whole Cost page"
 mutant "the badge link is dropped"   "sed -i 's/asked.section == PAGE_COST/asked.section == \"x\"/' $KT/ui/SiShell.kt" "P3 the SuperApp badge's deep link"
 mutant "the top bar ignores windows" "sed -i 's/windows.context(chat)/Unit/' $LIB/../commonMain/kotlin/com/diegonmarcos/superapp/ai/AiForumChat.kt" "P3 the shared top bar does not open the host's window"
 mutant "a chip is dropped"           "sed -i 's/\"perf\",//' ../data/fleet/app/com.diegonmarcos.cloudsuperintel/composer.json" "P4 chip perf left composer.json"

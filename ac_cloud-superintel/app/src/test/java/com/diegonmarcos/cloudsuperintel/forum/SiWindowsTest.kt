@@ -45,7 +45,7 @@ class SiWindowsTest {
                 theme = ForumFixture.theme(dark = true), icon = ForumGlyphs,
                 adminColor = ForumFixture.adminColor(true), zone = ForumFixture.zone, now = ForumFixture.now,
                 sessions = ForumSessions(ForumFixture.sessionList(), current, { current = it.id }, {}),
-                tools = ForumTools(ForumFixture.composerDecl, attach = AiAttachHost(), windows = if (own) siWindows(null) else null),
+                tools = ForumTools(ForumFixture.composerDecl, attach = AiAttachHost(), windows = if (own) siWindows(null) {} else null),
             )
         }
     }

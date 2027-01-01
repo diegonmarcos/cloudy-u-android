@@ -84,11 +84,11 @@ object WindowTags {
 /**
  * #1854 The windows the top-right Cost, Context and Files icons open: a near-full-screen dialog with a title, a one-line subtitle and a
  * close button, over a dense body. Cost carries the whole former Cost page ([cost] is its pages.json spec: Claude and OpenRouter side by
- * side, the Daily and Monthly token tables, the weekly estimate); Context and Files hold sample data for now (labelled), plus the real
+ * side, the Daily and Monthly token tables, the weekly estimate), drawn by [page]; Context and Files hold sample data for now (labelled), plus the real
  * files of the open chat.
  */
-fun siWindows(cost: AiPageSpec?): ForumWindows = ForumWindows(
-    usage = { _, close -> SiWindow(stringResource(Res.string.win_cost), stringResource(Res.string.win_cost_sub), WindowTags.COST, close) { if (cost != null) AiPage(cost) } },
+fun siWindows(cost: AiPageSpec?, page: @Composable (AiPageSpec) -> Unit): ForumWindows = ForumWindows(
+    usage = { _, close -> SiWindow(stringResource(Res.string.win_cost), stringResource(Res.string.win_cost_sub), WindowTags.COST, close) { if (cost != null) page(cost) } },
     context = { chat, close -> SiWindow(stringResource(Res.string.win_context), stringResource(Res.string.win_context_sub), WindowTags.CONTEXT, close) { ContextBody(chat) } },
     files = { chat, close -> SiWindow(stringResource(Res.string.win_files), stringResource(Res.string.win_files_sub), WindowTags.FILES, close) { FilesBody(chat) } },
 )

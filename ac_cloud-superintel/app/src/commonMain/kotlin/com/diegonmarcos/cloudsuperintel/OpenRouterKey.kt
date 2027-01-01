@@ -1,9 +1,7 @@
 package com.diegonmarcos.cloudsuperintel
 
-import android.content.Context
 import com.diegonmarcos.superapp.ai.AiToken
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.superapp.chat.json.*
 
 /**
  * The key of the image flow (an image in or out goes straight to OpenRouter's chat completions): read at the moment of each send from the
@@ -19,18 +17,5 @@ object OpenRouterKey {
         val row = rows.firstOrNull { it.provider.equals(provider, ignoreCase = true) } ?: return AiToken(null, "no $provider key in the private store")
         val v = src.get(cfg.tokenKey.replace("{id}", row.id)) ?: return AiToken(null, "the $provider key is not readable from the private store")
         return AiToken(v)
-    }
-
-    /** The token source of one app: asset read once, the private store asked on every call. */
-    fun source(ctx: Context): () -> AiToken {
-        // #1566 the declaration is a served private dataset, read per call (the last-known-good copy answers offline); not served yet = no key, never a crash.
-        return {
-            val text = AiData.asset(ctx, "ai/apis.json")
-            if (text.isBlank()) AiToken(null, "the APIs declaration is not served yet")
-            else {
-                val cfg = Apis.parse(text)
-                token(cfg, provider(text), PrivateSource.account(ctx, cfg.authority, cfg.method))
-            }
-        }
     }
 }

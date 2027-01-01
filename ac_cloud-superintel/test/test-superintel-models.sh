@@ -56,10 +56,11 @@ for f in NEW:
 if re.search(r"sk-or-|sk-ant-", read(os.path.join(lib, "src/main/assets/ai/models-snapshot.json")) + read(os.path.join(lib, "src/main/assets/ai/model-tabs.json"))): bad.append("M3 a key is baked into the catalogue data")
 
 # M4
-k = code(os.path.join(AK, "OpenRouterKey.kt"))
+CK = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel")
+k = code(os.path.join(CK, "OpenRouterKey.kt"))   # #2490 the rule is commonMain, the read Android's
 if "PrivateSource" not in k or "src.get(" not in k: bad.append("M4 OpenRouterKey does not read the key from the private store")
 if re.search(r"\"sk-|BuildConfig|SharedPreferences|putString|writeText", k): bad.append("M4 OpenRouterKey bakes, stores or writes the key")
-si = code(os.path.join(AK, "SiAi.kt"))
+si = code(os.path.join(CK, "SiAi.kt")) + code(os.path.join(AK, "SiAiAndroid.kt"))
 if "AiTokenSource" not in si or "OpenRouterKey.source(" not in si: bad.append("M4 SiAi does not hand the image flow a per-send token source")
 
 # M5
@@ -121,8 +122,8 @@ mutant "a tab is renamed"         "sed -i 's/\"Audio & Speech\"/\"Audio\"/' $L/m
 mutant "the search loses its API" "sed -i 's#https://openrouter.ai/api/v1/models\"#https://example.invalid/models\"#' $L/model-tabs.json" "M1 the live search is not"
 mutant "an sp literal creeps in"  "echo 'val x = 12.sp' >> $K/AiAttachUi.kt"                                                            "M3 AiAttachUi.kt spells an sp literal"
 mutant "a tab id is spelled"      "echo 'val t = \"frontier\"' >> $K/AiCataloguePages.kt"                                               "M3 AiCataloguePages.kt spells the tab id"
-mutant "a key is baked"           "echo 'val k = \"sk-or-v1-abcdefabcdefabcdef\"' >> ac_cloud-superintel/app/src/main/java/com/diegonmarcos/cloudsuperintel/OpenRouterKey.kt" "M4 OpenRouterKey bakes"
-mutant "the key leaves the store" "sed -i 's/src[.]get(/cfg.get(/g' ac_cloud-superintel/app/src/main/java/com/diegonmarcos/cloudsuperintel/OpenRouterKey.kt" "M4 OpenRouterKey does not read"
+mutant "a key is baked"           "echo 'val k = \"sk-or-v1-abcdefabcdefabcdef\"' >> ac_cloud-superintel/app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/OpenRouterKey.kt" "M4 OpenRouterKey bakes"
+mutant "the key leaves the store" "sed -i 's/src[.]get(/cfg.get(/g' ac_cloud-superintel/app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/OpenRouterKey.kt" "M4 OpenRouterKey does not read"
 mutant "a perms row is dropped"   "python3 -c \"import json;p='ac_cloud-superintel/build.json';d=json.load(open(p));d['perms']['needs'].remove('camera');json.dump(d,open(p,'w'))\"" "M5 attach camera needs perms row camera"
 mutant "the lib asks itself"      "echo 'val r = \"requestPermissions\"' >> $K/AiAttachUi.kt"                                           "M5 AiAttachUi.kt asks for a permission itself"
 mutant "camera loses its gate"    "sed -i 's/\"requires\": true/\"requires\": false/' $L/ai-design.json"                                "M5 Camera is not gated"

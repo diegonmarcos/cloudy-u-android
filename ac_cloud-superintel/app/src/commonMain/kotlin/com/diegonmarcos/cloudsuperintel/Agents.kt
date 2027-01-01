@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudsuperintel
 
+import com.diegonmarcos.superapp.ai.AiAgent
 import com.diegonmarcos.superapp.chat.json.*
 
 /** One agent as assets/agents/agents.json declares it: the shared descriptor fields plus what the Agents page shows (#1939). */
@@ -75,3 +76,7 @@ object ApiAccounts {
         if (a.statusKey.isEmpty()) AgentLive(AgentState.NOT_DEPLOYED)
         else Agents.state(AgentDecl(a.id, a.label, "", "", "", "", a.statusKey, true), health)
 }
+
+/** The agents the composer's picker offers: the shared list without the declared agents that are not a gateway mode. */
+fun Agents.composer(all: List<AiAgent>, declared: List<AgentDecl>): List<AiAgent> =
+    all.filter { a -> declared.firstOrNull { it.id == a.id }?.gateway != false }

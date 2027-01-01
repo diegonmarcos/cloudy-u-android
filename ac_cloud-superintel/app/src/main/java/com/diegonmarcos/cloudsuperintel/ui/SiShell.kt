@@ -218,7 +218,7 @@ fun SiShell() {
         if (pageId == Decl.PAGE_TELEGRAM) openTelegram(activity, telegramUrl) else { section = sectionId; page = pageId }
     }
     // The Cost window (#1854): the top-right icon opens it, and so does the SuperApp's AI badge (below).
-    val windows = remember(aiPages) { siWindows(aiPages[PAGE_COST]) }
+    val windows = remember(aiPages) { siWindows(aiPages[PAGE_COST]) { AiPage(it) } }
     var costFromLink by remember { mutableStateOf(false) }
     // #1543 a deep link (the SuperApp AI badge -> Cost): opened once. Cost is the SI window now (#1854); any other target must be a declared section.
     val asked = SiOpen.pending

@@ -203,6 +203,7 @@ dependencies {
     // #2083 Topics: the fleet's Mattermost client (libs:chat) and Cloud Account's credential client (the login is typed once there).
     implementation project(':libs:chat')
     commonMainImplementation project(':libs:chat')   // #2490 commonMain reads JSON through libs:chat's facade (org.json itself on Android)
+    commonMainImplementation project(':libs:ai')   // #2490 SiAi, the key source and the chat's windows are shared
     commonMainImplementation project(':libs:bottomnav')   // #2490 Decl and CgcLayout are shared
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'   // TopicsModel
     implementation project(':libs:fleet-endpoints-android')

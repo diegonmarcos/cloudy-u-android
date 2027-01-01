@@ -36,7 +36,8 @@ def code(p):
 bj = json.loads(read(os.path.join(app, "build.json")))
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsuperintel")
 cm = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel")   # #2490 the shared half
-decl, shell, ai, main = (code(os.path.join(kt, f)) for f in (os.path.join(cm, "Decl.kt"), "ui/SiShell.kt", "SiAi.kt", "MainActivity.kt"))
+decl, shell, ai, main = (code(os.path.join(kt, f)) for f in (os.path.join(cm, "Decl.kt"), "ui/SiShell.kt", os.path.join(cm, "SiAi.kt"), "MainActivity.kt"))
+ai += code(os.path.join(kt, "SiAiAndroid.kt"))   # #2490 the chats are commonMain, the gateway address is the platform's
 script = code(os.path.join(app, "app/build." + "gradle"))
 manifest = read(os.path.join(app, "app/src/main/AndroidManifest.xml"))
 
@@ -218,8 +219,8 @@ mutant "news data creeps back"         "mkdir -p app/src/main/assets/si && echo 
 mutant "news section creeps back"      "python3 -c \"import json;p='build.json';d=json.load(open(p));d['ui']['sections'].append({'id':'news','label':'News','icon':'rss_feed','pages':[]});json.dump(d,open(p,'w'))\"" "B7 build.json::ui still declares a News section"
 mutant "notebook data is baked again"  "mkdir -p app/src/main/assets/si && echo '{}' > app/src/main/assets/si/notebook.json"                        "B7 assets/si/news.json is still here"
 mutant "refusal line dropped"          "sed -i 's/exactly: {{refusal}}/exactly: nothing/' ../data/fleet/app/com.diegonmarcos.cloudsuperintel/notebook.json"  "B6 the notebook declares no refusal"
-mutant "article spelled in Kotlin"     "echo 'val x = Article(\"https://a\", \"t\", \"\", \"\", \"d\")' >> $KT/SiAi.kt"  "B6 SiAi.kt spells a news article"
-mutant "token read creeps in"          "echo 'val x = revealAiKey' >> $KT/SiAi.kt"                             "B4 SiAi.kt matches revealAiKey"
+mutant "article spelled in Kotlin"     "echo 'val x = Article(\"https://a\", \"t\", \"\", \"\", \"d\")' >> app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/SiAi.kt"  "B6 SiAi.kt spells a news article"
+mutant "token read creeps in"          "echo 'val x = revealAiKey' >> app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/SiAi.kt"                             "B4 SiAi.kt matches revealAiKey"
 mutant "gateway not baked"             "sed -i 's/AI_GATEWAY_URL/NOPE/g' $SCRIPT"                              "B4 the app's build script does not bake"
 mutant "account not visible"           "sed -i 's/com.diegonmarcos.cloudaccount/x.y/' app/src/main/AndroidManifest.xml" "B5 the manifest cannot see Cloud Account"
 mutant "Models leaves the bottom nav"   "python3 -c \"import json;p='build.json';d=json.load(open(p));d['ui']['bottom_nav'].remove('models');json.dump(d,open(p,'w'))\"" "B8 the Models section left the bottom nav"

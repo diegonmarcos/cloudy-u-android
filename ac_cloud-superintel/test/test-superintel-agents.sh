@@ -46,9 +46,9 @@ for a in agents:
 # G2
 if byid.get("agy", {}).get("gateway") is not False: bad.append("G2 Google AGY must be declared gateway:false (not a gateway mode)")
 if any(a.get("gateway") is False for a in agents if a["id"] != "agy"): bad.append("G2 only Google AGY is off the gateway")
-siai = code(os.path.join(kt, "SiAi.kt"))
-if "AiAgents.load" in siai or siai.count("Agents.composer(app)") < 2: bad.append("G2 SiAi must read the composer's agents through Agents.composer (the one declared list)")
 common = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel")
+siai = code(os.path.join(common, "SiAi.kt")); siand = code(os.path.join(kt, "SiAiAndroid.kt"))   # #2490 the chats are commonMain, their agent list is the platform's siAgents
+if "AiAgents.load" in siai + siand or "= Agents.composer(ctx" not in siand or siai.count("siAgents(ctx)") < 2: bad.append("G2 SiAi must read the composer's agents through Agents.composer (the one declared list)")
 ag = code(os.path.join(common, "Agents.kt")) + code(os.path.join(kt, "AgentsAndroid.kt"))   # #2490 the rules are commonMain, the reads Android's
 if "?.gateway != false" not in ag: bad.append("G2 Agents.composer no longer drops the non-gateway agents")
 if 'const val ASSET = "agents/agents.json"' not in ag: bad.append("G2 the declared list is not assets/agents/agents.json")
@@ -132,8 +132,8 @@ mutant "OpenClaw is dropped"          "python3 -c \"${PYA}d['agents']=[a for a i
 mutant "a shared agent is dropped"    "python3 -c \"${PYA}d['agents']=[a for a in d['agents'] if a['id']!='deepseek'];json.dump(d,open(p,'w'))\"" "G1 the shared descriptor's agent deepseek"
 mutant "an agent loses its icon"      "python3 -c \"${PYA}d['agents'][0]['icon']='';json.dump(d,open(p,'w'))\"" "G1 agent hermes lacks icon"
 mutant "AGY becomes a gateway mode"   "python3 -c \"${PYA}[a.update(gateway=True) for a in d['agents'] if a['id']=='agy'];json.dump(d,open(p,'w'))\"" "G2 Google AGY must be declared gateway:false"
-mutant "the composer reads its own list" "sed -i 's/Agents.composer(app)/AiAgents.load(app)/' $KT/SiAi.kt" "G2 SiAi must read the composer's agents"
-mutant "the composer keeps AGY"       "sed -i 's/?.gateway != false/?.gateway == null/' $KT/AgentsAndroid.kt" "G2 Agents.composer no longer drops"
+mutant "the composer reads its own list" "sed -i 's/Agents.composer(ctx.applicationContext)/AiAgents.load(ctx)/' $KT/SiAiAndroid.kt" "G2 SiAi must read the composer's agents"
+mutant "the composer keeps AGY"       "sed -i 's/?.gateway != false/?.gateway == null/' $CK/Agents.kt" "G2 Agents.composer no longer drops"
 mutant "the rows wait for the gateway" "sed -i 's/rows.forEach { d ->/(if (health.second == null) emptyList() else rows).forEach { d ->/' $KT/ui/AgentsPage.kt" "G3 AgentsPage lacks rows.forEach"
 mutant "the status is not layered"    "sed -i 's/Agents.state(d, health.second)/AgentLive(AgentState.REACHABLE)/' $KT/ui/AgentsPage.kt" "G3 AgentsPage lacks Agents.state"
 mutant "a silent gateway empties it"  "sed -i 's/if (health == null) return AgentLive(AgentState.DOWN)/if (health == null) return AgentLive(AgentState.CHECKING)/' $CK/Agents.kt" "G3 a silent gateway must leave"

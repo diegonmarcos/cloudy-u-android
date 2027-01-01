@@ -619,18 +619,18 @@
    "transport": "tests, docs, CI, generators or settings: no runtime call"
   },
   {
-   "path": "ac_cloud-superintel/app/src/main/assets/ai/api-accounts.json",
-   "class": "mention",
-   "app": "Cloud SuperIntel",
-   "transport": "key_ref description"
-  },
-  {
-   "path": "ac_cloud-superintel/app/src/main/java/com/diegonmarcos/cloudsuperintel/OpenRouterKey.kt",
+   "path": "ac_cloud-superintel/app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/OpenRouterKey.kt",
    "class": "key",
    "app": "Cloud SuperIntel",
    "transport": "reads the key per send from a private store",
    "key_source": "OpenRouterKey: the OpenRouter row of Cloud Account's private secret provider, read per send. Cloud Account was retired in #2159 (z_archive/ac_cloud-account), so this source answers no key today; A3 replaces it",
    "switch": "A3 (key source fixed) and A5 SuperIntel"
+  },
+  {
+   "path": "ac_cloud-superintel/app/src/main/assets/ai/api-accounts.json",
+   "class": "mention",
+   "app": "Cloud SuperIntel",
+   "transport": "key_ref description"
   },
   {
    "path": "ac_cloud-superintel/app/src/main/java/com/diegonmarcos/cloudsuperintel/OpenRouterModels.kt",
@@ -640,7 +640,7 @@
    "switch": "A5 catalogue readers done for Cloud SI (gateway first); the public list stays as the fallback"
   },
   {
-   "path": "ac_cloud-superintel/app/src/main/java/com/diegonmarcos/cloudsuperintel/SiAi.kt",
+   "path": "ac_cloud-superintel/app/src/main/java/com/diegonmarcos/cloudsuperintel/SiAiAndroid.kt",
    "class": "direct",
    "app": "Cloud SuperIntel",
    "transport": "image flow: AiOpenRouterBackend chat completions",

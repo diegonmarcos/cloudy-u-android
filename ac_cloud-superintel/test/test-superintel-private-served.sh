@@ -6,14 +6,14 @@
 #      test declarations (fixtures apis.json, cost.json) name com.diegonmarcos.superapp.accountdata as the served ones do
 set -u
 APP="$(cd "$(dirname "$0")/.." && pwd)"
-check() { local a="$1" K="$1/app/src/main/java/com/diegonmarcos/cloudsuperintel"
+check() { local a="$1" K="$1/app/src/main/java/com/diegonmarcos/cloudsuperintel" CM="$1/app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel"
   for f in apis cost; do [ -e "$a/app/src/main/assets/ai/$f.json" ] && echo "S1 $f.json is an APK asset again"; done
   grep -q '"ai/apis.json" to "fleet/superintel-apis"' "$K/AiData.kt" || echo "S2 apis is not mapped to fleet/superintel-apis"
   grep -q '"ai/cost.json" to "fleet/superintel-cost"' "$K/AiData.kt" || echo "S2 cost is not mapped to fleet/superintel-cost"
   grep -q 'FleetData.get(ctx, ds) { t -> t }' "$K/AiData.kt" || echo "S2 AiData does not read the private datasets through FleetData"
   grep -q 'if (it.isBlank()) NotServedPage()' "$K/ui/AiScreens.kt" || echo "S3 the pages do not handle a not-served dataset"
-  grep -q 'text.isBlank()' "$K/OpenRouterKey.kt" || echo "S3 OpenRouterKey does not handle a not-served declaration"
-  grep -rlq 'cloudaccount\.accountdata' "$K" && echo "S4 a main source names the retired Cloud Account door"
+  grep -q 'text.isBlank()' "$K/SiAiAndroid.kt" || echo "S3 OpenRouterKey.source does not handle a not-served declaration"
+  grep -rlq 'cloudaccount\.accountdata' "$K" "$CM" && echo "S4 a main source names the retired Cloud Account door"
   for f in apis cost; do python3 -c 'import json,sys
 def walk(v):
     if isinstance(v, dict): return ([v["authority"]] if isinstance(v.get("authority"), str) else []) + [a for x in v.values() for a in walk(x)]
@@ -28,7 +28,7 @@ mutant() { rm -rf "$T/m"; mkdir -p "$T/m"; cp -r "$APP/app" "$T/m/app"; mkdir -p
   if check "$T/m" | grep -q "$3"; then echo "  PASS: mutant '$1' is red ($3)"; else echo "  FAIL: mutant '$1' stayed green"; FAIL=1; fi; }
 mutant "the asset creeps back" 'echo "{}" > app/src/main/assets/ai/cost.json' "S1"
 mutant "the mapping is dropped" "sed -i 's#\"ai/apis.json\" to \"fleet/superintel-apis\"##' app/src/main/java/com/diegonmarcos/cloudsuperintel/AiData.kt" "S2"
-mutant "the retired door creeps back" "echo '// content://com.diegonmarcos.cloudaccount.accountdata' >> app/src/main/java/com/diegonmarcos/cloudsuperintel/OpenRouterKey.kt" "S4 a main source"
+mutant "the retired door creeps back" "echo '// content://com.diegonmarcos.cloudaccount.accountdata' >> app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/OpenRouterKey.kt" "S4 a main source"
 mutant "a fixture keeps the retired door" "sed -i 's/superapp.accountdata/cloudaccount.accountdata/' test/fixtures/apis.json" "S4 fixtures/apis.json"
-mutant "the blank guard is dropped" "sed -i 's/text.isBlank()/false/' app/src/main/java/com/diegonmarcos/cloudsuperintel/OpenRouterKey.kt" "S3"
+mutant "the blank guard is dropped" "sed -i 's/text.isBlank()/false/' app/src/main/java/com/diegonmarcos/cloudsuperintel/SiAiAndroid.kt" "S3"
 [ "$FAIL" -eq 0 ] && echo "ALL GREEN" || { echo "RED"; exit 1; }

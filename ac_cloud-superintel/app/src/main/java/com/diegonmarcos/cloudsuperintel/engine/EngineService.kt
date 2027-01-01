@@ -7,6 +7,7 @@ import android.os.Binder
 import android.os.IBinder
 import com.diegonmarcos.cloudsuperintel.BuildConfig
 import com.diegonmarcos.cloudsuperintel.OpenRouterKey
+import com.diegonmarcos.cloudsuperintel.source
 import com.diegonmarcos.cloudsuperintel.OpenRouterModels
 import com.diegonmarcos.cloudsuperintel.OpenRouterStore
 import com.diegonmarcos.cloudsuperintel.R
