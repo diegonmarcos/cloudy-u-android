@@ -213,8 +213,8 @@
   "ab_cloud-libs-shared/libs/updater": {
    "ktlint:no-unused-imports": 16
   },
-  "ab_cloud-libs-shared/libs/vcard": {},
   "ab_cloud-libs-shared/libs/usb-drive": {},
+  "ab_cloud-libs-shared/libs/vcard": {},
   "ab_cloud-libs-shared/libs/voice": {
    "ktlint:no-unused-imports": 1
   },
@@ -327,6 +327,7 @@
    "ktlint:no-unused-imports": 42
   },
   "ac_cloud-shopping": {},
+  "ac_cloud-socials": {},
   "ac_cloud-store": {
    "detekt:UnconditionalJumpStatementInLoop": 1,
    "ktlint:no-unused-imports": 2
