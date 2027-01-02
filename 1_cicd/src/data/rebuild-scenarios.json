@@ -3,29 +3,29 @@
   "scenarios": [
     {
       "id": "libs/core (one source file)",
-      "_doc": "#2498 +1 app (ship ceiling +1): the new ac_cloud-inbox app compiles this lib, a real consumer; no trigger list widened. Then +1 more for the new ad_CG-Zirkusverse app, a real consumer too. #2502 -1 app: ac_cloud-kg-store retired into Cloud Search",
+      "_doc": "#2498 +1 app (ship ceiling +1): the new ac_cloud-inbox app compiles this lib, a real consumer; no trigger list widened. Then +1 more for the new ad_CG-Zirkusverse app, a real consumer too. #2502 -1 app: ac_cloud-kg-store retired into Cloud Search. #2527 +1 app (ship ceiling +1): the new ac_cloud-socials app compiles this lib, a real consumer; no trigger list widened. #2517 +1 app (ship ceiling +1): ac_cloud-media-center's Kotlin Multiplatform move added libs:crash and libs:web-core, whose closure uses FleetAlerts.kt, a real consumer.",
       "files": [
         "ab_cloud-libs-shared/libs/core/src/main/java/com/diegonmarcos/superapp/core/FleetAlerts.kt"
       ],
       "expect": {
-        "apps": 23,
+        "apps": 25,
         "libs": 0,
         "rootfs": 0,
-        "ship": 42,
+        "ship": 44,
         "refresh": 0
       }
     },
     {
       "id": "libs/devtools (one source file)",
-      "_doc": "#2498 +1 app (ship ceiling +1): the new ac_cloud-inbox app compiles this lib, a real consumer; no trigger list widened. Then +1 more for the new ad_CG-Zirkusverse app, a real consumer too. #2502 -1 app: ac_cloud-kg-store retired into Cloud Search",
+      "_doc": "#2498 +1 app (ship ceiling +1): the new ac_cloud-inbox app compiles this lib, a real consumer; no trigger list widened. Then +1 more for the new ad_CG-Zirkusverse app, a real consumer too. #2502 -1 app: ac_cloud-kg-store retired into Cloud Search. #2527 +1 app (ship ceiling +1): the new ac_cloud-socials app compiles this lib, a real consumer; no trigger list widened.",
       "files": [
         "ab_cloud-libs-shared/libs/devtools/src/main/java/com/diegonmarcos/superapp/devtools/AppDebugServer.kt"
       ],
       "expect": {
-        "apps": 41,
+        "apps": 42,
         "libs": 0,
         "rootfs": 0,
-        "ship": 42,
+        "ship": 43,
         "refresh": 0
       }
     },
@@ -59,15 +59,15 @@
     },
     {
       "id": "libs/bottomnav (39 consumers via libs:ui-nav-bars, #1360)",
-      "_doc": "#1630 40 -> 42 apps (ship ceiling 41 -> 43): Cloud Chat and Cloud Office link libs:ui-nav-bars for the fleet Configs tail (24e8e5a92, 1bb3090a8), and libs:ui-nav-bars compiles libs:bottomnav, so a bottom-nav edit now rebuilds those two as well. A static lib edit starts every app that compiles it: the count follows the consumers, it is not a widened trigger. #1780 +1 app (ship ceiling +1): the new Cloud Canvas app compiles this lib, a real consumer. #2498 +1 app (ship ceiling +1): the new ac_cloud-inbox app compiles this lib, a real consumer; no trigger list widened. Then +1 more for the new ad_CG-Zirkusverse app, a real consumer too. #2502 -1 app: ac_cloud-kg-store retired into Cloud Search",
+      "_doc": "#1630 40 -> 42 apps (ship ceiling 41 -> 43): Cloud Chat and Cloud Office link libs:ui-nav-bars for the fleet Configs tail (24e8e5a92, 1bb3090a8), and libs:ui-nav-bars compiles libs:bottomnav, so a bottom-nav edit now rebuilds those two as well. A static lib edit starts every app that compiles it: the count follows the consumers, it is not a widened trigger. #1780 +1 app (ship ceiling +1): the new Cloud Canvas app compiles this lib, a real consumer. #2498 +1 app (ship ceiling +1): the new ac_cloud-inbox app compiles this lib, a real consumer; no trigger list widened. Then +1 more for the new ad_CG-Zirkusverse app, a real consumer too. #2502 -1 app: ac_cloud-kg-store retired into Cloud Search. #2527 +1 app (ship ceiling +1): the new ac_cloud-socials app compiles this lib, a real consumer; no trigger list widened.",
       "files": [
         "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavBar.kt"
       ],
       "expect": {
-        "apps": 40,
+        "apps": 41,
         "libs": 0,
         "rootfs": 0,
-        "ship": 41,
+        "ship": 42,
         "refresh": 0
       }
     },
@@ -208,15 +208,15 @@
     },
     {
       "id": "fleet-config policy (libs/fleetconfig-model, one source file)",
-      "_doc": "#825 the manifest parsing + migration policy: the engine APK and its one in-app reader, the SuperApp (it plans the fleet with it). Was every app. #873 libs:core now `api`s this module (the setup provider every app serves), so the other 30 apps compile it too: a push still ships ONE app (the primary consumer, lib-primary-consumers.json) and the rest are picked up by the scheduled fleet refresh (refresh 31 at #873, 33 once bae72bf03 gave keyboard-engines and cloud-office the module too), never per push. #1780 +1 app (ship ceiling +1): the new Cloud Canvas app compiles this lib, a real consumer. #2498 +1 app (ship ceiling +1): the new ac_cloud-inbox app compiles this lib, a real consumer; no trigger list widened. Then +1 more for the new ad_CG-Zirkusverse app, a real consumer too. #2502 -1 app: ac_cloud-kg-store retired into Cloud Search",
+      "_doc": "#825 the manifest parsing + migration policy: the engine APK and its one in-app reader, the SuperApp (it plans the fleet with it). Was every app. #873 libs:core now `api`s this module (the setup provider every app serves), so the other 30 apps compile it too: a push still ships ONE app (the primary consumer, lib-primary-consumers.json) and the rest are picked up by the scheduled fleet refresh (refresh 31 at #873, 33 once bae72bf03 gave keyboard-engines and cloud-office the module too), never per push. #1780 +1 app (ship ceiling +1): the new Cloud Canvas app compiles this lib, a real consumer. #2498 +1 app (ship ceiling +1): the new ac_cloud-inbox app compiles this lib, a real consumer; no trigger list widened. Then +1 more for the new ad_CG-Zirkusverse app, a real consumer too. #2502 -1 app: ac_cloud-kg-store retired into Cloud Search. #2527 +1 app (ship ceiling +1): the new ac_cloud-socials app compiles this lib, a real consumer; no trigger list widened.",
       "files": [
         "ab_cloud-libs-shared/libs/fleetconfig-model/src/main/java/com/diegonmarcos/superapp/fleetconfig/FleetPolicy.kt"
       ],
       "expect": {
-        "apps": 41,
+        "apps": 42,
         "libs": 0,
         "rootfs": 0,
-        "ship": 42,
+        "ship": 43,
         "refresh": 0
       }
     },
