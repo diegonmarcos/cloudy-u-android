@@ -308,7 +308,7 @@ class SearchShellTest {
 
     /**
      * #1161 the shared nav pattern: the first row (no hamburger, breadcrumb title, AI, Profile top-right, Configs), the bottom nav of
-     * the seven declared sections (each item shows its label at rest) and the second row of the section's pages, with the
+     * the five declared sections (each item shows its label at rest) and the second row of the section's pages, with the
      * search field of the page still there and typeable.
      */
     @Test fun theSharedNavPatternRendersWithTheSearchFieldInside() {
@@ -319,7 +319,7 @@ class SearchShellTest {
         for (tag in listOf(Tags.ISLAND, Tags.HOME, Tags.SETTINGS)) compose.onNodeWithTag(tag).assertExists()
         compose.onNodeWithTag(com.diegonmarcos.superapp.bottomnav.TopBarTags.MENU).assertDoesNotExist()
         val ids = com.diegonmarcos.cloudsearch.ui.NAV.bottomNav
-        assertEquals(listOf("scrapers", "research", "cgc", "websearch", "image", "video", "models3d"), ids)
+        assertEquals(listOf("scrapers", "cgc", "websearch", "media", "models3d"), ids)
         compose.onNodeWithTag(com.diegonmarcos.superapp.navbarbottom.BottomTags.BAR).assertExists()
         for (id in ids) compose.onNodeWithTag(Tags.nav(id)).assertExists()
         for (id in listOf("news", "shopping", "brokers")) compose.onNodeWithTag(Tags.nav(id)).assertDoesNotExist()
@@ -331,17 +331,15 @@ class SearchShellTest {
         compose.onNodeWithTag(Tags.SEARCH_BOX).assertTextContains("Matrix", substring = true)
     }
 
-    /** #1472 the parked Media section holds the two verticals that are not a tab of their own. */
-    private val MEDIA_PAGES = listOf("movies", "books")
+    /** Media holds Images, Videos, Movies and Books. */
+    private val MEDIA_PAGES = listOf("image", "video", "movies", "books")
     private val SEARCH_PAGES get() = listOf(state.chatVertical, "engines", "apps", "messages", "code")
 
-    /** The six tabs route, and each shows its second row; the parked sections (off the island, opened through the state) keep theirs. */
-    @Test fun theSixTabsRouteAndKeepTheirTopTabs() {
+    /** The island tabs route, and each shows its second row; the parked sections (off the island, opened through the state) keep theirs. */
+    @Test fun theTabsRouteAndKeepTheirTopTabs() {
         launch()
         val tabs = mapOf(
             "scrapers" to listOf("sitefiles", "apify", "cloudflare", "selfhosted"),   // row 1; #2502 Fetching has its own test
-            "image" to emptyList(),
-            "video" to emptyList(),
             "models3d" to emptyList(),
             "research" to listOf("reports", "models", "agenthub"),
             "cgc" to listOf("cloud_semantic", "cloud_graph", "me_semantic", "me_graph"),
@@ -495,16 +493,16 @@ class SearchShellTest {
         compose.runOnIdle { assertEquals("scrapers", state.section) }
     }
 
-    @Test fun theIslandHoldsTheSevenTabsAndEachOpens() {
+    @Test fun theIslandHoldsTheFiveTabsAndEachOpens() {
         launch()
-        assertEquals(listOf("scrapers", "research", "cgc", "websearch", "image", "video", "models3d"), NAV_IDS)
-        assertEquals(listOf("Web KG Store", "Research", "Cloud CGC", "Search", "Image", "Videos", "3D Models"), NAV_IDS.map { com.diegonmarcos.cloudsearch.ui.NAV.section(it)!!.label })
+        assertEquals(listOf("scrapers", "cgc", "websearch", "media", "models3d"), NAV_IDS)
+        assertEquals(listOf("Web KG Store", "Cloud CGC", "Search", "Media", "3D Models"), NAV_IDS.map { com.diegonmarcos.cloudsearch.ui.NAV.section(it)!!.label })
         for (id in NAV_IDS) {
             compose.goTo(state, id)
             compose.waitForIdle()
             assertEquals(id, state.section)
         }
-        // Media (parked) holds Movies and Books; Search (parked) is the assistant.
+        // Media holds all four; Search (parked) is the assistant.
         compose.goTo(state, "media")
         waitFor(Tags.WEB_STRIP)
         assertEquals(MEDIA_PAGES, NAV_PAGES("media"))
@@ -536,7 +534,7 @@ class SearchShellTest {
 
     /** #1184 the Agents pages are Research's third page. */
     private fun openAgents() {
-        compose.onNodeWithTag(Tags.nav("research")).performClick()
+        compose.goTo(state, "research")
         compose.onNodeWithTag(Tags.subpage("agenthub")).performClick()
         compose.waitForIdle()
     }
@@ -667,7 +665,7 @@ class SearchShellTest {
         com.diegonmarcos.superapp.bottomnav.NavUiPrefs.of(RuntimeEnvironment.getApplication()).setScrollHide(false)
         compose.waitForIdle()
         // Reports lists it, newest first, and opens the detail.
-        compose.onNodeWithTag(Tags.nav("research")).performClick()
+        compose.goTo(state, "research")
         compose.onNodeWithTag(Tags.subpage("reports")).performClick()
         waitFor(com.diegonmarcos.cloudsearch.ui.AgentTags.report("row_" + a.reports.newestFirst().single().id))
         compose.onNodeWithTag(com.diegonmarcos.cloudsearch.ui.AgentTags.report("row_" + a.reports.newestFirst().single().id)).performClick()

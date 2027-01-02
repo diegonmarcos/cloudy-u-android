@@ -76,7 +76,7 @@ fun WalletScrollPage(env: WalletEnv, page: String, modifier: Modifier = Modifier
             val rows = remember(served) { accountRows(account, PrivateValues(served?.text)) }
             var qr by remember { mutableStateOf(false) }
             LazyColumn(Modifier.fillMaxSize().testTag("scroll:$page")) {
-                if (page == "pay") items(payCards(cards, "all"), key = { it.id }) { PayEntry(it, payRows(it, pay), actions) }
+                if (page == "pay") items(payCards(cards), key = { it.id }) { PayEntry(it, payRows(it, pay), actions) }
                 item {
                     val say = LocalWalletSay.current
                     TransferCard(account.title, rows, actions, onQr = { qr = true }) {

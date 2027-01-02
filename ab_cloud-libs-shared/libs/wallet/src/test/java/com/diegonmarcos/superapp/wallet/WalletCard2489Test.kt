@@ -2,6 +2,8 @@ package com.diegonmarcos.superapp.wallet
 
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -83,5 +85,15 @@ class WalletCard2489Test {
         for (text in listOf("Codes", "Sub line", "Tree code", "Plain code", "Card code", "Close")) {
             compose.onNodeWithText(text, useUnmergedTree = true).assertExists()
         }
+    }
+
+    @Test
+    fun `the app's own newer copy of personal qrcodes is what the wallet draws`() {
+        val env = WalletAndroidEnv(RuntimeEnvironment.getApplication()) { "own-copy" }
+        compose.setContent {
+            val served by env.qrManifest()
+            androidx.compose.material3.Text(served?.text ?: "none")
+        }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("own-copy").fetchSemanticsNodes().isNotEmpty() }
     }
 }

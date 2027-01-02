@@ -312,18 +312,18 @@ for field in ("UI_BOTTOM_NAV", "UI_SECTIONS_B64", "UI_DEFAULT_SECTION", "UI_STYL
     if field not in gradle:
         bad.append("S10 app/build.gradle does not bake %s" % field)
 # #1472 the declaration: six island tabs, Scrappers, Research, CGC Search, Image, Videos, 3D Models, then the parked Search (id chat) and
-# Media. Every vertical but the assistant is a page of exactly one of Image, Videos, Media; Search is AI Chat (the assistant vertical),
+# Media. Every vertical but the assistant is a page of Media; Search is AI Chat (the assistant vertical),
 # Engines, Apps, Messages and Code; Research is Reports, Models and Agents (Agents, Runs, Templates, Settings one strip lower); CGC is
 # Cloud CGC and Me CGC, one horizontal_two_rows group each. News, Shopping and Brokers do not exist (S16).
 ui, vs = bj.get("ui") or {}, bj["search"]["verticals"]
 secs = {x.get("id"): x for x in ui.get("sections") or []}
 # #1472 the island is exactly the six tabs; chat and media stay declared as parked sections, off the island
-if ui.get("bottom_nav") != ["scrapers", "research", "cgc", "websearch", "image", "video", "models3d"]:
-    bad.append("S10 ui.bottom_nav is not scrapers, research, cgc, websearch, image, video, models3d")
-if [x.get("id") for x in ui.get("sections") or []][:7] != ui.get("bottom_nav"):
+if ui.get("bottom_nav") != ["scrapers", "cgc", "websearch", "media", "models3d"]:
+    bad.append("S10 ui.bottom_nav is not scrapers, cgc, websearch, media, models3d")
+if [x.get("id") for x in ui.get("sections") or []][:5] != ui.get("bottom_nav"):
     bad.append("S10 ui.sections do not start with the island's items, in order")
-if [secs.get(i, {}).get("label") for i in ui.get("bottom_nav") or []] != ["Web KG Store", "Research", "Cloud CGC", "Search", "Image", "Videos", "3D Models"]:
-    bad.append("S10 the island's labels are not Web KG Store, Research, Cloud CGC, Search, Image, Videos, 3D Models")
+if [secs.get(i, {}).get("label") for i in ui.get("bottom_nav") or []] != ["Web KG Store", "Cloud CGC", "Search", "Media", "3D Models"]:
+    bad.append("S10 the island's labels are not Web KG Store, Cloud CGC, Search, Media, 3D Models")
 # #2502 Web KG Store is two rows: today's four pages, and Fetching, which the build fills from search.sources
 wk = secs.get("scrapers") or {}
 if wk.get("nav_mode") != "horizontal_two_rows" or [(g.get("id"), g.get("pages")) for g in wk.get("groups") or []] != [("scrappers", ["sitefiles", "apify", "cloudflare", "selfhosted"]), ("fetching", ["fetch_all"])]:
@@ -353,10 +353,10 @@ chat_v = [v for v in vs if any(kinds_.get(x) == "assistant" for x in v["subpages
 # #2502 the verticals an API page lists (media apart: those stay the Image, Videos and Media sections') are no section's page
 api_only = {v for k, p in json.load(open(os.environ["KG_JSON"], encoding="utf-8"))["pages"].items() if k != "web_media" for v in p.get("verticals") or []}
 rest_v = [v for v in vs if v not in chat_v and v["id"] not in not_shown and v["id"] not in api_only]
-VSEC = ("image", "video", "media")
+VSEC = ("media",)
 vert_pages = [q for sid in VSEC for q in (secs.get(sid) or {}).get("pages") or []]
 if sorted(q.get("id") for q in vert_pages) != sorted(v["id"] for v in rest_v):
-    bad.append("S10 ui.sections[image, video, media] pages are not search.verticals (less the assistant), each exactly once")
+    bad.append("S10 ui.sections[media] pages are not search.verticals (less the assistant), each exactly once")
 for sid in VSEC:
     if not (secs.get(sid) or {}).get("pages"):
         bad.append("S10 ui.sections[%s] has no vertical" % sid)
@@ -375,7 +375,7 @@ for q in vert_pages:
                 bad.append("S10 ui.sections page %s/%s label differs from search.subpages" % (q.get("id"), z.get("id")))
     elif q.get("pages"):
         bad.append("S10 ui.sections page %s declares a second strip for a vertical with one subpage" % q.get("id"))
-want_v = {"image": ["image"], "video": ["video"], "media": ["movies", "books"]}
+want_v = {"media": ["image", "video", "movies", "books"]}
 for sid, ids in want_v.items():
     if [q.get("id") for q in (secs.get(sid) or {}).get("pages") or []] != ids:
         bad.append("S10 ui.sections[%s] pages are not %s" % (sid, ", ".join(ids)))
@@ -397,6 +397,15 @@ if [q.get("id") for q in rpages] != ["reports", "models", "agenthub"]:
     bad.append("S10 ui.sections[research] pages are not reports, models, agenthub")
 if [z.get("id") for q in rpages if q.get("id") == "agenthub" for z in q.get("pages") or []] != ["agents", "runs", "templates", "settings"]:
     bad.append("S10 ui.sections[research] agenthub pages are not agents, runs, templates, settings")
+# field parity: every page (section/page[/sub]) of before Image and Videos merged into Media is still declared; only an owner removal shrinks this
+PARITY = """scrapers/sitefiles scrapers/apify scrapers/cloudflare scrapers/selfhosted scrapers/fetch_all research/reports research/models research/agenthub research/agenthub/agents research/agenthub/runs research/agenthub/templates research/agenthub/settings cgc/cloud_semantic cgc/cloud_graph cgc/me_semantic cgc/me_graph cgc/cgc_repos media/image media/video models3d/models3d chat/search chat/engines chat/apps chat/messages chat/code media/movies media/books api/web_news api/web_media api/web_shopping api/web_realestate api/web_jobs api/web_business me/me_library cloud/app_binary cloud/app_debug cloud/app_mcp cloud/app_api_data cloud/app_api_debug cloud/repo_code cloud/repo_cgc cloud/repo_mcp cloud/repo_semantic cloud/repo_graph cloud/kg_ask cloud/kg_models cloud/kg_backend phone/phone_apps""".split()
+def paths(pre, pages):
+    for q in pages or []:
+        yield pre + "/" + q.get("id", "")
+        yield from paths(pre + "/" + q.get("id", ""), q.get("pages"))
+have = {x for sid, x_ in secs.items() for x in paths(sid, x_.get("pages"))}
+for gone_page in sorted(set(PARITY) - have):
+    bad.append("S10 parity: page %s is lost" % gone_page)
 if ui.get("default_section") != "scrapers":
     bad.append("S10 ui.default_section is not scrapers, the first tab")
 
@@ -664,14 +673,16 @@ mutate chat-strip-dropped "$J/ui/SearchShell.kt" 's.replace("NavBarTopSecondRow(
 mutate cloud-page-unreachable "$J/ui/SearchShell.kt" 's.replace("else CloudPage(state, state.chatPage)", "else Unit")' "S10 SearchShell does not draw Chat's strip"
 mutate messages-unreachable "$J/ui/CloudPages.kt" 's.replace("\"messages\" -> MessagesPage(state, cloud)", "\"messagez\" -> MessagesPage(state, cloud)")' "S10 CloudPage does not open messages"
 mutate ask-lands-elsewhere "$J/ui/SearchShell.kt" 's.replace("openSection(\"chat\")\n        chatPage = chatVertical", "openSection(\"chat\")")' "S10 SearchState.ask does not open Chat on Search"
-mutate vertical-in-both build.json 's.replace("\"id\": \"books\",\n            \"label\": \"Books\",\n            \"icon\": \"menu_book\"\n          }", "\"id\": \"books\",\n            \"label\": \"Books\",\n            \"icon\": \"menu_book\"\n          },\n          {\n            \"id\": \"image\",\n            \"label\": \"Image\"\n          }")' "S10 ui.sections[image, video, media] pages are not search.verticals"
+mutate vertical-in-both build.json 's.replace("\"id\": \"books\",\n            \"label\": \"Books\",\n            \"icon\": \"menu_book\"\n          }", "\"id\": \"books\",\n            \"label\": \"Books\",\n            \"icon\": \"menu_book\"\n          },\n          {\n            \"id\": \"image\",\n            \"label\": \"Image\"\n          }")' "S10 ui.sections[media] pages are not search.verticals"
 mutate chat-section-dropped build.json 's.replace("\"id\": \"chat\",\n        \"label\": \"Search\"", "\"id\": \"chats\",\n        \"label\": \"Search\"")' "S10 ui.sections[chat] does not open on the assistant vertical"
 mutate section-icon-misspelt build.json 's.replace("\"icon\": \"reports\"", "\"icon\": \"reportz\"", 1)' "S3 ui.sections research icon"
 mutate agents-page-dropped build.json 's.replace("\"id\": \"runs\",", "\"id\": \"run\",", 1)' "S10 ui.sections[research] agenthub pages are not agents, runs, templates, settings"
 mutate cloud-pages-reordered build.json 's.replace("\"id\": \"apps\",\n            \"label\": \"Apps\"", "\"id\": \"appz\",\n            \"label\": \"Apps\"")' "S10 ui.sections[chat] pages after AI Chat"
 mutate agents-debug-op-dropped "$J/debugapi/SearchDebugApi.kt" 's.replace("\"runs\" -> runs(", "\"runz\" -> runs(")' "S7 /api/<group>/runs"
 mutate nav-not-baked app/build.gradle 's.replace("\"UI_SECTIONS_B64\"", "\"UI_SECTIONS\"")' "S10 app/build.gradle does not bake UI_SECTIONS_B64"
-mutate section-reordered build.json 's.replace("\"bottom_nav\": [\n      \"scrapers\",\n      \"research\",", "\"bottom_nav\": [\n      \"research\",\n      \"scrapers\",")' "S10 ui.bottom_nav is not scrapers, research, cgc, websearch, image, video, models3d"
+mutate section-reordered build.json 's.replace("\"bottom_nav\": [\n      \"scrapers\",\n      \"cgc\",", "\"bottom_nav\": [\n      \"cgc\",\n      \"scrapers\",")' "S10 ui.bottom_nav is not scrapers, cgc, websearch, media, models3d"
+mutate parity-image-lost build.json 's.replace("\"id\": \"image\",\n            \"label\": \"Image\"", "\"id\": \"imagez\",\n            \"label\": \"Image\"")' "S10 parity: page media/image is lost"
+mutate parity-agents-lost build.json 's.replace("\"id\": \"templates\"", "\"id\": \"templatez\"")' "S10 parity: page research/agenthub/templates is lost"
 mutate parser-missing "$C/Listing.kt" 's.replace("\"tvmaze\" -> tvmaze(body, source)", "")' "S4 a source uses parser tvmaze"
 mutate dead-parser "$C/Listing.kt" 's.replace("\"tvmaze\" -> tvmaze(body, source)", "\"tvmaze\" -> tvmaze(body, source)\n        \"immo\" -> tvmaze(body, source)")' "S4 Parsers.parse has parser immo"
 mutate app-online "$J/ui/VerticalPages.kt" 's + "\nprivate val u = java.net.URL(\"https://example.org\")\n"' "S5 VerticalPages.kt uses the network"

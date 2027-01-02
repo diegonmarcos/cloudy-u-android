@@ -40,9 +40,9 @@ class WebyServicesRowTest {
         assertEquals(listOf("News", "Media Center", "Social"), l.destinations.map { it.label })
     }
 
-    @Test fun `Social opens the mySocials web page (#1904)`() {
+    @Test fun `Social opens the Cloud Socials app, not the mySocials web page`() {
         val social = Sections.byId("cloud")!!.tileGroups.single { it.title == leisure }.tiles.single { it.label == "Social" }
-        assertEquals("https://diegonmarcos.github.io/mySocials/", social.target)
+        assertEquals("extapp:cloud-socials", social.target)
     }
 
     @Test fun `AGI reads SI | Code Tools | MyTerminal Terminal Termux | Search (#2502 KG Store retired into Cloud Search)`() =

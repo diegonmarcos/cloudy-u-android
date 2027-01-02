@@ -123,6 +123,21 @@ object WalletStore {
     /** All cards. On first read (or version bump) loads entirely from
      *  assets/wallet.json — the single source of truth for all mock data. */
     fun all(env: WalletEnv): List<Card> {
+        return curated(env.walletJson, stored(env))
+    }
+
+    /**
+     * #2528 what the wallet shows of [cards], on a fresh install and an old one alike: the declared `account.card` first, and
+     * none of the records `home.retired` names. The user's own records are untouched.
+     */
+    fun curated(walletJson: String, cards: List<Card>): List<Card> {
+        val root = runCatching { Json.parseToJsonElement(walletJson).jsonObject }.getOrNull() ?: return cards
+        val account = (root["account"] as? JsonObject)?.get("card") as? JsonObject
+        val retired = ((root["home"] as? JsonObject)?.get("retired") as? JsonArray).orEmpty().map { (it as JsonPrimitive).content }.toSet()
+        return (listOfNotNull(account?.let(Card::fromJson)) + cards).distinctBy { it.id }.filterNot { it.id in retired }
+    }
+
+    private fun stored(env: WalletEnv): List<Card> {
         val raw = env.prefs.getString(KEY)
         if (raw == null || env.prefs.getInt(SEED_VERSION_KEY) != SEED_VERSION) {
             val seed = runCatching { parseWalletJsonText(env.walletJson) }.getOrDefault(emptyList())

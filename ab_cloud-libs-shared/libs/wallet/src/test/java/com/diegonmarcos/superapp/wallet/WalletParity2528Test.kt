@@ -46,13 +46,38 @@ class WalletParity2528Test {
         assertEquals(setOf("ID", "Licences", "Health", "Civil", "Tax"), documents.map { it.type }.toSet())
     }
 
+    /** The records the owner ordered off the wallet. */
+    private val removed = setOf("vcard_imported_1", "vcard_profile", "card_general_contactless")
+    private val shown = WalletStore.curated(json, cards)
+
     @Test
-    fun `every record of the old wallet is on a tab`() {
-        val onIds = documents.flatMap { it.records } + undeclaredRecords(cards, documents).map { it.id }
-        val onEvents = cards.filter { it.isTicket || it.isBooking || it.kind in setOf("transit", "gym") }.map { it.id }
-        val reachable = (onIds + onEvents + vcardCards(cards, CountryFilter.All).map { it.id } + payCards(cards, "all").map { it.id }).toSet()
-        assertEquals(emptyList<String>(), before.map { it.id }.filter { it !in reachable })
-        assertEquals(payCards(before, "all").map { it.id }, payCards(cards, "revolut").map { it.id })
+    fun `every record of the old wallet is on a tab, but the three ordered off`() {
+        val onIds = documents.flatMap { it.records } + undeclaredRecords(shown, documents).map { it.id }
+        val onEvents = shown.filter { it.isTicket || it.isBooking || it.kind in setOf("transit", "gym") }.map { it.id }
+        val reachable = (onIds + onEvents + vcardCards(shown, CountryFilter.All).map { it.id } + payCards(shown).map { it.id }).toSet()
+        assertEquals(emptyList<String>(), before.map { it.id }.filter { it !in reachable && it !in removed })
+        assertEquals(emptyList<String>(), shown.map { it.id }.filter { it in removed })
+        assertEquals(listOf("account_transfer") + payCards(before).map { it.id }.filter { it !in removed }, payCards(shown).map { it.id })
+    }
+
+    @Test
+    fun `an install seeded before loses the three, gains the account card once and keeps its own`() {
+        val own = WalletStore.Card(id = "own", kind = "debit", brand = "Own", tagline = "", accent = 0)
+        val once = WalletStore.curated(json, before + own)
+        assertEquals(listOf("account_transfer") + before.map { it.id }.filter { it !in removed } + "own", once.map { it.id })
+        assertEquals(once, WalletStore.curated(json, once))
+    }
+
+    @Test
+    fun `the Account Transfer card lists every provider, empty until served`() {
+        val account = WalletDecl.account(json)
+        assertEquals("Account Transfer", account.title)
+        assertEquals("account_transfer", account.card)
+        val labels = listOf("Revolut · Revtag", "Revolut · link", "PayPal · email", "PayPal · link", "Wise · email", "Wise · Wisetag", "Wise · account")
+        val empty = accountRows(account, none).associate { it.label to it.value }
+        labels.forEach { assertEquals(it, "", empty[it]) }
+        val full = accountRows(account, PrivateValues("""{"account":{"paypal":{"email":"p@example.test"}}}""")).associate { it.label to it.value }
+        assertEquals("p@example.test", full["PayPal · email"])
     }
 
     @Test
@@ -124,7 +149,7 @@ class WalletParity2528Test {
     @Test
     fun `quick ids and the default card name things that exist`() {
         val home = WalletDecl.home(json)
-        assertTrue(cards.any { it.id == home.defaultCard })
+        assertTrue(shown.any { it.id == home.defaultCard })
         val vcards = walletVcards(declaration, null).map { it.id }
         assertTrue(home.vcard in vcards)
         home.quickIds.forEach { q -> assertTrue(q.label, q.vcard in vcards || documents.any { it.id == q.document }) }

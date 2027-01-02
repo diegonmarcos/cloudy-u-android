@@ -27,6 +27,8 @@ the card's own pixels from the owner's card-stack screenshot (the flat physical 
 (neon tubes, clock face, drips, engraving lines, flat slate and network marks). The designs, names and network marks belong to the card
 issuer and networks; no licence is granted.
 
+card_account_transfer.webp: the Account Transfer card, drawn for this app (same licence as the app); no issuer artwork or network mark.
+
 ## Plain images
 
 plain_*.webp: drawn for this app (same licence as the app). Used for events, VCards and the back of the health card, whose public model

@@ -73,7 +73,7 @@ class MainActivity : AppCompatActivity(), WalletHost {
                     KitFragmentHost(R.id.fragment_container, Modifier.fillMaxSize()) { WalletFragment.newInstance() }
                     if (cardOpen) {
                         BackHandler { cardOpen = false }
-                        val env = remember { WalletAndroidEnv(this@MainActivity) }
+                        val env = remember { WalletAndroidEnv(this@MainActivity) { CloudPersonal.qrcodes(applicationContext) } }
                         val profile = remember { ProfilePrefs(this@MainActivity).toWalletProfile() }
                         BusinessCard(env, profile, walletColors(), onClose = { cardOpen = false })
                     }

@@ -49,7 +49,7 @@ class WebSearchTest {
     }
 
     @Test fun theSearchTabIsTheRaisedCentreOfTheIsland() {
-        assertEquals(listOf("scrapers", "research", "cgc", "websearch", "image", "video", "models3d"), NAV.bottomNav)
+        assertEquals(listOf("scrapers", "cgc", "websearch", "media", "models3d"), NAV.bottomNav)
         assertEquals(WEB_SEARCH, NAV.bottomNav[NAV.bottomNav.size / 2])
         assertEquals("Search", NAV.section(WEB_SEARCH)!!.label)
         assertEquals(listOf(WEB_SEARCH), NAV.sections.filter { it.centerEmphasis }.map { it.id })
@@ -113,14 +113,21 @@ class WebSearchTest {
         val ui = declared.getJSONObject("ui")
         fun strings(a: JSONArray) = (0 until a.length()).map { a.getString(it) }
         fun sections(a: JSONArray) = (0 until a.length()).map { a.getJSONObject(it) }
-        assertEquals("the old island, in its order", strings(before.getJSONArray("bottom_nav")), strings(ui.getJSONArray("bottom_nav")) - WEB_SEARCH)
+        // owner order: Research left the island, Image and Videos became one Media item
+        assertEquals("the old island, in its order", listOf("scrapers", "research", "cgc", "image", "video", "models3d"), strings(before.getJSONArray("bottom_nav")))
+        assertEquals(listOf("scrapers", "cgc", "media", "models3d"), strings(ui.getJSONArray("bottom_nav")) - WEB_SEARCH)
         val all = sections(ui.getJSONArray("sections")).filter { it.getString("id") != WEB_SEARCH }
         // #2502 the parked sections of Cloud KG Store's pages come after every one declared before, and nothing else was added
         val kg = com.diegonmarcos.cloudsearch.kg.KgPages.SECTIONS
         assertEquals(kg, all.takeLast(kg.size).map { it.getString("id") })
         val now = all.dropLast(kg.size)
         val old = sections(before.getJSONArray("sections"))
-        assertEquals(old.map { it.getString("id") }, now.map { it.getString("id") })
+        // Image's and Videos' pages are the first two of Media, whole; Research is parked, whole. Nothing else moved or went.
+        fun was(id: String) = old.first { it.getString("id") == id }
+        val media = JSONObject(was("media").toString())
+        media.put("pages", JSONArray(listOf("image", "video", "media").flatMap { sections(was(it).getJSONArray("pages")) }))
+        val expected = listOf(was("scrapers"), was("cgc"), media, was("models3d"), was("research"), was("chat"))
+        assertEquals(expected.map { it.getString("id") }, now.map { it.getString("id") })
         // #2502 Scrappers is Web KG Store in two rows: the new label, mode and groups; every page it had is still there
         now.filter { it.getString("id") == "scrapers" }.forEach {
             assertEquals("Web KG Store", it.getString("label"))
@@ -140,7 +147,7 @@ class WebSearchTest {
                 a.remove(a.length() - 1)
             }
         }
-        old.zip(now).forEach { (a, b) -> assertEquals(a.getString("id"), canonical(a), canonical(b)) }
+        expected.zip(now).forEach { (a, b) -> assertEquals(a.getString("id"), canonical(a), canonical(b)) }
     }
 
     /** A JSON value with its keys sorted, so two declarations compare by content. */

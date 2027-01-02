@@ -102,7 +102,7 @@ private fun WalletContent(modeState: MutableState<WalletMode>, env: WalletEnv, h
 
     val cardsForTab = remember(cards, tab, filters, ticketsSub, ticketsShowArchive, bookingsShowArchive) {
         when (tab) {
-            WalletTab.Pay   -> payCards(cards, filterOf(WalletTab.Pay))
+            WalletTab.Pay   -> payCards(cards)
             WalletTab.IDs     -> idCards(cards, CountryFilter.All)
             WalletTab.Tickets -> when (ticketsSub) {
                 TicketsSubTab.Events   -> cards.filter {
