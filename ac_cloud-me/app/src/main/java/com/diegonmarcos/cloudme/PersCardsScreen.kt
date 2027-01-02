@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
-import android.webkit.WebView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -39,6 +38,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.diegonmarcos.cloudlib.web.CloudWeb
+import com.diegonmarcos.cloudlib.web.WebProfile
 import org.json.JSONObject
 import java.time.LocalDate
 
@@ -81,19 +82,19 @@ fun PersCardsScreen(decl: JSONObject, modifier: Modifier = Modifier) {
             Chip("Fit width") { fit++ }
         }
         val screen = remember(doc) { PersCards.screenHtml(doc, css) }
+        // #2042 the pages' scroll feeds the shell's one hide-on-scroll chrome, like every embedded page
+        val collapse = com.diegonmarcos.superapp.bottomnav.LocalNavChromeCollapse.current
         // a new view per Fit width: the overview zoom is the width fit
         key(fit) {
             AndroidView(
+                // #1371 built by libs:web-core: our own static document, so UNTRUSTED_HTML (no JS, no storage or files, pinch zoom)
                 factory = {
-                    WebView(it).apply {
+                    CloudWeb.create(it, WebProfile.UNTRUSTED_HTML).apply {
                         setBackgroundColor(android.graphics.Color.parseColor("#07030d"))
-                        settings.useWideViewPort = true
-                        settings.loadWithOverviewMode = true
-                        settings.builtInZoomControls = true
-                        settings.displayZoomControls = false
+                        com.diegonmarcos.superapp.bottomnav.ChromeWebScroll.attach(this, collapse)
                     }
                 },
-                update = { v -> if (v.tag != screen) { v.tag = screen; v.loadDataWithBaseURL(null, screen, "text/html", "utf-8", null) } },
+                update = { v -> com.diegonmarcos.superapp.bottomnav.ChromeWebScroll.attach(v, collapse); if (v.tag != screen) { v.tag = screen; v.loadDataWithBaseURL(null, screen, "text/html", "utf-8", null) } },
                 onRelease = { it.destroy() },
                 modifier = Modifier.fillMaxWidth().weight(1f).testTag("pers-cards-pages"),
             )
