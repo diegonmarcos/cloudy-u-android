@@ -29,12 +29,11 @@ import kotlinx.coroutines.delay
 
 private val bankingKinds = setOf("credit", "debit", "virtual_debit")
 
-/** The pay cards under one filter of the strip: all, or those of one issuer or kind the card names. */
-internal fun payCards(cards: List<WalletStore.Card>, filter: String): List<WalletStore.Card> =
+/** The pay cards: the banking records. */
+internal fun payCards(cards: List<WalletStore.Card>): List<WalletStore.Card> =
     cards.filter { !it.isTicket && it.category.isEmpty() && it.kind in bankingKinds }
-        .filter { filter == "all" || "${it.kind} ${it.brand} ${it.tagline}".contains(filter, ignoreCase = true) }
 
-/** #2528 the Pay tab: the card stack, then the account for transfers and the default card's controls. */
+/** #2528 the Pay tab: the card stack (the Account Transfer card first), then the controls of the open card. */
 @Composable
 internal fun WalletPayTab(
     cards: List<WalletStore.Card>,
@@ -47,7 +46,6 @@ internal fun WalletPayTab(
     val served by env.qrManifest()
     val pay by env.payDetails()
     val account = remember(env) { WalletDecl.account(env.walletJson) }
-    val home = remember(env) { WalletDecl.home(env.walletJson) }
     val rows = remember(served) { accountRows(account, PrivateValues(served?.text)) }
     val actions = rememberVCardActions()
     val say = LocalWalletSay.current
@@ -64,13 +62,20 @@ internal fun WalletPayTab(
         Box(Modifier.fillMaxWidth().height(440.dp)) {
             WalletDeck(cards = cards, mode = mode, onModeChange = onModeChange, onAddTap = onAddTap, onOpenVcard = onOpenVcard, showAddTile = true)
         }
-        GroupTitle("Account transfers")
-        TransferCard(account.title, rows, actions, onQr = { qr = true }) {
-            val pdf = textPdf(account.title, rows).encodeToByteArray()
-            say(env.sharePdf("account.pdf", pdf) ?: actions.save("account.pdf", "application/pdf", pdf))
-        }
-        cards.firstOrNull { it.id == ((mode as? WalletMode.Selected)?.cardId ?: home.defaultCard) }?.let { card ->
-            Hero {
+        cards.firstOrNull { it.id == ((mode as? WalletMode.Selected)?.cardId ?: account.card) }?.let { card ->
+            if (card.id == account.card) Hero {
+                Text(account.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                ChipRow {
+                    WalletChip("Copy IBAN") { say(actions.copy("IBAN", rows.first().value)) }
+                    WalletChip("Copy all") { say(actions.copy("account", copyAll(rows))) }
+                    WalletChip("QR (EPC)") { qr = true }
+                    WalletChip("Share PDF") {
+                        val pdf = textPdf(account.title, rows).encodeToByteArray()
+                        say(env.sharePdf("account.pdf", pdf) ?: actions.save("account.pdf", "application/pdf", pdf))
+                    }
+                }
+                DetailsBar("pay_${card.id}", rows, actions)
+            } else Hero {
                 Text("${card.brand} · ${card.account}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Note(if (revealed) PayDetails.line(card, pay) else "Card number · expiry · CVV (tap to reveal, 30 s) · limits · freeze · last 5 transactions")
                 ChipRow {

@@ -137,10 +137,7 @@
       ]},
       {"id": "wallet", "label": "Wallet", "icon": "wallet", "pages": [], "center_emphasis": true},
       {"id": "pay", "label": "Pay", "icon": "pay", "pages": [
-        {"id": "pay_all", "label": "All", "icon": ""},
-        {"id": "pay_revolut", "label": "Revolut", "icon": ""},
-        {"id": "pay_cash", "label": "Cash", "icon": ""},
-        {"id": "pay_crypto", "label": "Crypto", "icon": ""}
+        {"id": "pay_cards", "label": "Cards", "icon": ""}
       ]},
       {"id": "events", "label": "Events", "icon": "events", "background": "dark", "pages": [
         {"id": "tickets", "label": "Tickets", "icon": ""},
@@ -397,6 +394,15 @@
   "background_network": {
     "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
     "stores": [
+      {
+        "id": "personal-qrcodes",
+        "label": "Personal ID data",
+        "path": "no_backup/qrcodes.json",
+        "what": "The last copy of personal/qrcodes read from cloud-me-api (#2528): the values on the ID cards and the account rows.",
+        "refetch_cost": "One request at the next open; the fleet dataset stands until then.",
+        "invalidation": "Replaced by every successful read.",
+        "survives_update": true
+      },
       {
         "id": "webview-http-cache",
         "label": "WebView HTTP cache",

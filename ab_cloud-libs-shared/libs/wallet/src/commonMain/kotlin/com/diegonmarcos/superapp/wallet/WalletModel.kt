@@ -31,7 +31,7 @@ data class QuickId(val label: String, val vcard: String, val document: String)
 
 data class HomeDecl(val vcard: String, val defaultCard: String, val quickIds: List<QuickId>)
 
-data class AccountDecl(val title: String, val dataset: String, val rows: List<Triple<String, String, String>>)
+data class AccountDecl(val title: String, val card: String, val dataset: String, val rows: List<Triple<String, String, String>>)
 
 private fun JsonElement?.obj() = this as? JsonObject ?: JsonObject(emptyMap())
 private fun JsonElement?.list() = (this as? JsonArray).orEmpty()
@@ -69,7 +69,7 @@ object WalletDecl {
 
     fun account(walletJson: String): AccountDecl {
         val a = root(walletJson)["account"].obj()
-        return AccountDecl(a["title"].str(), a["dataset"].str(), a["rows"].list().map { it.jsonArray }.map { Triple(it[0].str(), it[1].str(), it[2].str()) })
+        return AccountDecl(a["title"].str(), a["card"].obj()["id"].str(), a["dataset"].str(), a["rows"].list().map { it.jsonArray }.map { Triple(it[0].str(), it[1].str(), it[2].str()) })
     }
 }
 

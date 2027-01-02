@@ -31,10 +31,14 @@ import com.diegonmarcos.superapp.fleetdata.FleetData
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The phone's side of the wallet: assets, the SharedPreferences it always wrote, the fleet datasets, intents. */
-class WalletAndroidEnv(private val ctx: Context) : WalletEnv {
+/**
+ * The phone's side of the wallet: assets, the SharedPreferences it always wrote, the fleet datasets, intents. [personal] is a newer
+ * copy of personal/qrcodes the app can fetch itself (blocking; null = none): once it answers, it wins over the fleet dataset.
+ */
+class WalletAndroidEnv(private val ctx: Context, private val personal: (() -> String?)? = null) : WalletEnv {
     private val store = ctx.applicationContext.getSharedPreferences("wallet_store", Context.MODE_PRIVATE)
 
     override val prefs: WalletPrefs = object : WalletPrefs {
@@ -87,7 +91,11 @@ class WalletAndroidEnv(private val ctx: Context) : WalletEnv {
     @Composable
     override fun qrManifest(): State<Served?> = produceState<Served?>(null, ctx) {
         value = withContext(Dispatchers.IO) { Served(QrcodesData.manifestText(ctx)) }
-        FleetData.observe(ctx, QrcodesData.DATASET) { it }.collect { text -> if (text != null) value = Served(text) }
+        var own = false
+        launch {
+            withContext(Dispatchers.IO) { personal?.invoke() }?.let { own = true; value = Served(it) }
+        }
+        FleetData.observe(ctx, QrcodesData.DATASET) { it }.collect { text -> if (text != null && !own) value = Served(text) }
     }
 
     override val hasSystemBack = true
