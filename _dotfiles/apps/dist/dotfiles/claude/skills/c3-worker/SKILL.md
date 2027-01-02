@@ -34,7 +34,7 @@ Run read-only git with GIT_OPTIONAL_LOCKS=0. Every generator run also goes insid
 
 ## Safety
 - Never pkill -f or pgrep -f; never glob-delete in /tmp or /dev/shm. Never print secrets; list env NAMES only; no credentials on command lines (the no-env-dump hook blocks docker inspect without a safe --format, and blocks printing $SECRET vars). A refused permission (auto-mode denial or hook block) means stop that action and report it; never route around it.
-- Fleet access: the cloudy-all-mcp router (search_tools / describe_tool / call_tool, e.g. fleet.vm.ssh_exec). Mesh first.
+- Fleet access: the cloudy-all-mcp router (search_tools / describe_tool / call_tool, e.g. fleet.vm.ssh_exec). Mesh first. Search it first, on every task, before any workaround (rules/tools-first.md, hard rule 0).
 - ADB stays OFF (owner decision): every feature needs a no-adb path.
 
 ## Tickets

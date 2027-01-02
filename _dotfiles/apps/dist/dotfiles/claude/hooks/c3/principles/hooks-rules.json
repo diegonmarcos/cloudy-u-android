@@ -41,6 +41,7 @@
       "fragment": "hooks-fragments/cgc-query-first.md",
       "reason": "one line per prompt: reach for the code graph before assuming"
     },
+    {"id": "inject-router-first-userpromptsubmit", "level": "inject", "category": "arch-guessing", "tiers": ["UserPromptSubmit"], "fragment": "hooks-fragments/router-first.md", "reason": "one line per prompt: search the C3 MCP Router for a tool before any workaround or 'not available' (rules/tools-first.md)"},
     {
       "id": "allow-npm-readonly",
       "level": "allow",

@@ -21,7 +21,7 @@ the nudge is PostToolUse. The guard is **fail-closed** (unreadable registry ⇒ 
 | deny | 8 | PreToolUse:Bash |
 | warn | 34 | PreToolUse:Bash |
 | nudge | 1 | PostToolUse |
-| inject | 4 | PreToolUse:Bash, SessionStart, UserPromptSubmit |
+| inject | 5 | PreToolUse:Bash, SessionStart, UserPromptSubmit |
 
 Irreversible rules (audit-first when relaxing anything):
 
@@ -117,4 +117,5 @@ Irreversible rules (audit-first when relaxing anything):
 | `inject-principles-oneline` | `hooks-fragments/principles-oneline.md` | PreToolUse:Bash |
 | `inject-principles-compact-sessionstart` | `hooks-fragments/principles-compact.md` | SessionStart |
 | `inject-cgc-query-first-userpromptsubmit` | `hooks-fragments/cgc-query-first.md` | UserPromptSubmit |
+| `inject-router-first-userpromptsubmit` | `hooks-fragments/router-first.md` | UserPromptSubmit |
 | `inject-memory-system-sessionstart` | `hooks-fragments/memory-system.md` | SessionStart |
