@@ -5311,7 +5311,7 @@
         ]
       },
       {
-        "matcher": "Bash|mcp__cloudy-all-mcp__call_tool",
+        "matcher": "Bash|mcp__cloudy-all-mcp__call_tool|mcp__plugin_c3-infra_cloudy-all-mcp__call_tool",
         "hooks": [
           {
             "type": "command",

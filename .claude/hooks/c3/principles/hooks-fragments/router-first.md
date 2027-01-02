@@ -1,0 +1,1 @@
+Tools first: before any task, search the C3 MCP Router (cloudy-all-mcp: search_tools -> describe_tool -> call_tool) for the tool you need; on an empty search check its marketplace (list_servers) before calling a capability missing (rules/tools-first.md).

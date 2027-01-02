@@ -7,6 +7,7 @@ description: Owner rules for ANY fleet, Android app, CI, GitHub Actions, backlog
 Hard rules first, index last. Each rule has a one-line why in `rules/*.md` (read the file for your topic on demand). Guards are named where one exists: `hooks/` scripts block at tool-call time, `scripts/guard.sh` checks this plugin in CI.
 
 ## Hard rules (every session, every agent)
+0. **Tools first: every task starts by searching the C3 MCP Router `cloudy-all-mcp` (search_tools, describe_tool, call_tool) for the tool it needs, before any shell workaround, script or raw curl, and nothing is called missing before a search came back empty.** The router fronts every MCP the owner declares (Cloud Me holds the directory, Cloud SuperIntel > Context shows it); it is a search tool, never a tool list, and it is the only MCP server any session or agent loads (rules/tools-first.md). Why: an unsearched tool looks exactly like a missing one, and loading the backends costs about 45k tokens per agent. Guard: router-first reminder hook, test-claude-sot.sh router-only and plugin checks.
 1. Main only. No branches, no PRs; commit and push straight to main. Why: owner order, branches rot. Guard: hooks no-branch-create, main-only-push. Every agent works in its own detached worktree and pushes HEAD:main; staging is by explicit path only (rules/agents.md; hook no-git-add-all).
 2. Never print or hardcode a secret; secrets files stay encrypted; no credentials as CLI args. Why: logs and transcripts leak. Guard: hook no-secrets-commit.
 3. Never quote the owner verbatim in commits, comments, specs or tickets; neutral third-person prose. Why: publication rule. Guard: none.
@@ -33,6 +34,7 @@ The plugin is split into profiles (rules/plugin-profiles.md): with an `agent_id`
 
 | File | Profile | Topic |
 |---|---|---|
+| rules/tools-first.md | shared | the C3 MCP Router first on every task: search, describe, call; router only; where the MCP directory is declared |
 | rules/declarative.md | shared | source of truth, generated copies, lifecycle, submodules |
 | rules/addressing.md | shared | mesh vs public, c3-pvt/c3-pub, mesh namespace, vault, exposure |
 | rules/ci.md | shared | CI-only builds, Gradle, GHA tools, emulator tests |

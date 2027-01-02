@@ -1,1 +1,1 @@
-Don't make assumptions — query cloud-cgc-* (Code Graph Context: cloud-cgc-pub-mcp / cloud-cgc-pvt-mcp) for Semantic search and GraphRAG KGC before reasoning about architecture.
+Don't make assumptions: query the code graphs through the C3 MCP Router (search_tools 'code graph', then call_tool code.pub.* / code.pvt.*: semantic search, Octocode, GraphRAG knowledge) before reasoning about architecture.

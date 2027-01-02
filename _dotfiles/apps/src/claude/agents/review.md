@@ -1,7 +1,7 @@
 ---
 name: review
 description: Adversarial verifier. Give it a claim, finding, or diff — it tries to REFUTE it with evidence and returns CONFIRMED or REFUTED with proof. Read-only.
-tools: Read, Grep, Glob, Bash, SendMessage, mcp__cloudy-all-mcp
+tools: Read, Grep, Glob, Bash, SendMessage, mcp__cloudy-all-mcp, mcp__plugin_c3-infra_cloudy-all-mcp
 model: sonnet
 effort: medium
 ---

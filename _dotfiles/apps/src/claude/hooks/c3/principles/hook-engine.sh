@@ -216,7 +216,8 @@ if [ "$MODE" = "nudge" ]; then
     STATE="${TMPDIR:-/tmp}/claude-graph-nudge-${SID}"
 
     case "$TOOL" in
-        "$RESET_PREFIX"*|mcp__cloudy-cgc-*|mcp__cloud-me-cgc-*) printf '0' > "$STATE" 2>/dev/null || true; exit 0 ;;
+        # the code graphs sit behind the C3 MCP Router now (#2110, tools-first): a router call (repo .mcp.json name or the plugin-namespaced name) counts as a graph query
+        "$RESET_PREFIX"*|mcp__cloudy-cgc-*|mcp__cloud-me-cgc-*|mcp__*cloudy-all-mcp__*) printf '0' > "$STATE" 2>/dev/null || true; exit 0 ;;
     esac
     # Only tools in meta.nudge_count_tools advance the counter.
     if ! jq -e --arg t "$TOOL" '.meta.nudge_count_tools | index($t)' "$RULES" >/dev/null 2>&1; then
@@ -230,7 +231,7 @@ if [ "$MODE" = "nudge" ]; then
 
     if [ "$count" -ge "$THRESHOLD" ]; then
         printf '0' > "$STATE" 2>/dev/null || true
-        jq -nc --arg ctx "REMINDER (FIRE rule 6): ${THRESHOLD} file reads/searches with no cloud-cgc-* query. Before reasoning about architecture, use octocode_graphrag / octocode_search / knowledge_* / c3_* — don't read-5-files-and-guess-the-6th." \
+        jq -nc --arg ctx "REMINDER (FIRE rule 6): ${THRESHOLD} file reads/searches with no code-graph query. Before reasoning about architecture, search the C3 MCP Router (search_tools 'code graph', then call_tool code.pub.* / code.pvt.*: graph search, Octocode, knowledge) — don't read-5-files-and-guess-the-6th." \
           '{hookSpecificOutput:{hookEventName:"PostToolUse",additionalContext:$ctx}}' 2>/dev/null || true
     else
         printf '%s' "$count" > "$STATE" 2>/dev/null || true

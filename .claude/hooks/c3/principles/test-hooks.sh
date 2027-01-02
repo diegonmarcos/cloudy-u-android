@@ -62,7 +62,8 @@ printf '%s' "$out" | grep -q 'Memory System' && ok || bad "inject SessionStart m
 out="$(printf '{}' | bash "$ENGINE" inject PreToolUse)"
 printf '%s' "$out" | jq -e '.hookSpecificOutput.additionalContext|length>0' >/dev/null 2>&1 && ok || bad "inject PreToolUse not valid JSON additionalContext"
 out="$(printf '{}' | bash "$ENGINE" inject UserPromptSubmit)"
-printf '%s' "$out" | grep -q 'cloud-cgc' && ok || bad "inject UserPromptSubmit missing the cloud-cgc query-first pointer"
+printf '%s' "$out" | grep -q 'code graphs through the C3 MCP Router' && ok || bad "inject UserPromptSubmit missing the code-graph query-first pointer"
+printf '%s' "$out" | grep -q 'Tools first: before any task, search the C3 MCP Router' && ok || bad "inject UserPromptSubmit missing the router-first line (tools-first)"
 
 echo "## nudge: 5th read fires, mcp resets ##"
 SID="t-$$"; ST="${TMPDIR:-/tmp}/claude-graph-nudge-$SID"; rm -f "$ST"
@@ -74,6 +75,15 @@ done
 nfire Read >/dev/null; nfire Read >/dev/null
 nfire mcp__cloud-cgc-pub-mcp__cgc_octocode_search >/dev/null
 [ -z "$(nfire Read | jq -r '.hookSpecificOutput.additionalContext // ""' 2>/dev/null)" ] && ok || bad "nudge not reset by cloud-cgc call"
+for i in 1 2 3 4; do nfire Read >/dev/null; done
+nfire mcp__cloudy-all-mcp__call_tool >/dev/null
+[ -z "$(nfire Read | jq -r '.hookSpecificOutput.additionalContext // ""' 2>/dev/null)" ] && ok || bad "nudge not reset by a C3 MCP Router call"
+for i in 1 2 3; do nfire Read >/dev/null; done
+nfire mcp__plugin_c3-infra_cloudy-all-mcp__search_tools >/dev/null
+[ -z "$(nfire Read | jq -r '.hookSpecificOutput.additionalContext // ""' 2>/dev/null)" ] && ok || bad "nudge not reset by the plugin's C3 MCP Router"
+for i in 1 2 3; do nfire Read >/dev/null; done   # the read above counted 1: 1+3 = 4, the next read is the 5th
+nfire mcp__cloud-infra-mcp__infra_devops >/dev/null
+[ -n "$(nfire Read | jq -r '.hookSpecificOutput.additionalContext // ""' 2>/dev/null)" ] && ok || bad "nudge reset by a non-graph, non-router backend call (mutant guard)"
 rm -f "$ST"
 
 echo "## CLAUDE.md stub: no duplication, plugin owns all injected content ##"
@@ -124,6 +134,12 @@ known=""
 for tpl in "$SOT_DIR/mcp.termux.json.tpl" "$SOT_DIR/mcp.desktop.json.tpl"; do
     [ -f "$tpl" ] || continue
     known="$known$(jq -r '.mcpServers|keys[]' "$tpl" 2>/dev/null)
+"
+done
+# a plugin's own MCP server is named mcp__plugin_<plugin>_<server>__<tool>: known only when that plugin declares the server
+for pj in "$SOT_DIR"/cloud-marketplace/*/.claude-plugin/plugin.json; do
+    [ -f "$pj" ] || continue
+    known="$known$(jq -r '.name as $p | (.mcpServers // {}) | keys[] | "plugin_\($p)_\(.)"' "$pj" 2>/dev/null)
 "
 done
 known="$(printf '%s' "$known" | grep -v '^$' | sort -u)"

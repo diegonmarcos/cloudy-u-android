@@ -1,7 +1,7 @@
 ---
 name: explore
 description: Fast read-only scout. Use to find files, symbols, configs, or answer "where is X / which files do Y" across any repo. Returns locations + minimal excerpts, never edits.
-tools: Read, Grep, Glob, Bash, SendMessage, mcp__cloudy-all-mcp
+tools: Read, Grep, Glob, Bash, SendMessage, mcp__cloudy-all-mcp, mcp__plugin_c3-infra_cloudy-all-mcp
 model: sonnet
 effort: medium
 ---
