@@ -12,7 +12,8 @@ def groups(d): return next(s for s in d["ui"]["sections"] if s["id"] == "cloud")
 # #2503 re-pinned for one change: the AGI tile ai-chat (a bare Telegram link) left (test-agi-tiles.sh)
 # #2502 re-pinned for one change: the AGI tile kg-store left with its app (the digest is the previous rows less that one tile)
 # Re-pinned for one change (owner order): the Social tile opens extapp:cloud-socials, was the mySocials web URL (the digest with that URL put back is the previous pin)
-OTHERS = "da37e8431fdce6548dc6ccf9bb3f3ce5481acfdd1b3faaf489851bf8092d319c"
+# Re-pinned for one change (owner order): the Social tile draws ic_socials, the Cloud Socials glyph, was ic_sparkles (the digest with that icon put back is the previous pin)
+OTHERS = "ae9c10774a023b33e621c11c7aeba4718cde0152f66d3e50b1b7e075101c050a"
 MOVED = "e19d3b820a113ab74e0dc8fd6bf7e820e48f5c60260634d9e70d65456f021dcc"
 def digest(x): return hashlib.sha256(json.dumps(x, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 def check(d):
@@ -37,6 +38,7 @@ mut("Browser back in Data", lambda g: g["Data"].insert(1, g["Primary"].pop(0)))
 mut("Browser not first", lambda g: g["Primary"].insert(1, g["Primary"].pop(0)))
 mut("another tile dropped", lambda g: g["Data"].pop(0))
 mut("Social back on the mySocials web URL", lambda g: next(t for t in g["Services \u00b7 Leisure"] if t.get("id") == "social").update(target="https://diegonmarcos.github.io/mySocials/"))
+mut("Social back on the sparkles icon", lambda g: next(t for t in g["Services \u00b7 Leisure"] if t.get("id") == "social").update(icon="ic_sparkles"))
 mut("the moved tile loses its target", lambda g: g["Primary"][0].pop("target"))
 print("== RESULT: %d failed ==" % len(fails))
 sys.exit(1 if fails else 0)

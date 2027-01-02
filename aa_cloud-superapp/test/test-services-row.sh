@@ -23,13 +23,13 @@ check() {
   eq "exactly Money, Health, Real Estate, Jobs & Business, City Mobility, Transports, Hotels are the City coming_soon placeholders (#1806)" "$(jq -r "$C | [.tiles[] | select(.coming_soon == true) | .label] | join(\",\")" "$bj")" "Money,Health,Real Estate,Jobs & Business,City Mobility,Transports,Hotels"
   eq "exactly Events and Games are the Leisure coming_soon placeholders (#1806)" "$(jq -r "$L | [.tiles[] | select(.coming_soon == true) | .label] | join(\",\")" "$bj")" "Events,Games"
   eq "placeholders have no target and no icon-less entry" "$(jq -r "[($C), ($L)] | map(.tiles[] | select(.coming_soon == true) | (.target // \"\") + (.icon // \"?\" | if . == \"?\" then \"?\" else \"\" end)) | join(\"\")" "$bj")" ""
-  eq "Social is a tile of Leisure with an icon, opening the Cloud Socials app" "$(jq -r "$L | .tiles[] | select(.id == \"social\") | .target + \" \" + (.icon // \"NOICON\")" "$bj")" "extapp:cloud-socials ic_sparkles"
+  eq "Social is a tile of Leisure with an icon, opening the Cloud Socials app" "$(jq -r "$L | .tiles[] | select(.id == \"social\") | .target + \" \" + (.icon // \"NOICON\")" "$bj")" "extapp:cloud-socials ic_socials"
   eq "no fleet app or external app was invented for the placeholders" "$(jq -r '[.ui.external_apps[] | select(.id | test("events|mobility|jobs"))] | length' "$bj")$(jq -r '[.apps[]? | select(.id | test("^(events|mobility|jobs)$"))] | length' "$FLEET")" "00"
   eq "Search and KG Store left Services (no Services group lists them) and sit in AGI" "$(jq -r "[$G | select(.title | startswith(\"Services\")) | .tiles[] | select(.label == \"Search\" or .label == \"KG Store\")] | length" "$bj")$(jq -r "$A | [.tiles[] | select(.label == \"Search\" or .label == \"KG Store\")] | length" "$bj")" "01"
   eq "News left Data (renamed from 'Data Apps', #1627)" "$(jq -r "$G | select(.title == \"Data\") | [.tiles[] | select(.label == \"News\")] | length" "$bj")" "0"
   eq "the Shopping app resolves in ui.external_apps" "$(jq -r '[.ui.external_apps[] | select(.id == "cloud-shopping") | .install_package] | join(",")' "$bj")" "com.diegonmarcos.cloudshopping"
   eq "Store > Cloud > Apps groups Shopping under Services · City" "$(jq -r '.app_categories[] | select(.label == "Services · City") | .members | join(",")' "$fleet")" "shopping"
-  eq "Store > Cloud > Apps groups News and Media Center under Services · Leisure" "$(jq -r '.app_categories[] | select(.label == "Services · Leisure") | .members | join(",")' "$fleet")" "news,media-center"
+  eq "Store > Cloud > Apps groups News, Media Center and Socials under Services · Leisure (owner order)" "$(jq -r '.app_categories[] | select(.label == "Services · Leisure") | .members | join(",")' "$fleet")" "news,media-center,socials"
   eq "Store > Cloud > Apps groups Search under AGI (#1902)" "$(jq -r '.app_categories[] | select(.label == "AGI") | [.members[] | select(. == "search" or . == "kg-store")] | join(",")' "$fleet")" "search"
   eq "Data (renamed from 'Data Apps', #1627) no longer lists news in the Store" "$(jq -r '.app_categories[] | select(.label == "Data") | .members | index("news")' "$fleet")" "null"
 }
@@ -48,6 +48,8 @@ mut "Shopping tile retargeted" '(.ui.sections[] | select(.id == "cloud") | .tile
 mut "Jobs placeholder made live" '(.ui.sections[] | select(.id == "cloud") | .tile_groups[] | select(.title == "Services · City") | .tiles[] | select(.label == "Jobs & Business") | .coming_soon) = false'
 mut "Social retargeted" '(.ui.sections[] | select(.id == "cloud") | .tile_groups[] | select(.title == "Services · Leisure") | .tiles[] | select(.id == "social") | .target) = "page:phone/apps"'
 mut "Social back on the web URL" '(.ui.sections[] | select(.id == "cloud") | .tile_groups[] | select(.title == "Services · Leisure") | .tiles[] | select(.id == "social") | .target) = "https://diegonmarcos.github.io/mySocials/"'
+mut "Social tile back on the sparkles icon" '(.ui.sections[] | select(.id == "cloud") | .tile_groups[] | select(.title == "Services · Leisure") | .tiles[] | select(.id == "social") | .icon) = "ic_sparkles"'
+jq '(.app_categories[] | select(.label == "Services · Leisure") | .members) -= ["socials"] | (.app_categories[] | select(.label == "Communication") | .members) += ["socials"]' "$FLEET" > "$W/fleet.json"; ( check "$BJ" "$W/fleet.json" ) >"$W/out" 2>&1; if grep -q FAIL "$W/out"; then ok "mutant 'Socials back under Communication in the Store' is red"; else bad "mutant 'Socials back under Communication in the Store' stayed green"; fi
 mut "Search back in Services" '(.ui.sections[] | select(.id == "cloud") | .tile_groups[] | select(.title == "Services · Leisure") | .tiles) += [{"id":"search","label":"Search","target":"extapp:cloud-search"}]'
 mut "Shopping app unresolved"  '(.ui.external_apps) |= map(select(.id != "cloud-shopping"))'
 echo; echo "== RESULT: $PASS passed, $FAIL failed =="

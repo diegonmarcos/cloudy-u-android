@@ -3,7 +3,8 @@
     "_doc": "The launcher icon, generated from this declaration by 1_cicd/src/scripts/cloud-android-launcher-icons.py (pattern + category colours + glyphs in 1_cicd/src/data/launcher-icons.json). Never edit the generated res files.",
     "glyph": "groups",
     "category": "comms",
-    "res": "app/src/main/res"
+    "res": "app/src/main/res",
+    "tile": "ic_socials"
   },
   "name": "cloud-socials",
   "display_name": "Cloud Socials",
