@@ -62,10 +62,13 @@ class StoreDownloadingRowTest {
         }
         compose.onNodeWithTag("head").assertIsDisplayed()
         // the name is the head's second text, after the dot: read it by its own words
+        val node = compose.onNodeWithText(name, useUnmergedTree = true).fetchSemanticsNode()
         val out = ArrayList<TextLayoutResult>()
-        compose.onNodeWithText(name, useUnmergedTree = true).fetchSemanticsNode()
-            .config[SemanticsActions.GetTextLayoutResult].action!!.invoke(out)
-        assertFalse("the name is cut", out.single().isLineEllipsized(0) || out.single().hasVisualOverflow)
+        node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(out)
+        // measured by width, not hasVisualOverflow: the semantics layout rounds and can flag a text that fits
+        val whole = out.single().multiParagraph.intrinsics.maxIntrinsicWidth
+        assertFalse("the name is ellipsized", out.single().isLineEllipsized(0))
+        assertTrue("the name is cut: drawn ${node.size.width}px of $whole", node.size.width >= whole - 1f)
         assertTrue("the meta is what gives way", layout("meta").isLineEllipsized(0))
         val head = compose.onNodeWithTag("head").fetchSemanticsNode().boundsInRoot
         val line = compose.onNodeWithTag("progress", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
