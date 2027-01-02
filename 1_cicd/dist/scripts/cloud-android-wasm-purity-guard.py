@@ -27,7 +27,7 @@ Every input is 1_cicd/src/data/wasm-migration.json (forbidden patterns, baseline
 
 #2216 step 6: an APP whose web build compiles part of its own sources (wasm-migration.json::baseline.apps) is held the same way over
 <app>/app/src/commonMain: W1 with no allowance (no shim, no R, no BuildConfig; #2361 the package of the app's own namespace and libs:platform
-pass), W2 its own only-goes-up line count, W3 a web root it declares compiles the directory, W4 app/build.gradle adds it to the APK's sources (or applies fleet.kmp.app, #2463), W5 the web build names no file of app/src/main. It succeeds the hand-kept list of data/web_shared.json.
+pass), W2 its own only-goes-up line count, W3 a web root it declares compiles the directory, W4 app/build.gradle adds it to the APK's sources (or applies fleet.kmp.app, #2463), W5 the web build names no file of app/src/main, W6 no hand-written HTML page ships beyond the shrink-only handmade list. It succeeds the hand-kept list of data/web_shared.json.
 
 #2350: an app's plain-JVM MODULE that holds shared logic (wasm-migration.json::baseline.modules, "<app>/<module>") is held the same way over its
 src/commonMain: W1 (the forbidden patterns, java.* and Math. too; only a shim_allowed import passes), W2 its own only-goes-up line count, W3 the
@@ -59,6 +59,9 @@ BUILD_LOGIC_HOLDS = (
     ("src/main/groovy/fleet/Kmp.groovy", r"""pluginManager\.apply\(['"]org\.jetbrains\.kotlin\.multiplatform['"]\)""", "no longer applies org.jetbrains.kotlin.multiplatform"),
     ("src/main/groovy/fleet/KmpAppPlugin.groovy", r"\bandroidTarget\(\)", "no longer calls androidTarget()"),
 )
+
+
+HANDMADE = re.compile(r"^a[bcd]_[^/]+/(.+/)?(src/main/assets|data/web|data/assets)/")   # #2539 where a hand-written page ships
 
 
 def fleet_plugin(text, plugin):
@@ -140,6 +143,18 @@ def web_roots(root):
         if re.match(r"^" + families.prefix_class(root), d) and os.path.isdir(w) and os.path.isfile(os.path.join(w, "settings.gradle.kts")):
             out.append(w)
     return out
+
+
+def handmade_pages(root):
+    """#2539 W6: the hand-written HTML pages an app or lib ships (its assets, data/web, data/assets)."""
+    found = []
+    for dp, dn, fn in os.walk(root):
+        dn[:] = [d for d in dn if d not in ("build", "node_modules", "dist") and not d.startswith(".")]
+        for f in fn:
+            rel = os.path.relpath(os.path.join(dp, f), root).replace(os.sep, "/")
+            if f.endswith(".html") and HANDMADE.match(rel):
+                found.append(rel)
+    return sorted(found)
 
 
 def main(root):
@@ -312,7 +327,17 @@ def main(root):
         if not GRADLE_LINE.search(text) and not KMP_LINE.search(text):   # #2463 a multiplatform lib has commonMain as its own source set
             fail("W4", "%s/build.gradle does not add src/commonMain/kotlin to android.sourceSets.main.kotlin.srcDirs" % lib)
 
-    print("wasm purity: %d lib(s) with commonMain, %d line(s); %d web root(s); %d forbidden pattern(s)" % (len(scan), total, len(web_roots(root)), len(forbidden)))
+    # W6 (#2539): a hand-written HTML page is migration still to do; the list in the data file only shrinks (a page moves to commonMain)
+    listed = list(plan.get("handmade") or [])
+    pages = handmade_pages(root)
+    for rel in pages:
+        if rel not in listed:
+            fail("W6", "%s is a new hand-written page -- build it from commonMain (wasm); the handmade list in %s only shrinks" % (rel, DATA))
+    for rel in listed:
+        if rel not in pages:
+            fail("W6", "stale handmade entry %s -- delete it from %s: the list only shrinks" % (rel, DATA))
+
+    print("wasm purity: %d lib(s) with commonMain, %d line(s); %d web root(s); %d forbidden pattern(s); %d hand-written page(s) left" % (len(scan), total, len(web_roots(root)), len(forbidden), len(pages)))
     for f in fails:
         print(f)
     print("wasm purity: %s" % ("HELD" if not fails else "%d failure(s)" % len(fails)))

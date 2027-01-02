@@ -22,7 +22,10 @@ on:
     paths:
       - "**/android-shim/**"
       - "**/cloud-android-web-root.py"
+      - "**/src/main/assets/**/*.html"
       - "*/build.json"
+      - "*/data/assets/**/*.html"
+      - "*/data/web/**/*.html"
       - "*/web/**"
       - "1_cicd/src/cicd/wasm-purity-guard.yml"
       - "1_cicd/src/data/app-families.json"
