@@ -3639,23 +3639,16 @@
           {
             "title": "AGI",
             "glyph": "⬡",
-            "_doc_store_apps": "#1704 Store-only members: apps with no tile on this row (Termux) that the Store files under AGI. Same group, no tile drawn.",
-            "store_apps": [
-              "termux"
-            ],
+            "_doc_store_apps": "#1704 Store-only members: apps with no tile on this row (Termux) that the Store files under AGI. Same group, no tile drawn. #2543 Cloud Tools Small LLMs lost its tile with the new AGI order and stays filed here until its retirement (#2542) removes it from the fleet.",
+            "store_apps": ["termux", "tools-small-llms"],
             "tiles": [
               {
-                "_doc": "#1162 SI, Cloud SuperIntel (ac_cloud-superintel, com.diegonmarcos.cloudsuperintel): the Gemini-style chat app (sessions drawer, model picker, streaming, markdown) over the fleet AI contract. Opened through ui.external_apps[cloud-superintel]; not installed = the #249 placeholder and the tap installs it. First tile of the AGI row, right before AI (the Claude bot).",
-                "id": "si",
-                "label": "SI",
-                "icon": "ic_si",
-                "target": "extapp:cloud-superintel"
-              },
-              {
-                "_doc": "Group divider (declared separator tile, drawn as a bare '|'): the AGI row reads SI AI | Code Tools | MyTerm Terminal (owner 2026-11-05, #1476; test-agi-tiles.sh T1 pins it).",
-                "id": "agi-sep-1",
-                "label": "|",
-                "separator": true
+                "_doc": "#1162 the caption was Research (Cloud Search renamed Cloud Research); the caption is Search again (renamed back to Cloud Search); id, package and extapp target stay search / cloud-search so installed copies update). #779 Search — hands off to the standalone Cloud Search app (ac_cloud-search, com.diegonmarcos.cloudsearch, read from ITS android.application_id and app/build.gradle namespace). #803: the owner moved SuperApp to the Configs row, so AGI now STARTS with Search: Search, AI Chat, Code, Tools, MyTerminal, Terminal (B-LLM and S-LLM removed, Tools in S-LLM's place, 2026-10-13). GroupedTilesFragment walks group.tiles in declared order with no sort, so array position is that placement, and test-agi-tiles.sh T1 pins the row. target=extapp:cloud-search → launchExternalApp opens the package if installed, else installs ui.external_apps[id=cloud-search].install_apk_url (ABI-resolved through the fleet assets map). icon ic_cloud_search is Cloud Search's own launcher foreground, byte for byte (test-agi-tiles.sh T3) — #803 the Phosphor shooting-star in the mockup's .ai-nav-icon gradient (Cloud Search's app/tools/phosphor.json::launcher generates it; Phosphor is MIT, recorded in ac_cloud-search/NOTICE.md). `tint: false` keeps that gradient: every other tile glyph is drawn white, which would flatten this one to a silhouette (test-agi-tiles.sh T6).",
+                "id": "search",
+                "label": "Search",
+                "icon": "ic_cloud_search",
+                "tint": false,
+                "target": "extapp:cloud-search"
               },
               {
                 "_doc": "#599 follow-up to #571/#562: last surviving 'IDE' identity string in this file, renamed to match cloud-code (ac_cloud-code, applicationId com.diegonmarcos.code, our Acode build) opened through ui.external_apps[cloud-code]. The APK is often not installed yet, so GroupedTilesFragment draws this tile as the #249 placeholder (ic_app_not_installed + 'Not installed') and the tap installs it from the constellation Store's own release asset. icon ic_ide is kept as the resource filename (cloud-code's launcher foreground copied verbatim from ac_cloud-code/res/android/drawable/ic_launcher_foreground.xml, the same way Writer/Camera/Drive carry theirs) — ic_code is already taken by the MyTerminal tile above, so only the id/label rebrand here, not the drawable filename.",
@@ -3665,14 +3658,14 @@
                 "target": "extapp:cloud-code"
               },
               {
-                "_doc": "Tools - hands off to the standalone Cloud Tools Small LLMs app (ac_cloud-tools-small-llms, com.diegonmarcos.cloudtoolssmallllms, read from ITS android.application_id and app/build.gradle namespace): an AI chat that does quick text jobs with small, cheap OpenRouter models only, a router (Jev, else a small JSON model) picking the task and its worker. It REPLACES the S-LLM folder in S-LLM's place (the owner, 2026-10-13), and the B-LLM folder (the three hosted Telegram agents) is gone from the row, so AGI reads Search, AI Chat, Code, Tools, MyTerminal, Terminal (test-agi-tiles.sh T1). target=extapp:cloud-tools-small-llms -> launchExternalApp opens the package if installed, else installs ui.external_apps[id=cloud-tools-small-llms].install_apk_url. icon ic_tools_small_llms is that app's launcher foreground, byte for byte (test-agi-tiles.sh T3); Sections.iconResFor falls back to ic_link_tile in silence when a name resolves to nothing, so the drawable's existence is pinned there too.",
-                "id": "tools-small-llms",
-                "label": "Tools",
-                "icon": "ic_tools_small_llms",
-                "target": "extapp:cloud-tools-small-llms"
+                "_doc": "#1162 SI, Cloud SuperIntel (ac_cloud-superintel, com.diegonmarcos.cloudsuperintel): the Gemini-style chat app (sessions drawer, model picker, streaming, markdown) over the fleet AI contract. Opened through ui.external_apps[cloud-superintel]; not installed = the #249 placeholder and the tap installs it. First tile of the AGI row, right before AI (the Claude bot).",
+                "id": "si",
+                "label": "SI",
+                "icon": "ic_si",
+                "target": "extapp:cloud-superintel"
               },
               {
-                "_doc": "Group divider (declared separator tile, drawn as a bare '|'): the AGI row reads SI AI | Code Tools | MyTerm Terminal (owner 2026-11-05, #1476; test-agi-tiles.sh T1 pins it).",
+                "_doc": "Group divider (declared separator tile, drawn as a bare '|'): the AGI row reads Search Code SI | MyTerm. Termnix Termux (owner order 2027-01-02, #2543; earlier #1476, #2502). The Tools tile left with the Cloud Tools retirement (#2542); agi-sep-1 and agi-sep-3 went with the new order.",
                 "id": "agi-sep-2",
                 "label": "|",
                 "separator": true
@@ -3687,7 +3680,7 @@
               {
                 "_doc": "#563/#571 follow-up. Terminal now opens cloud-terminal-nix (ac_cloud-nix-on-droid, applicationId cld.termux.nix) through ui.external_apps[cloud-terminal-nix], relinked from cloud-terminal-termux (cld.termux). Prior history: until #571 this tile was app://com.termux.nix with a Play Store fallback — the UPSTREAM Nix-on-Droid id, which no fleet build installs — so the tap walked straight to a Play page for somebody else's app; #571 fixed that by pointing it at our Termux fork instead. #499 guarded the caption; test-agi-tiles.sh guards where the tap lands.",
                 "id": "ai-tmx",
-                "label": "Terminal",
+                "label": "Termnix",
                 "icon": "ic_terminal",
                 "target": "extapp:cloud-terminal-nix"
               },
@@ -3697,20 +3690,6 @@
                 "label": "Termux",
                 "icon": "ic_tile_cloud_termux",
                 "target": "extapp:cloud-terminal-termux"
-              },
-              {
-                "_doc": "Group divider (declared separator tile, drawn as a bare '|'): the AGI row reads SI AI | Code Tools | MyTerm. Terminal | Search KG Store (#1902: Search and KG Store moved here from Services; ui.services_order names the tail).",
-                "id": "agi-sep-3",
-                "label": "|",
-                "separator": true
-              },
-              {
-                "_doc": "#1162 the caption was Research (Cloud Search renamed Cloud Research); the caption is Search again (renamed back to Cloud Search); id, package and extapp target stay search / cloud-search so installed copies update). #779 Search — hands off to the standalone Cloud Search app (ac_cloud-search, com.diegonmarcos.cloudsearch, read from ITS android.application_id and app/build.gradle namespace). #803: the owner moved SuperApp to the Configs row, so AGI now STARTS with Search: Search, AI Chat, Code, Tools, MyTerminal, Terminal (B-LLM and S-LLM removed, Tools in S-LLM's place, 2026-10-13). GroupedTilesFragment walks group.tiles in declared order with no sort, so array position is that placement, and test-agi-tiles.sh T1 pins the row. target=extapp:cloud-search → launchExternalApp opens the package if installed, else installs ui.external_apps[id=cloud-search].install_apk_url (ABI-resolved through the fleet assets map). icon ic_cloud_search is Cloud Search's own launcher foreground, byte for byte (test-agi-tiles.sh T3) — #803 the Phosphor shooting-star in the mockup's .ai-nav-icon gradient (Cloud Search's app/tools/phosphor.json::launcher generates it; Phosphor is MIT, recorded in ac_cloud-search/NOTICE.md). `tint: false` keeps that gradient: every other tile glyph is drawn white, which would flatten this one to a silhouette (test-agi-tiles.sh T6).",
-                "id": "search",
-                "label": "Search",
-                "icon": "ic_cloud_search",
-                "tint": false,
-                "target": "extapp:cloud-search"
               }
             ]
           },
@@ -5517,6 +5496,30 @@
           "packages": [],
           "folders": [
             {
+              "label": "Search",
+              "icon_obj": "ic_qm_obj_magnifier",
+              "icon_pkg": "com.diegonmarcos.cloudsearch",
+              "packages": [
+                {
+                  "pkg": "com.google.android.googlequicksearchbox",
+                  "label": "Google"
+                }
+              ],
+              "icon_res": "ic_cloud_search"
+            },
+            {
+              "label": "Code",
+              "icon_obj": "ic_qm_obj_laptop",
+              "icon_pkg": "com.diegonmarcos.code",
+              "packages": [
+                {
+                  "pkg": "com.foxdebug.acode",
+                  "label": "Acode"
+                }
+              ],
+              "icon_res": "ic_ide"
+            },
+            {
               "label": "AI",
               "icon_obj": "ic_qm_obj_robot",
               "packages": [
@@ -5536,19 +5539,7 @@
               "icon_res": "ic_ai_chat"
             },
             {
-              "label": "Code",
-              "icon_obj": "ic_qm_obj_laptop",
-              "icon_pkg": "com.diegonmarcos.code",
-              "packages": [
-                {
-                  "pkg": "com.foxdebug.acode",
-                  "label": "Acode"
-                }
-              ],
-              "icon_res": "ic_ide"
-            },
-            {
-              "label": "Terminal",
+              "label": "Termnix",
               "icon_obj": "ic_qm_obj_crt",
               "icon_pkg": "cld.termux.nix",
               "packages": [
@@ -5558,18 +5549,6 @@
                 }
               ],
               "icon_res": "ic_terminal"
-            },
-            {
-              "label": "Search",
-              "icon_obj": "ic_qm_obj_magnifier",
-              "icon_pkg": "com.diegonmarcos.cloudsearch",
-              "packages": [
-                {
-                  "pkg": "com.google.android.googlequicksearchbox",
-                  "label": "Google"
-                }
-              ],
-              "icon_res": "ic_cloud_search"
             }
           ]
         },
@@ -8608,7 +8587,7 @@
         {
           "title": "AGI",
           "prefix": "*",
-          "tail": true,
+          "head": true,
           "groups": [
             [
               "search"

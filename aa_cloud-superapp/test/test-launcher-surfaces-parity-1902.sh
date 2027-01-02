@@ -32,7 +32,7 @@ pk = lambda x: x if isinstance(x, str) else x['pkg']
 # its rule moved to Setup (configs-profile), the three phone Me folders carry the same new names.
 ME_TILE = {'myhealth': ('Me-Pers', 'extapp:cloud-me#page:pers/pers-profiles'), 'myexperiences': ('Me-Prof', 'extapp:cloud-me#page:prof/prof-professional'), 'myroadmap': ('Me-Prj', 'extapp:cloud-me#page:lnktree/pj-home'), 'myburo': ('Me - Buro', 'extapp:cloud-me#page:buro/accounts'), 'me': ('Me - Lnktree', 'extapp:cloud-me#page:lnktree/lt-lnktree-site')}   # #2086 labels spaced around the dash
 ME_OWNER_REMOVED = {'myduties'}
-OWNER_RENAMED = {'c3': ('C3', 'Cloud C3'), 'element': ('Messenger', 'Messagr')}   # #2209 the C3 tile moved to Setup C3 as Cloud C3 (same id, icon and target)   # #2086 owner order: Messenger reads Messagr   # #2086 owner order: Me-Invent. (Cloud Me Tasks > Backlogs) and its rule left the Me row   # #2050 Buro's IDs moved to Cloud Me's ID section; #2058 Me-Lnktree opens the Lnktree bar page
+OWNER_RENAMED = {'c3': ('C3', 'Cloud C3'), 'element': ('Messenger', 'Messagr'), 'ai-tmx': ('Terminal', 'Termnix')}   # #2543 owner order: the Nix terminal tile reads Termnix   # #2209 the C3 tile moved to Setup C3 as Cloud C3 (same id, icon and target)   # #2086 owner order: Messenger reads Messagr   # #2086 owner order: Me-Invent. (Cloud Me Tasks > Backlogs) and its rule left the Me row   # #2050 Buro's IDs moved to Cloud Me's ID section; #2058 Me-Lnktree opens the Lnktree bar page
 # #2058 the Me row became one tile per Cloud Me bar page: a replaced Me tile is an alias of the tile whose bar page holds its old page's section
 ME_BJ = json.load(open(root + '/ac_cloud-me/build.json'))['ui']
 def bar_page(target):
@@ -80,6 +80,7 @@ def surface(name, bj, ph, cl):
                     if z is None or where.get('zirkusverse') != gt or (z.get('label'), z.get('icon'), z.get('target'), z.get('coming_soon')) != ('Zirkusverse', old['icon'], 'extapp:cg-zirkusverse', None): f.append('Cloud tile circusverse is not the Zirkusverse app tile with its icon')
                     continue
                 if n is None and old['id'] in ME_OWNER_REMOVED: continue
+                if n is None and old['id'] == 'tools-small-llms': continue   # #2543 owner order: the Tools tile left AGI (Cloud Tools retiring, #2542; the Store still files it under AGI)
                 if n is None and old['id'] == 'ai-chat': continue   # #2503 owner: the AGI tile that was only a Telegram link left (test-agi-tiles.sh; its target is Cloud SI > Topics > Telegram)
                 if n is None and old['id'] in ME_MOVED:
                     if ME_MOVED[old['id']] not in now or where.get(ME_MOVED[old['id']]) != 'Setup Device': f.append('Cloud Me tile %s left the Me row but is not in Setup as %s' % (old['id'], ME_MOVED[old['id']]))
@@ -123,7 +124,7 @@ def surface(name, bj, ph, cl):
         everylabel = {l for ls in labels.values() for l in ls}
         links = {l['label'] for g in pg.values() for l in g.get('links', [])}
         aliased = {a for g in pg.values() for fo in g.get('folders', []) for a in fo.get('aliases', [])}   # #1929 Quick Actions and UI merged into Launcher
-        RENAMED_FOLDER = {'Agenda': 'Tasks'}   # #2037 owner-named rename of the Data folder
+        RENAMED_FOLDER = {'Agenda': 'Tasks', 'Terminal': 'Termnix'}   # #2037 owner-named rename of the Data folder; #2543 the AGI Terminal folder follows its tile, Termnix
         for gt, old in SNAP['phone_quickmarks'].items():
             for fl, pl in old['folders'].items():
                 if fl not in everylabel and ME_FOLDER.get(fl) not in everylabel and fl not in aliased and RENAMED_FOLDER.get(fl) not in everylabel: f.append('Phone quickmark folder %s (was in %s) is gone' % (fl, gt))

@@ -39,9 +39,12 @@ class CloudPageParity2329Test : KitPageHarness() {
                 .filterNot { it == "browser" && title == "Data" }
                 .filterNot { it == "ai-chat" }   // #2503 the bare Telegram link left AGI (Cloud SI > Topics > Telegram)
                 .filterNot { it == "kg-store" }   // #2502 Cloud KG Store retired into Cloud Search
+                .filterNot { title == "AGI" && it in setOf("tools-small-llms", "agi-sep-1", "agi-sep-3") }   // #2543 owner order: Tools left (retiring, #2542) and one divider is left
                 .filterNot { it == "lnktree-sep-2" && title == "Projects" }   // #2500 Zirkusverse joins FinTerm, BioMed, CAD: the divider before it is gone, every tile stays
                 .map { if (it == "circusverse") "zirkusverse" else it }   // #2500 the placeholder became the Zirkusverse app
-            assertEquals(title, was, now.getValue(title).filter { it in was })
+            // #2543 owner order: AGI reads Search Code SI | MyTerm. Termnix Termux; every other tile stays, in the new order (pinned by WebyServicesRowTest)
+            if (title == "AGI") assertEquals(title, was.toSet(), now.getValue(title).filter { it in was }.toSet().also { assertEquals(listOf("search", "code", "si", "agi-sep-2", "drive", "ai-tmx", "ai-termux"), now.getValue(title)) })
+            else assertEquals(title, was, now.getValue(title).filter { it in was })
         }
         assertEquals("browser", now.getValue("Primary").first())
     }

@@ -21,7 +21,7 @@ APPG = open(A + 'app/build.gradle').read()
 STOREG = open(root + '/ab_cloud-libs-shared/libs/appstore/build.gradle').read()
 GEN = open(root + '/ac_cloud-browser/tools/gen-favourites-catalog.py').read()
 CITY, LEIS = 'Services · City', 'Services · Leisure'
-# #1902 the Services order is declared in sections: City and Leisure (Services), and the tail of AGI (Search | KG Store, they left Services)
+# #1902 the Services order is declared in sections: City and Leisure (Services), and AGI's Search (#2543 now the head of AGI, was its tail)
 WANT = {CITY: [['Money'], ['Shopping', 'Health', 'Real Estate', 'Jobs & Business'], ['City Mobility', 'Transports', 'Hotels']],
         LEIS: [['News'], ['Events', 'Media Center', 'Social', 'Games']],
         'AGI': [['Search']]}   # #2502 retired Cloud KG Store (its pages are Cloud Search's)
@@ -56,20 +56,26 @@ def run(bj, ds, fav):
         tiles = cg[s]
         if sec.get('tail'):
             tiles = tiles[len(tiles) - (len(names) + len(sec['groups'])):]  # the tail follows the AGI tiles already there
+        if sec.get('head'):
+            tiles = tiles[:len(names)]   # #2543 the head leads the row (AGI: Search Code SI | ...), no divider after it
         row = [t for t in tiles if not t.get('separator')]
         check([t['id'] for t in row] == names, '%s tiles follow the declared order (%s)' % (s, [t['label'] for t in row]))
         check([t['label'] for t in row] == [cats[k]['label'] for g in sec['groups'] for k in g], '%s tile captions are the category labels' % s)
         want_row = ' | '.join(' '.join(cats[k]['label'] for k in g) for g in sec['groups'])
         got = ' '.join('|' if t.get('separator') else t['label'] for t in tiles)
         check(got == ('| ' if sec.get('tail') else '') + want_row, "a '|' divider between groups of %s: %s" % (s, want_row))
+        if sec.get('head'): check(sec['groups'] == [[k] for g in sec['groups'] for k in g] and len(sec['groups']) == 1, '%s head is one group (no divider is added after it)' % s)
     check([t.get('target') for t in cg[LEIS] if t['id'] == 'social'] == ['extapp:cloud-socials'], 'the Cloud Social tile opens the Cloud Socials app')
-    check([t['label'] for t in cg['AGI']][:7] == ['SI', '|', 'Code', 'Tools', '|', 'MyTerm.', 'Terminal'], 'the AGI tiles already there keep their place before the tail')
+    check([t['label'] for t in cg['AGI']] == ['Search', 'Code', 'SI', '|', 'MyTerm.', 'Termnix', 'Termux'], '#2543 the AGI row is Search Code SI | MyTerm. Termnix Termux: the head Search, then the tiles already there in their place')
     print('== P: Phone Services quickmarks ==')
     for sec in secs:
         s = sec['title']
         want = [cats[k]['quickmark'] for g in sec['groups'] for k in g if cats[k]['quickmark']]
         got = [f['label'] for f in pg[s]]
-        check(got == want if not sec.get('tail') else (got[len(got) - len(want):] == want and got[:len(got) - len(want)] == ['AI', 'Code', 'Terminal']), 'quickmark folders of %s follow the declared order (%s)' % (s, got))
+        if sec.get('head'): ok_ = got[:len(want)] == want and got[len(want):] == ['Code', 'AI', 'Termnix']   # #2543 the head folders lead
+        elif sec.get('tail'): ok_ = got[len(got) - len(want):] == want and got[:len(got) - len(want)] == ['AI', 'Code', 'Termnix']
+        else: ok_ = got == want
+        check(ok_, 'quickmark folders of %s follow the declared order (%s)' % (s, got))
     soc = [f for f in pg[LEIS] if f['label'] == 'Social'][0]
     check(soc.get('opens_folder') == 'media_social' and not soc['packages'] and cats['social']['folder'] == 'media_social' and any(f['id'] == 'media_social' for f in folders), 'the Phone Social quickmark opens the media_social All Apps folder (opens_folder), holding no copy of its apps')
     print('== A: All Apps + folders and the Configs folders dataset ==')
@@ -80,7 +86,7 @@ def run(bj, ds, fav):
         here = [byid[i] for i in fid]
         check([f['label'] for f in here] == [sec['prefix'] + l for l in want_l], 'All Apps folders of %s carry the %s prefix and the category labels' % (sec['title'], sec['prefix']))
         check([int(f['order']) for f in here] == sorted(int(f['order']) for f in here), 'All Apps folders of %s follow the declared order by their order values' % sec['title'])
-        if not sec.get('tail'):
+        if not sec.get('tail') and not sec.get('head'):
             by_prefix = [f['id'] for f in sorted(folders, key=lambda f: int(f['order'])) if f['label'].startswith(sec['prefix'])]
             check(by_prefix == fid, '%s holds exactly its declared folders (nothing else carries %s)' % (sec['title'], sec['prefix']))
     allf = [byid[cats[k]['folder']] for k in keys]
@@ -99,6 +105,8 @@ def run(bj, ds, fav):
     check('Search' in seen, 'the Services chip still lists Search (the AGI tail folders are Services entries)')
     print('== R: every consumer reads ui.services_order ==')
     check('ext.applyServicesOrder' in GRADLE and 'ui?.services_order' in GRADLE and 'so.sections' in GRADLE, 'services-order.gradle reads ui.services_order sections')
+    check('if (s.head) {' in GRADLE and 'tiles.addAll(ht); tiles.addAll(rest)' in GRADLE and 'if (s.head) { phone.folders.addAll(sorted); phone.folders.addAll(lead) }' in GRADLE and '!it.tail && !it.head' in GRADLE,
+          '#2543 services-order.gradle applies a head section: its tiles lead the Cloud row, its folders lead the Phone group, its prefix is not a Services prefix')
     check("libs/appstore/services-order.gradle'" in APPG and 'applyServicesOrder(buildJson.ui)' in APPG and APPG.index('applyServicesOrder(buildJson.ui)') < APPG.index('def uiSectionsJson'), 'app/build.gradle applies it before baking ui.sections')
     check('services-order.gradle' in STOREG and 'applyServicesOrder(taxonomyUi)' in STOREG and STOREG.index('applyServicesOrder(taxonomyUi)') < STOREG.index('UI_PHONE_FOLDERS_B64'), 'libs:appstore applies it before baking ui.phone_folders')
     check('services_order' in GEN and '"sections"' in GEN, 'gen-favourites-catalog.py orders the Services favourites by it')
@@ -183,7 +191,8 @@ agirow = lambda bj: [g for s in bj['ui']['sections'] if s['id'] == 'cloud' for g
 mut('Social tile retargeted', lambda bj, ds, fav: [t_.__setitem__('target', 'page:phone/apps') for t_ in leisrow(bj) if t_['id'] == 'social'])
 mut('Social tile back on the mySocials web URL', lambda bj, ds, fav: [t_.__setitem__('target', 'https://diegonmarcos.github.io/mySocials/') for t_ in leisrow(bj) if t_['id'] == 'social'])
 mut('Social quickmark stops opening the folder', lambda bj, ds, fav: [f_.pop('opens_folder') for s_ in bj['ui']['sections'] if s_['id'] == 'phone' for g_ in s_['phone_app_groups'] if g_['title'] == LEIS for f_ in g_['folders'] if f_['label'] == 'Social'])
-mut('Search tile back in a Services row', lambda bj, ds, fav: leisrow(bj).append(agirow(bj).pop(-2)))
+mut('Search tile back in a Services row', lambda bj, ds, fav: leisrow(bj).append(agirow(bj).pop(0)))
+mut('Search back at the AGI tail', lambda bj, ds, fav: agirow(bj).append(agirow(bj).pop(0)))
 mut('Search folder loses the AGI prefix', lambda bj, ds, fav: [f_.__setitem__('label', '+Search') for f_ in bj['ui']['phone_folders'] if f_['id'] == 'svc_search'])
 mut('Social folder keeps the Communication prefix', lambda bj, ds, fav: [f_.__setitem__('label', '@Social') for f_ in bj['ui']['phone_folders'] if f_['id'] == 'media_social'])
 mut('the dataset forgets a section move', lambda bj, ds, fav: [f_.__setitem__('section', 'Tools \u00b7 Communication') for f_ in ds['folders'] if f_['id'] == 'media_social'])

@@ -86,7 +86,7 @@ class Quickmarks1956Test {
 
     /** #2503 mutant: the one exemption is named (AGI/AI); any other folder without a Cloud tile still goes red, in AGI and elsewhere. */
     @Test fun `any other folder without a Cloud tile is still a difference`() {
-        for ((group, folder) in listOf("AGI" to "Terminal", "Services · City" to "Money")) {
+        for ((group, folder) in listOf("AGI" to "Termnix", "Services · City" to "Money")) {
             val broken = phone.map { JSONObject(it.toString()) }
             objs(broken.first { it.getString("title") == group }.getJSONArray("folders")).first { it.getString("label") == folder }.put("label", "No Such Tile")
             assertEquals(listOf("$group/No Such Tile has no Cloud tile"), iconDiffs(broken).first)

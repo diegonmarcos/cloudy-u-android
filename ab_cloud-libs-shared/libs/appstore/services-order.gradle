@@ -1,8 +1,10 @@
 // applyServicesOrder(ui) — #1806/#1902 THE Services order, declared ONCE in build.json::ui.services_order, applied to
 // every surface that lists Services before it is baked. `sections` names each section (`title`, All Apps label `prefix`,
-// its `groups`; a `tail` section is the end of a section that has other tiles, AGI's Search | KG Store):
+// its `groups`; a `tail` section is the end of a section that has other tiles; a `head` section is its start, its entries
+// first, in order, with no divider added, and the tiles already there follow unchanged (#2543 AGI: Search Code SI | ...)):
 //   * sections[cloud].tile_groups[<section title>].tiles — the Cloud rows; a '|' separator between groups
-//   * sections[phone].phone_app_groups[<section title>]  — the Phone quickmark folders (a tail's folders follow the ones there)
+//   * sections[phone].phone_app_groups[<section title>]  — the Phone quickmark folders (a tail's folders follow the ones there,
+//                                                          a head's folders come before them)
 //   * ui.phone_folders (the declared folders)            — the All Apps folders: their `order` values are reassigned
 //                                                          in the declared order (the same set of numbers, so no
 //                                                          other section's precedence moves)
@@ -46,6 +48,11 @@ ext.applyServicesOrder = { ui ->
         def byId = [:]
         tiles.findAll { !it.separator }.each { t -> byId[t.id] = t }
         def rest = tiles.findAll { !named.contains(it.id) }
+        if (s.head) {   // #2543 the entries lead, in the declared order; the tiles already there follow as they are
+            def ht = skeys.collect { cats[it].cloud_tile }.findAll { it && byId[it] }.collect { byId[it] }
+            tiles.clear(); tiles.addAll(ht); tiles.addAll(rest)
+            return
+        }
         if (!s.tail) {
             def stray = rest.findAll { !it.separator }.collect { it.id }
             if (stray) throw new GradleException("ui.services_order: Cloud ${s.title} tiles ${stray} are not named by any category")
@@ -75,11 +82,13 @@ ext.applyServicesOrder = { ui ->
         if (phone?.folders == null) return
         def rank = [:]
         s.groups.flatten().each { k -> if (cats[k].quickmark) rank[cats[k].quickmark] = keys.indexOf(k) }
-        def lead = s.tail ? phone.folders.findAll { !rank.containsKey(it.label) } : []
-        def stray = s.tail ? [] : phone.folders.findAll { !rank.containsKey(it.label) }.collect { it.label }
+        def open = s.tail || s.head
+        def lead = open ? phone.folders.findAll { !rank.containsKey(it.label) } : []
+        def stray = open ? [] : phone.folders.findAll { !rank.containsKey(it.label) }.collect { it.label }
         if (stray) throw new GradleException("ui.services_order: Phone ${s.title} quickmark folders ${stray} are not named by any category")
         def sorted = phone.folders.findAll { rank.containsKey(it.label) }.sort(false) { rank[it.label] }
-        phone.folders.clear(); phone.folders.addAll(lead); phone.folders.addAll(sorted)
+        phone.folders.clear()
+        if (s.head) { phone.folders.addAll(sorted); phone.folders.addAll(lead) } else { phone.folders.addAll(lead); phone.folders.addAll(sorted) }
     }
 
     // All Apps folders
@@ -91,7 +100,7 @@ ext.applyServicesOrder = { ui ->
             if (f != null && !f.label?.startsWith(sectionOf[k].prefix))
                 throw new GradleException("ui.services_order: All Apps folder ${f.id} is labelled '${f.label}', its section ${sectionOf[k].title} needs the prefix '${sectionOf[k].prefix}'")
         }
-        def prefixes = secs.findAll { !it.tail }.collect { it.prefix }
+        def prefixes = secs.findAll { !it.tail && !it.head }.collect { it.prefix }
         def stray = ui.phone_folders.findAll { f -> prefixes.any { f.label?.startsWith(it) } && !folderIds.contains(f.id) }.collect { it.id }
         if (stray) throw new GradleException("ui.services_order: All Apps folders ${stray} carry a Services prefix but no category names them")
         def pool = svc.collect { it.order.toString() as int }.sort()

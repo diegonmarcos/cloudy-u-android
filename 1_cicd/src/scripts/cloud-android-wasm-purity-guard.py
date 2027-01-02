@@ -60,7 +60,7 @@ BUILD_LOGIC_HOLDS = (
 )
 
 
-HANDMADE = re.compile(r"^a[bcd]_[^/]+/(.+/)?(src/main/assets|data/web|data/assets)/")   # #2539 where a hand-written page ships
+HANDMADE = re.compile(r"^a[abcd]_[^/]+/(.+/)?(src/main/assets|data/web|data/assets)/")   # #2539 where a hand-written page ships
 
 
 def fleet_plugin(text, plugin):

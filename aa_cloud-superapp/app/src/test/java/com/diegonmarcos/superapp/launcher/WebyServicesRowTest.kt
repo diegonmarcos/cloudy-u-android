@@ -45,8 +45,8 @@ class WebyServicesRowTest {
         assertEquals("extapp:cloud-socials", social.target)
     }
 
-    @Test fun `AGI reads SI | Code Tools | MyTerminal Terminal Termux | Search (#2502 KG Store retired into Cloud Search)`() =
-        assertEquals("SI | Code Tools | MyTerm. Terminal Termux | Search", row("AGI"))
+    @Test fun `AGI reads Search Code SI | MyTerm Termnix Termux (#2543 owner order; Tools retiring, #2542)`() =
+        assertEquals("Search Code SI | MyTerm. Termnix Termux", row("AGI"))
 
     @Test fun `Services City and Leisure sit between Me and AGI, Projects follows Setup (#1916) and no Services group is left`() {
         val titles = Sections.byId("cloud")!!.tileGroups.map { it.title }

@@ -19,7 +19,7 @@
 {"id":"me","label":"Me","members":["me"]},
 {"id":"services-city","label":"Services · City","members":["shopping"]},
 {"id":"services-leisure","label":"Services · Leisure","members":["news","media-center","socials"]},
-{"id":"agi","label":"AGI","members":["superintel","code","tools-small-llms","myterminal","nix-on-droid","termux","search"]},
+{"id":"agi","label":"AGI","members":["search","code","superintel","myterminal","nix-on-droid","termux","tools-small-llms"]},
 {"id":"setup-device","label":"Setup Device","members":["store","c3-webserver"]},
 {"id":"setup-c3","label":"Setup C3","members":["c3"]},
 {"id":"projects","label":"Projects","members":["wiki","aa_cloud-superapp","cg-omniverse","capital-stack-finterminal","hardtech-biomed","hardtech-cad","cg-zirkusverse"]}

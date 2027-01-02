@@ -142,7 +142,7 @@ WANT_FOLDERS = {
  'Me': ['Lnktree', 'Me-Pers', 'Me-Prof', 'Me-Prj', 'Me-Buro'],   # #1956 Lnktree leads like the Cloud row; #1903 (were Me-Health, Experiences, Socials)
  'Services · City': ['Money', 'Shopping', 'Health', 'Real Estate', 'Jobs & Business', 'City Mobility', 'Transports', 'Hotels'],  # #1902 (#1806 order)
  'Services · Leisure': ['News', 'Events', 'Media Center', 'Social', 'Games'],  # #1902 Social opens the media_social All Apps folder
- 'AGI': ['AI', 'Code', 'Terminal', 'Search'],  # #1902 Search ends AGI
+ 'AGI': ['Search', 'Code', 'AI', 'Termnix'],  # #2543 owner order: the Cloud AGI row reads Search Code SI | MyTerm. Termnix Termux, the folders follow it (Terminal renamed Termnix)
  'Setup': ['Launcher', 'NG Firewall', 'Store', 'C3', 'About'],
 }
 _me_labels = [t.get('label') for g_ in cloud if g_['title'] == 'Me' for t in g_['tiles']]
@@ -170,7 +170,7 @@ for g in phone:
     cg = ([c for c in cloud if c['title'] == g['title']] or [c for c in cloud if c['title'] == 'Setup Device'])[0]   # #2209 MOVE: the Cloud Setup group is Setup Device
     ctiles = [CLOUD_LABEL.get(l, l) for l in labs]
     rowl = [t.get('label') for t in (ME2058 if g['title'] == 'Me' else cg['tiles'])]   # #2058 the phone Me folders follow the pre-#2058 Me row
-    if g['title'] == 'AGI': rowl.insert(0, 'AI') if 'AI' not in rowl else None   # #2503 the Cloud AI tile (a bare Telegram link) left (a Cloud-only change); the phone AI folder of third-party AI apps stays
+    if g['title'] == 'AGI': rowl.insert(rowl.index('SI') + 1, 'AI') if 'AI' not in rowl else None   # #2503 the Cloud AI tile (a bare Telegram link) left (a Cloud-only change); the phone AI folder of third-party AI apps stays, beside SI (#2543 new order)
     if g['title'] == 'Data': rowl.insert(rowl.index('Drive') + 1, 'Browser')   # #2369 the Cloud Browser tile moved to Primary (a Cloud-only change); the phone Data folders keep their order
     pos = [rowl.index(c) if c in rowl else -1 for c in ctiles]
     # #2209 the Cloud Setup row was reordered by owner order (Setup Device: Store, Account | Launcher, NG Firewall, Dev | Peer Control ...); the Phone Setup folders keep their own order (a Cloud-only change)
@@ -230,7 +230,8 @@ MOVED = {'circusverse': 'zirkusverse',   # #2500 the Circusverse placeholder bec
           'configs-controls': 'configs-launcher', 'configs-ui': 'configs-launcher'}   # #1929 Quick Actions and UI merged into Launcher;   # #1903 the Profile tile left the Me row; it is reachable in Setup (Profile | About), a rename of its place, not a removal
 aliased = {a: t['id'] for g in cloud for t in g['tiles'] for a in t.get('aliases', [])}   # #2058 Me-Pers, Me-Prof, Me-Prj are aliases of Me-Lnktree, Me-LLC of Me-Buro
 OWNER_REMOVED = {'myduties',   # #2086 owner order: Me-Invent. left the Cloud Me row
-                 'ai-chat'}   # #2503 the AGI tile that was only a Telegram link left
+                 'ai-chat',   # #2503 the AGI tile that was only a Telegram link left
+                 'tools-small-llms'}   # #2543 owner order: the Tools tile left AGI (Cloud Tools retires, #2542)
 PAGE_ONLY = {'configs-about': 'app-about'}   # #2209 MOVE: About left the Setup Device row (owner order); it is the Configs grid page app-about
 cfgpages = {p['id'] for sct in bj['sections'] if sct['id'] == 'config' for p in sct['pages']}
 for tid, o in snap.items():

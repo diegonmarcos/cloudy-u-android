@@ -476,6 +476,16 @@
       "title": "AGI",
       "apps": [
         {
+          "pkg": "com.google.android.googlequicksearchbox",
+          "label": "Google",
+          "url": "https://www.google.com"
+        },
+        {
+          "pkg": "com.foxdebug.acode",
+          "label": "Acode",
+          "url": null
+        },
+        {
           "pkg": "com.anthropic.claude",
           "label": "Claude",
           "url": "https://claude.ai"
@@ -491,19 +501,9 @@
           "url": "https://gemini.google.com"
         },
         {
-          "pkg": "com.foxdebug.acode",
-          "label": "Acode",
-          "url": null
-        },
-        {
           "pkg": "com.termux",
           "label": "Termux",
           "url": null
-        },
-        {
-          "pkg": "com.google.android.googlequicksearchbox",
-          "label": "Google",
-          "url": "https://www.google.com"
         }
       ]
     },

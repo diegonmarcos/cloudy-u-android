@@ -550,7 +550,7 @@
     "suggested": false
    }
   ],
-  "Terminal": [
+  "Termnix": [
    {
     "capability": "terminal",
     "pkg": "com.termux",

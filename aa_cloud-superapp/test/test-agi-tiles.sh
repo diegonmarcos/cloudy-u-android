@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Tester (#571, #779, #803, #1162, #1207): Cloud ▸ Apps ▸ AGI is exactly SI AI | Code Tools | MyTerminal Terminal
+# Tester (#571, #779, #803, #1162, #1207, #2543): Cloud ▸ Apps ▸ AGI is exactly Search Code SI | MyTerm. Termnix Termux
+# (#2543 owner order; before it SI AI | Code Tools | MyTerminal Terminal)
 # (#1476; Search and KG Store moved to Services), SuperApp leads Cloud > Apps > Lnktree (owner 2026-10-30, was in Configs since #803), and each launching tile
 # LANDS on the app it is named for. (2026-10-13: the B-LLM and S-LLM folders are gone; Tools, the
 # Cloud Tools Small LLMs app, took S-LLM's place. test-agi-llm-folders.sh, which pinned the two
@@ -79,20 +80,21 @@ C_, L_ = "Services \u00b7 City", "Services \u00b7 Leisure"
 check(all(x in titles for x in ("AGI", C_, L_, "Projects", "Me", "Setup Device", "Setup C3")) and titles.index("Setup C3") == titles.index("Setup Device") + 1 and titles.index("AGI") == titles.index(L_) + 1 and titles.index(L_) == titles.index(C_) + 1 and titles.index(C_) == titles.index("Me") + 1 and titles.index("Projects") == titles.index("Setup C3") + 1,
       "#1916 Services \u00b7 City sits right after Me, Services \u00b7 Leisure after City, AGI after Leisure, Projects right after Setup C3, which follows Setup Device (#2209: Setup became Setup Device + Setup C3) (%s)" % titles)
 
-print("== T1: the AGI row is SI | Code Tools | MyTerminal Terminal | Search (#1162, #1207, #1476, #1902, #2502), '|' being the group separators ==")
+print("== T1: the AGI row is Search Code SI | MyTerm. Termnix Termux (#2543 owner order; earlier #1162, #1207, #1476, #1902, #2502), '|' being the group separator ==")
 got = [t.get("label") for t in tiles]
-want = ["SI", "|", "Code", "Tools", "|", "MyTerm.", "Terminal", "Termux", "|", "Search"]
+want = ["Search", "Code", "SI", "|", "MyTerm.", "Termnix", "Termux"]
 check(got == want, "AGI captions are %s (want %s)" % (got, want))
 ids = [t.get("id") for t in tiles]
-check([i for i in ids if not str(i).startswith("agi-sep-")] == ["si", "code", "tools-small-llms", "drive", "ai-tmx", "ai-termux", "search"], "AGI tile ids are %s" % ids)
-check([t.get("label") for t in tiles if t.get("separator")] == ["|", "|", "|"] and all(t.get("label") == "|" for t in tiles if t.get("separator")),
-      "the three separators are declared separator:true tiles captioned '|' (GroupedTilesFragment draws a bare character)")
-check(tiles[-1].get("label") == "Search" and tiles[-2].get("separator") is True, "Search ends AGI after a divider (#1902 it left Services; #2502 retired Cloud KG Store (its pages are Cloud Search's))")
+check([i for i in ids if not str(i).startswith("agi-sep-")] == ["search", "code", "si", "drive", "ai-tmx", "ai-termux"], "AGI tile ids are %s" % ids)
+check([t.get("label") for t in tiles if t.get("separator")] == ["|"] and all(t.get("label") == "|" for t in tiles if t.get("separator")),
+      "the one separator is a declared separator:true tile captioned '|' (GroupedTilesFragment draws a bare character)")
+check(tiles[0].get("label") == "Search" and tiles[3].get("separator") is True, "Search starts AGI and the divider follows SI (#2543)")
 check(not any(t.get("label") in ("B-LLM", "S-LLM") or t.get("id") in ("b-llm", "s-llm") for t in tiles),
       "no B-LLM or S-LLM tile is left in AGI")
 check(not any(isinstance(t.get("tiles"), list) for t in tiles), "no AGI tile is a folder")
-check((by_label := {t.get("label"): t for t in tiles}).get("Tools", {}).get("target") == "extapp:cloud-tools-small-llms",
-      "the Tools tile launches extapp:cloud-tools-small-llms")
+check(not any(t.get("label") == "Tools" or t.get("id") == "tools-small-llms" or t.get("target") == "extapp:cloud-tools-small-llms" for g in cloud["tile_groups"] for t in g["tiles"]),
+      "#2543 no Cloud tile opens Cloud Tools Small LLMs (retiring, #2542)")
+check("tools-small-llms" in (agi[0].get("store_apps") or []), "#2543 the Store still files Cloud Tools under AGI as a tile-less member until #2542 retires it")
 by = {t.get("label"): t for t in tiles}
 weby = [t for g in cloud["tile_groups"] if str(g.get("title")).startswith("Services") for t in g["tiles"]]
 by.update({t.get("label"): t for t in weby if not t.get("separator")})  # Services tiles; Search and KG Store end AGI since #1902 (they were Services since #1476)
@@ -119,7 +121,7 @@ def fleet_for(directory):
     hits = [a for a in fleet if a.get("kind") == "app"
             and a.get("repo_url", "").rstrip("/").endswith("/" + directory)]
     return hits[0] if len(hits) == 1 else None
-for label, directory in (("SI", "ac_cloud-superintel"), ("Search", "ac_cloud-search"), ("Tools", "ac_cloud-tools-small-llms"), ("Terminal", "ac_cloud-nix-on-droid"),
+for label, directory in (("SI", "ac_cloud-superintel"), ("Search", "ac_cloud-search"), ("Termnix", "ac_cloud-nix-on-droid"),
                          ("MyTerm.", "ac_cloud-myterminal"), ("Code", "ac_cloud-code")):
     tile, entry = by.get(label), fleet_for(directory)
     check(entry is not None, "fleet manifest has exactly one app built from %s" % directory)
@@ -137,16 +139,11 @@ def glyph_in(tile, fg):
     tp = re.findall(r'pathData="([^"]+)"', read(tile))
     return bool(tp) and all(('pathData="%s"' % p) in read(fg) for p in tp)
 
-print("== T3: the Code, Search and Tools glyphs exist and are their apps' own launcher foregrounds ==")
-for label in ("SI", "Search", "Code", "Tools"):
+print("== T3: the SI, Search and Code glyphs exist and are their apps' own launcher foregrounds ==")
+for label in ("SI", "Search", "Code"):
     icon = (by.get(label) or {}).get("icon", "")
     check(bool(icon) and os.path.isfile(os.path.join(app, "app/src/main/res/drawable", icon + ".xml")),
           "%s's icon %r is a drawable in this app (iconResFor would fall back to ic_link_tile in silence)" % (label, icon))
-tools_icon = (by.get("Tools") or {}).get("icon", "")
-mine = os.path.join(app, "app/src/main/res/drawable", tools_icon + ".xml")
-theirs = os.path.join(root, "ac_cloud-tools-small-llms/app/src/main/res/drawable/ic_launcher_foreground.xml")
-check(bool(tools_icon) and os.path.isfile(mine) and os.path.isfile(theirs) and glyph_in(mine, theirs),
-      "drawable/%s.xml draws ac_cloud-tools-small-llms's launcher glyph (generated: cloud-android-launcher-icons.py)" % tools_icon)
 ide_icon = (by.get("Code") or {}).get("icon", "")
 mine = os.path.join(app, "app/src/main/res/drawable", ide_icon + ".xml")
 theirs = os.path.join(root, "ac_cloud-code/res/android/drawable/ic_launcher_foreground.xml")

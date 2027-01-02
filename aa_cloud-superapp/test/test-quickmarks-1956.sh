@@ -23,7 +23,7 @@ def checks(d):
     ph, cl = view(d); r = {}
     allp = {pk(p) for g in ph for p in g.get('packages', [])} | {pk(p) for g in ph for f in g.get('folders', []) for p in f['packages']}
     labels = {g['title'] + '/' + f['label'] for g in ph for f in g.get('folders', [])}
-    RENAMED = {'Data/Agenda': 'Data/Tasks'}   # #2037 owner-named folder rename
+    RENAMED = {'Data/Agenda': 'Data/Tasks', 'AGI/Terminal': 'AGI/Termnix'}   # #2037 owner-named folder rename; #2543 the AGI Terminal folder follows its tile, Termnix
     r['parity'] = all(p in allp or p == PV for k, v in before['folders'].items() for p in v) and all(RENAMED.get(k, k) in labels for k in before['folders']) and PV not in mem(ph, 'Services · Leisure', 'Media Center')
     r['socials'] = all(p in mem(ph, 'Me', 'Me-Pers') for p in SOC) and not [p for p in mem(ph, 'Me', 'Me-Prj') if p in SOC]
     r['link'] = any(l['url'] == 'https://linktree.diegonmarcos.com' for l in lk(ph, 'Me', 'Me-Prj'))
@@ -65,7 +65,7 @@ mut('a quickmark dropped', 'parity', lambda ph, cl: mv(ph, 'Me', 'Me-Pers', 'com
 mut('Gemini dropped', 'gemini', lambda ph, cl: mv(ph, 'AGI', 'AI', 'com.google.android.apps.bard', None))
 mut('GitHub back in Code', 'github', lambda ph, cl: mv(ph, 'Data', 'Drive', 'com.github.android', ('AGI', 'Code')))
 mut('LinkedIn dropped from Jobs & Business (#1960)', 'jobs', lambda ph, cl: mv(ph, 'Services · City', 'Jobs & Business', 'com.linkedin.android', None))
-mut('another AGI folder has no Cloud tile (#2503)', 'icons', lambda ph, cl: fo(ph, 'AGI', 'Terminal').__setitem__('label', 'No Such Tile'))
+mut('another AGI folder has no Cloud tile (#2503)', 'icons', lambda ph, cl: fo(ph, 'AGI', 'Termnix').__setitem__('label', 'No Such Tile'))
 mut('a Services folder has no Cloud tile (#2503)', 'icons', lambda ph, cl: fo(ph, 'Services · City', 'Money').__setitem__('label', 'No Such Tile'))
 mut('Me-Prj icon swapped', 'icons', lambda ph, cl: fo(ph, 'Me', 'Me-Prj').__setitem__('icon_res', 'ic_file_stack'))
 print('== test-quickmarks-1956: %d failed ==' % fail)

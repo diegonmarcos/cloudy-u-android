@@ -334,8 +334,9 @@ check(agi is not None, "T8 found no ui.sections group titled 'AGI' — the detec
 nix_tile = next((t for t in agi["tiles"] if t.get("id") == "ai-tmx"), None) if agi else None
 check(nix_tile is not None, "T8 found no AGI tile with id 'ai-tmx' — the detection matched nothing")
 if nix_tile is not None:
-    check(nix_tile.get("label") == "Terminal",
-          "aa_cloud-superapp/build.json AGI tile ai-tmx.label = %r, want 'Terminal' — "
+    # #2543 owner order: the caption is Termnix (was Terminal); still never the upstream app's own name
+    check(nix_tile.get("label") == "Termnix" and nix_tile.get("label").lower() not in ("termux", "nix-on-droid", "nix on droid", "nix"),
+          "aa_cloud-superapp/build.json AGI tile ai-tmx.label = %r, want 'Termnix' — "
           "it must not spell the upstream app's own name" % nix_tile.get("label"))
 
 print("== T9: a retired brand stays retired, and no caption collides inside its group (#561) ==")

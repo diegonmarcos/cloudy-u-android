@@ -38,8 +38,11 @@ for bg in before:
     if not g: errs.append('group lost ' + bg['title']); continue
     if [pk(p) for p in g.get('packages', [])][:len(bg['packages'])] != bg['packages']: errs.append(bg['title'] + ' loose packages')
     nf = [f['label'] for f in g.get('folders', []) if f['label'] != 'Lnktree']   # #1956 Lnktree is the one new folder
-    RN = {'Agenda': 'Tasks'}   # #2037 owner-named folder rename
-    if nf[:len(bg['folders'])] != [RN.get(f['label'], f['label']) for f in bg['folders']]: errs.append(bg['title'] + ' folder order')
+    RN = {'Agenda': 'Tasks', 'Terminal': 'Termnix'}   # #2037 owner-named folder rename; #2543 the AGI Terminal folder follows its tile, Termnix
+    want = [RN.get(f['label'], f['label']) for f in bg['folders']]
+    if bg['title'] == 'AGI':   # #2543 owner order: the AGI folders follow the new Cloud AGI row (pinned by test-quickmarks-categories-1756.sh); every folder stays
+        if sorted(nf) != sorted(want): errs.append(bg['title'] + ' folders')
+    elif nf[:len(bg['folders'])] != want: errs.append(bg['title'] + ' folder order')
     for bf in bg['folders']:
         f = next((x for x in g.get('folders', []) if x['label'] == RN.get(bf['label'], bf['label'])), None)
         if not f: continue

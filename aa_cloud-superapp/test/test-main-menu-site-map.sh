@@ -29,7 +29,7 @@ bad() { FAIL=$((FAIL+1)); echo "  FAIL: $1"; }
 # grepping Kotlin bodies.
 code() { grep -vE '^[[:space:]]*(//|\*|/\*)' "$1" 2>/dev/null; }
 
-echo "== T1 (#499): the AGI tile captions itself with 'Terminal', not its identity =="
+echo "== T1 (#499, #2543): the AGI tile captions itself with 'Termnix' (owner order, was 'Terminal'), not its identity =="
 AGI_LABEL=$(python3 -c "
 import json
 d = json.load(open('$BJ'))
@@ -40,11 +40,11 @@ for t in agi['tiles']:
         print(t.get('label',''))
         break
 ")
-[ "$AGI_LABEL" = "Terminal" ] \
-  && ok "the ai-tmx AGI tile reads 'Terminal'" \
-  || bad "the ai-tmx AGI tile reads '$AGI_LABEL' — it must be 'Terminal', never the identity string"
+[ "$AGI_LABEL" = "Termnix" ] \
+  && ok "the ai-tmx AGI tile reads 'Termnix'" \
+  || bad "the ai-tmx AGI tile reads '$AGI_LABEL' — it must be 'Termnix', never the identity string"
 case "$AGI_LABEL" in
-  nix|Nix|NIX|cloud-terminal-nix) bad "the ai-tmx tile still captions itself with its identity string '$AGI_LABEL'" ; ok "identity-string guard armed" ;;
+  nix|Nix|NIX|cloud-terminal-nix|Termux|termux|nix-on-droid) bad "the ai-tmx tile still captions itself with its identity string '$AGI_LABEL'" ; ok "identity-string guard armed" ;;
 esac
 
 echo "== T2 (#526): the two search entries are named Search ML and Search CGC =="
