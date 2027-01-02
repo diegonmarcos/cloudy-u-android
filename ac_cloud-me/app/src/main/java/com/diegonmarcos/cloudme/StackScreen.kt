@@ -87,6 +87,12 @@ fun StackScreen(stack: JSONArray, modifier: Modifier = Modifier) {
     }
 }
 
+/** The blocks above a page's fragment, at their own height. */
+@Composable
+internal fun StackHead(blocks: List<JSONObject>) {
+    StackColumn(Modifier.fillMaxWidth()) { blocks.forEach { Block(it) } }
+}
+
 @Composable
 private fun Block(o: JSONObject) {
     // The blocks the web page draws too are commonMain (StackBlocks.kt); the drawables of their icons come from this app's resources.

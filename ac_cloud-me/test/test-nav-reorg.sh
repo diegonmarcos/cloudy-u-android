@@ -54,11 +54,11 @@ if (ui.get("bottom_nav_paging") or {}).get("pages") != [["prof", "lnktree", "per
    (ui.get("bottom_nav_paging") or {}).get("names") != ["Lnktree", "Buro", "Vault", "Data", "Configs", "Profile"] or (ui.get("bottom_nav_paging") or {}).get("wrap", True) is not True:
     bad("tree", "#2050 the bar pages are not Lnktree (Prof, Lnktree, Pers) | Buro (Inventory, Buro, LLC) | Vault (ID, Pay, Secrets) | Configs (Configs), wrapping")
 # #2050 the Vault page: ID & DD (as ID), Secrets Web + CLI (as Secrets) and Money moved out of Buro; Buro keeps its other rows; Configs stays behind the gear too
-# #2529 the Vault page is ID (Docs, Records, Forms) | Pay (the former Money, with PayCards) | Secrets (Web, CLI, Fleet, Devices)
+# #2529 the Vault page is ID (Docs, Records, Forms) | Pay (the former Money, Pay Cards one page) | Secrets (Web, CLI, Fleet, Devices)
 def rows(i): return [(g["id"], g["pages"]) for g in secs.get(i, {}).get("groups", [])]
 if rows("id") != [("id-docs", ["id-scroll", "ids", "id-vcards", "wallet", "id-events", "acct-ids"]), ("id-records", ["id-self", "id-education", "id-professional", "id-health", "id-emergency", "id-addresses"]), ("id-forms", ["due-diligence", "autocomplete", "acct-autocomplete", "account", "vault-repo"])] or \
    [p["id"] for p in sub("id", "due-diligence").get("pages", [])] != ["dd-shareholder", "personal-dd"] or \
-   rows("pay") != [("pay-cards", ["pay-scroll", "paycards", "acct-cards", "pay-loyalty"]), ("pay-accounts", ["pay-transfers", "pay-banks", "pay-crypto", "pay-brokers"])] or \
+   rows("pay") != [("pay-cards", ["pay-scroll", "paycards", "pay-loyalty"]), ("pay-accounts", ["pay-transfers", "pay-banks", "pay-brokers"])] or \
    [r for r in rows("secrets") if r[0] != "sec-fleet"] != [("sec-web", ["sec-scroll", "logins", "totp", "passkeys", "sec-recovery"]), ("sec-cli", ["ssh", "apitokens", "jwt", "certs", "sec-gpg", "sec-sops"]), ("sec-devices", ["sec-wifi", "sec-pins", "sec-auth"])] or \
    any(secs.get(i, {}).get("nav_mode") != "horizontal_two_rows" for i in ("id", "pay", "secrets")) or "money" in secs:
     bad("tree", "#2529 ID, Pay or Secrets does not hold its declared rows, or Money is still a section")

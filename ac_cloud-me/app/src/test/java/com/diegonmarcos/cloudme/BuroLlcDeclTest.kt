@@ -84,7 +84,7 @@ class BuroLlcDeclTest {
         assertEquals(mapOf("sec-web" to listOf("sec-scroll", "logins", "totp", "passkeys", "sec-recovery"), "sec-cli" to listOf("ssh", "apitokens", "jwt", "certs", "sec-gpg", "sec-sops"),
             // #2091 P6 Cloud Account's vault pages sit beside them
             "sec-fleet" to listOf("acct-providers", "acct-keys", "acct-tokens", "acct-grants", "acct-entries", "acct-import"), "sec-devices" to listOf("sec-wifi", "sec-pins", "sec-auth")), groups("secrets"))
-        assertEquals(listOf("pay-scroll", "paycards", "acct-cards", "pay-loyalty", "pay-transfers", "pay-banks", "pay-crypto", "pay-brokers"), ids(sections.getValue("pay").getJSONArray("pages")))
+        assertEquals(listOf("pay-scroll", "paycards", "pay-loyalty", "pay-transfers", "pay-banks", "pay-brokers"), ids(sections.getValue("pay").getJSONArray("pages")))
         // #2050 correction: Buro's Configs row (the declarative files) is bottom-nav page 4, the app's Configs screen is off the bar
         // #2098 Memory added at the end of Configs; every earlier page kept in order
         val decl = sections.getValue("declarative")

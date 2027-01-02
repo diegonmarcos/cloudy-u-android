@@ -24,6 +24,7 @@ T = {
  'ui': js(root + '/ab_cloud-libs-shared/libs/account-ui/account-ui.json'),
  'prov': rd(root + '/ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/cloudaccount/hub/Providers.kt'),
  'sec': rd(ME + 'app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt'),
+ 'buro': rd(ME + 'app/src/main/java/com/diegonmarcos/cloudme/BuroScreens.kt'),
  'pages_src': rd(ME + 'app/src/main/java/com/diegonmarcos/cloudme/AccountPages.kt') + rd(ME + 'app/src/main/java/com/diegonmarcos/cloudme/SyncScreens.kt'),
  'tabs_src': rd(ME + 'app/src/main/java/com/diegonmarcos/cloudme/ProfileTabs.kt'),
  'acct_main': rd(root + '/z_archive/ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt'),
@@ -101,6 +102,10 @@ def check(n, T):
                     if b.get('id') != 'connect_repos' or (b.get('section'), b.get('page')) != ('configs', 'repos') or '"connect_repos" ->' not in T['sec']: f.append('%s: not the Repos detail over configs/repos' % a)
                 elif b.get('id') != 'account_ui' or b.get('section') != r.get('ui_section') or b.get('page') != r.get('ui_page'): f.append('%s: fragment does not render account-ui %s/%s' % (a, r.get('ui_section'), r.get('ui_page')))
                 if r.get('ui_page') not in uil(r.get('ui_section', 'personal')) : f.append('%s: account-ui has no leaf %s/%s' % (a, r.get('ui_section'), r.get('ui_page')))
+            elif r['mode'] == 'native_merged':
+                if not [x for x in blocks(r['me']) or [] if x.get('id') == 'iddd' and x.get('view') == 'paycards']: f.append('%s: %s does not draw the Pay Cards fragment' % (a, r['me']))
+                if 'AccountUiPage("%s", "%s")' % (r.get('ui_section'), r.get('ui_page')) not in T['buro'] or '"iddd" -> IdddScreen(' not in T['sec']: f.append('%s: the merged page does not render account-ui %s/%s' % (a, r.get('ui_section'), r.get('ui_page')))
+                if r.get('ui_page') not in uil(r.get('ui_section', 'personal')): f.append('%s: account-ui has no leaf %s/%s' % (a, r.get('ui_section'), r.get('ui_page')))
             elif r['mode'] == 'native_page':
                 b = blocks(r['me'])
                 if not b or len(b) != 1: f.append('%s: %s is not a single fragment' % (a, r['me'])); continue
@@ -170,7 +175,7 @@ def check(n, T):
         left = sorted(a for a, r in rows.items() if r['mode'] == 'open_account')
         if left: f.append('%d page(s) still open Cloud Account: %s' % (len(left), left))
         if len(rows) != 43: f.append('%d rows, not 43' % len(rows))
-        native = [a for a, r in rows.items() if r['mode'] in ('native', 'native_page', 'native_existing')]
+        native = [a for a, r in rows.items() if r['mode'] in ('native', 'native_page', 'native_existing', 'native_merged')]
         if len(native) != 42: f.append('%d native pages, want 42 (every page but About)' % len(native))
         for a in ('connect/hub', 'connect/signin', 'connect/settings', 'connect/drive', 'activity/fleetdata'):
             if rows.get(a, {}).get('mode') != 'native_page': f.append('%s is not a native page' % a)
@@ -186,7 +191,7 @@ def check(n, T):
         if b.get('repo_prefix') != h['name_prefix'] or b.get('skip_prefix') != h['skip_archived_prefix']: f.append('repo family differs from Drive repo_door.hold')
         if not re.search(r'EXTRA_SECTION = "section"', T['acct_main']) or not re.search(r'EXTRA_PAGE = "page"', T['acct_main']): f.append('Account does not read section/page extras')
     elif n == 'C4':
-        for s, want in (('id', ['ids', 'wallet', 'autocomplete', 'acct-ids', 'acct-autocomplete']), ('pay', ['paycards', 'acct-cards']), ('secrets', ['logins', 'acct-providers', 'acct-keys', 'acct-tokens', 'acct-grants', 'acct-entries', 'acct-import'])):
+        for s, want in (('id', ['ids', 'wallet', 'autocomplete', 'acct-ids', 'acct-autocomplete']), ('pay', ['paycards']), ('secrets', ['logins', 'acct-providers', 'acct-keys', 'acct-tokens', 'acct-grants', 'acct-entries', 'acct-import'])):
             for i in want:
                 if (s, i) not in idx: f.append('%s/%s is not declared' % (s, i))
         grp = [g for sec in bj['ui']['sections'] if sec['id'] == 'secrets' for g in sec.get('groups', []) if g['id'] == 'sec-fleet']
@@ -227,7 +232,7 @@ mut('a native page has no branch', 'P3', lambda t: t.__setitem__('pages_src', t[
 mut('a sub-page is gone', 'P3', lambda t: t.__setitem__('pages_src', t['pages_src'].replace('AccountTab("bundle"', 'AccountTab("bundle-x"')))
 mut('the Connect tab stops drawing the provider list', 'P3', lambda t: t.__setitem__('tabs_src', t['tabs_src'].replace('rememberScan(', 'x(')))
 mut('a moved page is a link again', 'P3', lambda t: t['bj']['ui']['account_parity']['vault/tokens'].__setitem__('mode', 'open_account'))
-mut('a native page renders the wrong leaf', 'P3', lambda t: t['files']['data/ui/pay/acct-cards.json'][0].__setitem__('page', 'ids'))
+mut('a native page renders the wrong leaf', 'P3', lambda t: t.__setitem__('buro', t['buro'].replace('AccountUiPage("personal", "cards")', 'AccountUiPage("personal", "ids")')))
 mut('hint_extras dropped', 'P3', lambda t: [e.pop('hint_extras', None) for e in t['bj']['ui']['external_apps']])
 mut('a Cloud Me page is removed', 'P4', lambda t: t['bj']['ui']['sections'][-3]['pages'].pop(0) if False else [s['pages'].pop(0) for s in t['bj']['ui']['sections'] if s['id'] == 'declarative'])
 mut('a Drive Configs page is removed', 'P4', lambda t: [s['pages'].pop(1) for s in t['drive']['ui']['sections'] if s['id'] == 'configs'])
