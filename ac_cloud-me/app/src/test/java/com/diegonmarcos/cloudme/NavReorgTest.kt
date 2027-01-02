@@ -42,14 +42,14 @@ class NavReorgTest {
         for (gone in listOf("health", "experiences", "socials")) assertEquals("$gone moved, it is no section", null, Sections.byId(gone))
     }
 
-    @Test fun `Pers is Profiles Media Astro over Achieves Geo to By 50 over Trackers Nav Health Money Media, with Health holding the whole former Health section`() {
+    @Test fun `Pers is the rows Profiles, Socials, Scanners, Achieves, Trackers, Refs and Connect, with Health holding the whole former Health section`() {
         val pers = Sections.byId("pers")!!
         // #1976 one flat strip of pages, drawn as the two declared rows (nav_mode horizontal_two_rows, groups)
         assertEquals(listOf("Personal", "Personal Cards", "MySocials", "Story", "ig0", "ig1", "ig2", "face0", "Pinterest", "YouTube", "Tidal", "LinkedIn", "Orkut", "ICQ", "DMs", "Social", "BioMed", "Prakriti", "Astro", "Heritage", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Nav", "Health", "Money", "Media", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles", "VCard Personal", "EU Spain ID", "Brasil ID")   /* #2048 the Connect pages */, pers.pages.map { it.label })
         assertEquals(listOf(listOf("Profiles", "personal-hub", "pers-cards"), listOf("Socials", "personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms", "social"), listOf("Scanners", "biomed", "prakriti", "astro", "heritage"), listOf("Achieves", "geo", "endurance", "growth", "community", "by30", "by40", "by50"), listOf("Trackers", "trk-nav", "trk-health", "trk-money", "trk-media"), listOf("Refs", "shelf", "vinyl", "bar", "menu", "theater", "articles"), listOf("Connect", "pers-vcard-personal", "pers-id-es", "pers-id-br")),   // #2022 DMs moved to the Connect row; #2048 VCard Personal | DMs | Websites | QR Codes
             pers.nav.rowGroups().map { g -> listOf(g.label) + g.pages.map { it.id } })
         // #2538 Media is dissolved: its pages are pages of the Socials row, each still a leaf, MySocials (the home of the others) first
-        assertEquals(null, pers.page("pers-profiles"))
+        assertTrue("the dissolved Media container is still a page", pers.path("pers-profiles").isEmpty())
         assertTrue(pers.nav.rowGroups()[1].pages.all { it.pages.isEmpty() })
         for (p in ids(pers.nav.rowGroups()[1].pages).dropLast(1)) assertEquals("pers" to p, LegacyRoutes.resolve("pers", "pers-profiles/$p"))
         // #2013 Refs is the third row (after Achieves): the five moved Media pages + Articles; Media lists none of the five; the old Media paths resolve through ui.renamed

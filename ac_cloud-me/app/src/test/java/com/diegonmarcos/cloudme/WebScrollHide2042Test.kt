@@ -194,7 +194,7 @@ class WebScrollHide2042Test {
         // a Compose page scrolls inside MeBody's box, whose nested-scroll connection IS the chrome's collapse
         assertTrue("MeBody's content box carries the chrome's nested-scroll connection", src("MeBottomNav.kt").contains(".nestedScroll(collapse)"))
         // a View page (WebView) has no nested scroll: each WebView host of the app feeds the bridge and never replaces its listeners
-        val hosts = listOf("WebPage.kt", "RepoViewerScreen.kt")
+        val hosts = listOf("WebPage.kt", "RepoViewerScreen.kt", "PersCardsScreen.kt")
         for (h in hosts) {
             val s = src(h)
             assertTrue("$h attaches its WebView to the chrome", s.contains("ChromeWebScroll.attach("))
