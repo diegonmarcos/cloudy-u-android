@@ -1,3 +1,4 @@
+# ─── GENERATED: do not edit — edit 1_cicd/src/scripts/cloud-android-mcp-directory.py ───
 #!/usr/bin/env python3
 """#2544 The MCP directory has one source of truth, ac_cloud-me/data/mcp/directory.json; Cloud SI shows a generated copy.
 
