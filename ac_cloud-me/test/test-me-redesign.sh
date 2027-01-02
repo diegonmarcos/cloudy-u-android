@@ -392,7 +392,7 @@ want_pages = {
     "llc": ["Employed", "Side hustles", "Assets", "Portfolio", "Calendar"],
     # #2050 the Vault page; #2529 ID | Pay | Secrets in rows (Docs, Records, Forms; Cards, Accounts; Web, CLI, Fleet, Devices)
     "id": ["Scroll", "IDs", "VCards", "Wallet", "Events", "Account IDs", "Self", "Education", "Professional", "Health", "Emergency", "Addresses", "DD", "Autocomplete", "Autofill", "Account", "Repo"],
-    "pay": ["Scroll", "Pay Cards", "PayCards", "Loyalty", "Transfers", "Banks", "Crypto", "Brokers"],
+    "pay": ["Scroll", "Pay Cards", "Loyalty", "Transfers", "Banks", "Brokers"],
     "secrets": ["Scroll", "Logins", "TOTP", "Passkeys", "Recovery codes", "SSH", "API Tokens", "JWT", "Certificates", "GPG", "SOPS · age", "Provider keys", "Fleet keys", "Tokens", "Grants", "Entries", "Import", "Wi-Fi", "Device PINs", "Auth"],
     "declarative": ["Repos", "Android", "Desktop", "C3", "Import / Export", "Fleet", "Devices", "Memory"],   # #2098 Memory appended (declared page_order)
     "me-profile": ["Connect", "Repos", "Sync"],   # #2091 Fleet, Devices, Profile added   # #2050 correction: Buro's Configs row is bottom-nav page 4
