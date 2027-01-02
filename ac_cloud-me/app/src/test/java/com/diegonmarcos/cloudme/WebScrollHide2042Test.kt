@@ -205,7 +205,7 @@ class WebScrollHide2042Test {
         // no other file of the app hosts a WebView page (the offscreen precache pass in LnktreeWeb.kt is never on screen)
         val dir = java.io.File(locate("app/src/main/java/com/diegonmarcos/cloudme"))
         val webHosts = dir.walk().filter { it.isFile && it.name.endsWith(".kt") }
-            .filter { f -> val t = f.readText(); t.contains("AndroidView(") && Regex("\\bWebView\\b").containsMatchIn(t) }
+            .filter { f -> val t = f.readText(); t.contains("AndroidView(") && Regex("\\bWebView\\b|CloudWeb\\.create\\(").containsMatchIn(t) }
             .map { it.name }.toSortedSet()
         assertEquals("the WebView page hosts of Cloud Me (add a new one to the bridge and to this list)", hosts.toSortedSet(), webHosts)
     }
