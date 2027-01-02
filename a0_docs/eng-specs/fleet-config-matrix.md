@@ -20,7 +20,7 @@ provider stores with no handler registered in the app's own code, and declared f
 | cloud-tasks | `com.diegonmarcos.cloudagenda` | 12 | 0 | 100% |
 | cloud-browser | `com.diegonmarcos.cloudbrowser` | 18 | 0 | 100% |
 | cloud-c3-webserver | `com.diegonmarcos.cloudwebserver` | 9 | 0 | 100% |
-| cloud-media-center | `com.diegonmarcos.cloudmediacenter` | 6 | 0 | 100% |
+| cloud-media-center | `com.diegonmarcos.cloudmediacenter` | 8 | 0 | 100% |
 | cg-zirkusverse | `com.diegonmarcos.zirkusverse` | 4 | 0 | 100% |
 | cloud-c3 | `com.diegonmarcos.cloudc3` | 16 | 0 | 100% |
 | cloud-calc | `com.diegonmarcos.cloudcalc` | 18 | 0 | 100% |
@@ -34,7 +34,7 @@ provider stores with no handler registered in the app's own code, and declared f
 | cloud-keyboard | `com.diegonmarcos.cloudkeyboard` | 11 | 0 | 100% |
 | cloud-mail | `com.diegonmarcos.comms.mail` | 15 | 0 | 100% |
 | cloud-matrix | `com.diegonmarcos.comms.matrix` | 10 | 3 | 76% |
-| cloud-me | `com.diegonmarcos.cloudme` | 32 | 1 | 96% |
+| cloud-me | `com.diegonmarcos.cloudme` | 33 | 1 | 97% |
 | cloud-gallery | `com.diegonmarcos.mediacenter` | 8 | 0 | 100% |
 | cloud-myterminal | `com.diegonmarcos.ide` | 10 | 0 | 100% |
 | cloud-nav | `com.diegonmarcos.cloudnav` | 15 | 0 | 100% |
@@ -56,7 +56,7 @@ provider stores with no handler registered in the app's own code, and declared f
 | hardtech-cad | `com.diegonmarcos.hardtechcad` | 5 | 0 | 100% |
 | hardtech-biomed | `com.diegonmarcos.hardtechbiomed` | 5 | 0 | 100% |
 | cloud-socials | `com.diegonmarcos.cloudsocials` | 6 | 0 | 100% |
-| **fleet** | | **508** | **30** | **94%** |
+| **fleet** | | **511** | **30** | **94%** |
 
 ## cloud-superapp — `com.diegonmarcos.superapp`
 
@@ -442,12 +442,13 @@ Coverage: 9 covered, 0 gaps.
 
 ## cloud-media-center — `com.diegonmarcos.cloudmediacenter`
 
-Module `ac_cloud-media-center`; libs: lib-bottomnav, lib-core, lib-crash, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-perms, lib-theme-background, lib-ui-icons, lib-ui-nav-bars.
+Module `ac_cloud-media-center`; libs: lib-bottomnav, lib-core, lib-crash, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-location-client, lib-perms, lib-platform, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-web-core.
 
 | store | kind | class | migrates | doc |
 |---|---|---|---|---|
 | `alert_channel_gate` | prefs | device | no | #2119 libs:core AlertChannel: the on-phone gate in front of an app's own alert channel (the same-title window and rate limit state, key `state`), so a repeating alert is posted once per window; per phone, never migrated. |
 | `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
+| `cloud_media_secrets` | encrypted | secret | yes | Cloud Media Center (#2526): the playlist sync tokens (Spotify, YouTube, Apify, Cloudflare) the owner types in Configs, in EncryptedSharedPreferences via libs:crash SafeEncryptedPrefs. |
 | `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
 | `dev_verifier` | prefs | device | no | libs:perms DevVerifier: the last reading of the developer-options / debugging state on THIS phone (state, until, short detail, when read). A device observation, meaningless on another phone. |
 | `fleet_datasync_budget` | prefs | device | no | #1382 core DataSyncBudget: the spans (start:end ms) this app held a dataSync foreground service in the last 24 h, so user-initiated work stops asking under Android 15's 6 h cap. Per phone and per install: it never moves. |
@@ -463,6 +464,7 @@ Module `ac_cloud-media-center`; libs: lib-bottomnav, lib-core, lib-crash, lib-de
 | `perm_ask_tracker` | prefs | device | no | Set of permissions already asked on this install; permission-asked tracker. #1274 libs:perms PermAskLog shares it with the app's PermAskTracker (one record of what was asked). |
 | `safe_encrypted_prefs_reset` | prefs | device | no | #1106 which encrypted prefs files SafeEncryptedPrefs had to reset (a Keystore master key that no longer matches the file, after a shared-uid migration or a restored backup), so the app can tell the user to sign in again until they acknowledge it. Describes this phone's Keystore, never configuration. |
 | `screen_control` | prefs | device | no | #2300 the app's own switch for remote screenshot, screen description and self-actions (Configs > Remote Control). Consent is per device. |
+| `site_mirror` | prefs | config | yes | #1523 Offline site mirror: the user's pinned-site list (the declared pins until the user changes it); a user setting that follows the user to a new phone, while the cached pages themselves are device-local. |
 | `store_alert_card` | prefs | device | no | #2125 libs:core StoreAlertCard: the lines of Cloud Store's install / update alerts (pass summary, install results) that the Store keeps instead of posting an Android notification; the SuperApp's Cloud Store card shows them as State lines. Per install: the current alerts only, replaced or removed as they are raised or withdrawn. |
 | `store_notify` | prefs | config | yes | Cloud Store > Configs > Notifications: which Store messages (update available, install done, failures) are posted on which channel (system notification, in-app feed); the owner's switches, everything on until turned off, so it moves with the phone. |
 
@@ -471,7 +473,7 @@ Module `ac_cloud-media-center`; libs: lib-bottomnav, lib-core, lib-crash, lib-de
 | `filesDir/music-library.json` | config | Music's chosen view and folders (#2263); the pages and their data are bundled in the APK. |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 6 covered, 0 gaps.
+Coverage: 8 covered, 0 gaps.
 
 ## cg-zirkusverse — `com.diegonmarcos.zirkusverse`
 
@@ -1103,7 +1105,7 @@ Coverage: 10 covered, 3 gaps — datastore:push_store_<userId>, datastore:sessio
 
 ## cloud-me — `com.diegonmarcos.cloudme`
 
-Module `ac_cloud-me`; libs: lib-account, lib-account-ui, lib-analytics, lib-appstore, lib-auth, lib-autofill, lib-bottomnav, lib-core, lib-crash, lib-databackend, lib-decisions-link, lib-devtools, lib-fin, lib-fleet-data-client, lib-fleet-data-provider, lib-fleet-data-ui, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleet-notify, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-git-core, lib-git-repos, lib-git-sync, lib-git-ui, lib-health, lib-json-canvas, lib-json-viewer, lib-location-client, lib-mail, lib-net, lib-perms, lib-platform, lib-proj-home, lib-repo-workspace, lib-shared-store, lib-shell-client, lib-text-tools, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-updater, lib-usb-drive, lib-vcard, lib-web-core.
+Module `ac_cloud-me`; libs: lib-account, lib-account-ui, lib-analytics, lib-appstore, lib-auth, lib-autofill, lib-bottomnav, lib-core, lib-crash, lib-databackend, lib-decisions-link, lib-devtools, lib-fin, lib-fleet-data-client, lib-fleet-data-provider, lib-fleet-data-ui, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleet-notify, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-git-core, lib-git-repos, lib-git-sync, lib-git-ui, lib-health, lib-json-canvas, lib-json-viewer, lib-location-client, lib-mail, lib-net, lib-perms, lib-platform, lib-proj-home, lib-repo-workspace, lib-shared-store, lib-shell-client, lib-text-tools, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-updater, lib-usb-drive, lib-vcard, lib-wallet, lib-web-core.
 
 | store | kind | class | migrates | doc |
 |---|---|---|---|---|
@@ -1184,6 +1186,8 @@ Module `ac_cloud-me`; libs: lib-account, lib-account-ui, lib-analytics, lib-apps
 | `vault_cockpit` | prefs | device | no | Only holds this phone's device_id used in the vault cockpit. |
 | `vault_migration` | prefs | device | no | #2091 Cloud Me's journal of taking the credential stores over from Cloud Account: done, when, the counts (credentials, grants, grantees) and the digest of the verified manifest, and the one-line outcome of the last pass. Never a value. It records this phone's progress, never configuration. |
 | `vault_owner` | prefs | device | no | #2091 whether Cloud Account reads its credential stores through to Cloud Me (set once the migration was verified and confirmed: a boolean and the manifest digest, never a value). It records this phone's progress, never configuration. |
+| `wallet_mail_connector` | prefs | config (keys: password→secret) | yes | Mail connector host/email are account links; password is a credential. |
+| `wallet_store` | prefs | content (keys: seed_version→device) | no | Wallet items (cards/passes) the user stored; seed_version is a marker. |
 | `web_services_ledger` | prefs | device | no | Cloud Me > Profile > Connect > Web Services (#2174): the ledger of the last scans, one JSON string under 'rows' (service, source, kind, state, created, expiry; METADATA ONLY, never a cookie, token or password value), kept so a sign-in that has since expired or gone still shows as expired. A cache of what this phone's browsers and accounts held, rebuilt by the next scan, so it never migrates. |
 
 | file | class | doc |
@@ -1193,7 +1197,7 @@ Module `ac_cloud-me`; libs: lib-account, lib-account-ui, lib-analytics, lib-apps
 | `filesDir/git-sync/repos.json` | config | Registered repos to sync |
 | `filesDir/git-sync/known_hosts` | device | Pinned git SSH host keys |
 
-Coverage: 32 covered, 1 gaps — file:filesDir/git-sync/repos.json.
+Coverage: 33 covered, 1 gaps — file:filesDir/git-sync/repos.json.
 
 ## cloud-gallery — `com.diegonmarcos.mediacenter`
 
