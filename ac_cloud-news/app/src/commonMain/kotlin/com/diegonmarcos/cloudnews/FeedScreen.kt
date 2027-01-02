@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -93,19 +92,22 @@ fun FeedScreen(
                 if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = colors.textSecondary, trackColor = colors.border)
                 state.refreshError?.let { Banner(it, colors) }
             }
-            if (wire && !state.trends) Column(Modifier.heightIn(max = 190.dp).verticalScroll(rememberScrollState())) {
-                WireFilterRows(state, colors, actions::filter)
-                Text(
-                    "${state.shown(host.now()).size}${GdeltText.REPORTS}" + if (state.filters.narrowed) " · ${GdeltText.CLEAR}" else "",
-                    Modifier.clickable { actions.filter(WireFilters()) }.padding(horizontal = 24.dp, vertical = 2.dp), color = colors.textMuted, fontSize = 11.sp,
-                )
+            // the filters scroll away with the list; the card deck keeps its height for the card
+            val filters: @Composable () -> Unit = {
+                if (wire) Column {
+                    WireFilterRows(state, colors, actions::filter)
+                    Text(
+                        "${state.shown(host.now()).size}${GdeltText.REPORTS}" + if (state.filters.narrowed) " · ${GdeltText.CLEAR}" else "",
+                        Modifier.clickable { actions.filter(WireFilters()) }.padding(horizontal = 24.dp, vertical = 2.dp), color = colors.textMuted, fontSize = 11.sp,
+                    )
+                }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     state.trends -> TrendsView(state, actions, colors)
                     view == FeedView.CARDS -> CardsView(state, actions, images, colors, open) { sheet = it }
-                    wire && view == FeedView.RSS -> WireList(state, actions, colors, open)
-                    else -> ArticleList(state, actions, images, colors, view, open)
+                    wire && view == FeedView.RSS -> WireList(state, actions, colors, open, filters)
+                    else -> ArticleList(state, actions, images, colors, view, open, filters)
                 }
             }
         }
@@ -200,11 +202,14 @@ private fun ChannelRow(state: FeedState, actions: FeedActions, colors: NewsColor
 }
 
 @Composable
-private fun ArticleList(state: FeedState, actions: FeedActions, images: Boolean, colors: NewsColors, view: FeedView, onOpen: (GdeltArticle) -> Unit) {
+private fun ArticleList(
+    state: FeedState, actions: FeedActions, images: Boolean, colors: NewsColors, view: FeedView, onOpen: (GdeltArticle) -> Unit, header: @Composable () -> Unit,
+) {
     val shown = state.shown(actions.host.now())
     val now = actions.host.now()
     val tone = state.has("tone")
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 96.dp)) {
+        item { header() }
         if (shown.isEmpty()) {
             item {
                 val words = when {

@@ -125,9 +125,10 @@ private fun WireCard(a: GdeltArticle, state: FeedState, actions: FeedActions, co
 
 /** News > GDELT as the wire of mock v3. */
 @Composable
-fun WireList(state: FeedState, actions: FeedActions, colors: NewsColors, onOpen: (GdeltArticle) -> Unit) {
+fun WireList(state: FeedState, actions: FeedActions, colors: NewsColors, onOpen: (GdeltArticle) -> Unit, header: @Composable () -> Unit) {
     val shown = state.shown(actions.host.now())
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp)) {
+        item { header() }
         if (shown.isEmpty()) {
             item {
                 val words = when {
