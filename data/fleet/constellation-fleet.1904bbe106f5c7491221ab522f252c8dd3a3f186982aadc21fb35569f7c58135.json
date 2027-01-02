@@ -14,11 +14,11 @@
 ],
 "app_categories":[
 {"id":"primary","label":"Primary","members":["browser","nav","camera","canvas","keyboard","calc"]},
-{"id":"communication","label":"Communication","members":["mail","chat","inbox","matrix","dialer","contacts","socials"]},
+{"id":"communication","label":"Communication","members":["mail","chat","inbox","matrix","dialer","contacts"]},
 {"id":"data","label":"Data","members":["drive","gallery","notes","tasks","vault","wallet","office"]},
 {"id":"me","label":"Me","members":["me"]},
 {"id":"services-city","label":"Services · City","members":["shopping"]},
-{"id":"services-leisure","label":"Services · Leisure","members":["news","media-center"]},
+{"id":"services-leisure","label":"Services · Leisure","members":["news","media-center","socials"]},
 {"id":"agi","label":"AGI","members":["superintel","code","tools-small-llms","myterminal","nix-on-droid","termux","search"]},
 {"id":"setup-device","label":"Setup Device","members":["store","c3-webserver"]},
 {"id":"setup-c3","label":"Setup C3","members":["c3"]},
