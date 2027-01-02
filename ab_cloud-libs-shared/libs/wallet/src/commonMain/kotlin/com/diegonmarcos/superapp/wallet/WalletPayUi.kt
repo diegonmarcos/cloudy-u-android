@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,7 +48,8 @@ internal fun WalletPayTab(
     Column(Modifier.fillMaxSize().padding(bottom = 16.dp)) {
         Note("Tap a card to lift it, tap it again to open every field and action", Modifier.padding(horizontal = 14.dp))
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            WalletDeck(cards = cards, mode = mode, onModeChange = onModeChange, onAddTap = onAddTap, onOpenVcard = onOpenVcard, showAddTile = true)
+            WalletDeck(cards = cards, mode = mode, onModeChange = onModeChange,
+                onAddTap = onAddTap, onOpenVcard = onOpenVcard, showAddTile = true)
         }
     }
 }
