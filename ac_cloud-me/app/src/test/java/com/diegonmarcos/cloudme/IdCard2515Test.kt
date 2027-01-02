@@ -6,10 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.height
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -333,12 +331,25 @@ class IdCard2515Test {
         }
     }
 
+    /** One node's pixels: the window drawn into a software bitmap (captureToImage() waits for a hardware redraw Robolectric never delivers), cropped to the node. */
+    private fun pixels(tag: String): android.graphics.Bitmap {
+        compose.waitForIdle()
+        var full: android.graphics.Bitmap? = null
+        compose.runOnUiThread {
+            val v = compose.activity.window.decorView
+            full = android.graphics.Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
+            v.draw(android.graphics.Canvas(full!!))
+        }
+        val b = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
+        return android.graphics.Bitmap.createBitmap(full!!, kotlin.math.round(b.left).toInt(), kotlin.math.round(b.top).toInt(), kotlin.math.round(b.width).toInt(), kotlin.math.round(b.height).toInt())
+    }
+
     @Config(qualifiers = "+xxxhdpi")   // four pixels a dp: each of the thirteen stripes is several pixels tall
     @Test fun `the Sao Paulo flag is the state flag of the approved mock - stripes from black, a red canton with a white disc`() {
         val card = card("id-br")
         compose.setContent { Column(Modifier.verticalScroll(rememberScrollState())) { VCardView(card) } }
-        val px = compose.onNodeWithTag("idcard:flag:sp", useUnmergedTree = true).captureToImage().toPixelMap()
-        fun at(x: Float, y: Float) = px[(x * (px.width - 1)).toInt(), (y * (px.height - 1)).toInt()]
+        val px = pixels("idcard:flag:sp")
+        fun at(x: Float, y: Float) = androidx.compose.ui.graphics.Color(px.getPixel((x * (px.width - 1)).toInt(), (y * (px.height - 1)).toInt()))
         fun near(c: androidx.compose.ui.graphics.Color, r: Float, g: Float, b: Float) = kotlin.math.abs(c.red - r) + kotlin.math.abs(c.green - g) + kotlin.math.abs(c.blue - b) < 0.25f
         assertTrue("canton corner is red", near(at(0.03f, 0.03f), 0xE0 / 255f, 0x1E / 255f, 0x2B / 255f))
         assertTrue("the map of Brazil is blue in the disc", near(at(0.23f, 0.27f), 0f, 0x27 / 255f, 0x76 / 255f))
@@ -353,8 +364,8 @@ class IdCard2515Test {
     @Test fun `the Sao Paulo city flag is the approved mock - the open red cross toward the hoist, flared ends, the disc with the arms`() {
         val card = card("id-br")
         compose.setContent { Column(Modifier.verticalScroll(rememberScrollState())) { VCardView(card) } }
-        val px = compose.onNodeWithTag("idcard:flag:sp-city", useUnmergedTree = true).captureToImage().toPixelMap()
-        fun at(x: Float, y: Float) = px[(x * (px.width - 1)).toInt(), (y * (px.height - 1)).toInt()]
+        val px = pixels("idcard:flag:sp-city")
+        fun at(x: Float, y: Float) = androidx.compose.ui.graphics.Color(px.getPixel((x * (px.width - 1)).toInt(), (y * (px.height - 1)).toInt()))
         fun near(c: androidx.compose.ui.graphics.Color, r: Float, g: Float, b: Float) = kotlin.math.abs(c.red - r) + kotlin.math.abs(c.green - g) + kotlin.math.abs(c.blue - b) < 0.25f
         val red = Triple(0xD5 / 255f, 0x2B / 255f, 0x1E / 255f)
         assertTrue("the field is white", near(at(0.03f, 0.03f), 1f, 1f, 1f) && near(at(0.75f, 0.25f), 1f, 1f, 1f))
