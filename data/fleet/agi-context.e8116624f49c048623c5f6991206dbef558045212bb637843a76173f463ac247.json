@@ -64,7 +64,7 @@
     "mcps": 1
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2027-01-01T08:16:02Z"
+   "last_deploy": "2027-01-02T01:59:34Z"
   },
   {
    "name": "c3-infra",
@@ -79,7 +79,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2027-01-01T08:16:02Z"
+   "last_deploy": "2027-01-02T01:59:34Z"
   },
   {
    "name": "c3-infra",
@@ -94,7 +94,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2027-01-01T08:16:02Z"
+   "last_deploy": "2027-01-02T01:59:34Z"
   },
   {
    "name": "c3-infra",
@@ -109,7 +109,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2027-01-01T08:16:02Z"
+   "last_deploy": "2027-01-02T01:59:34Z"
   },
   {
    "name": "ponytail",
@@ -1722,7 +1722,7 @@
    "guard": "tests/profiles.py",
    "description": "Plugin profiles and the AGI catalog (#2332)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2027-01-02T01:59:34Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1740,7 +1740,7 @@
    "guard": "tests/profiles.py, check-mirrors.sh",
    "description": "Plugin profiles and the AGI catalog (#2332)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2027-01-02T01:59:34Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1758,7 +1758,7 @@
    "guard": "tests/profiles.py",
    "description": "Plugin profiles and the AGI catalog (#2332)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2027-01-02T01:59:34Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1776,7 +1776,7 @@
    "guard": "tests/profiles.py",
    "description": "Plugin profiles and the AGI catalog (#2332)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2027-01-02T01:59:34Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1794,7 +1794,7 @@
    "guard": "tests/profiles.py (mutants)",
    "description": "Plugin profiles and the AGI catalog (#2332)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2027-01-02T01:59:34Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1812,7 +1812,7 @@
    "guard": "tests/profiles.py",
    "description": "Plugin profiles and the AGI catalog (#2332)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2027-01-02T01:59:34Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -4176,6 +4176,35 @@
    ]
   },
   {
+   "id": "tool-c3-mcp-router",
+   "kind": "tool",
+   "profile": "shared",
+   "name": "C3 MCP Router",
+   "source": "0_claude-sot/mcp-policy.json",
+   "plugin": "c3-infra",
+   "description": "The fleet MCP router cloudy-all-mcp: the single MCP endpoint agents connect to (search_tools, describe_tool, call_tool, list_servers); every fleet server is reached through it",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-23T07:46:58Z",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "id": "tool-profiles",
+   "kind": "tool",
+   "profile": "orchestration",
+   "name": "Profiles",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles.json",
+   "plugin": "c3-infra",
+   "description": "Agent profiles of the c3-infra plugin: the orchestrator and the lean agent types (explore, build, review, general-purpose, ops, infra); each loads only the Shared, Orchestration, Agent or Packs items meant for it",
+   "version": "2.0.0",
+   "last_deploy": "2027-01-02T01:58:57Z",
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
    "id": "mcp-cloudy-c3-mcp",
    "kind": "mcp",
    "profile": "shared",
@@ -4605,6 +4634,6 @@
   "in_sync": 48,
   "total": 63,
   "drifted": [],
-  "checked_at": "2027-01-01T17:43:43Z"
+  "checked_at": "2027-01-02T02:01:02Z"
  }
 }
