@@ -54,6 +54,7 @@ d["baseline"]["libs"] = {k: v for k, v in d["baseline"]["libs"].items() if k in 
 d["baseline"]["total"] = sum(d["baseline"]["libs"].values())
 d["baseline"]["apps"] = {k: v for k, v in d["baseline"]["apps"].items() if k in ("ac_cloud-c3", "ac_cloud-calc", "ac_cloud-mail")}   # the only apps the fleet holds; the real tree holds the rest
 d["baseline"]["modules"] = {k: v for k, v in d["baseline"]["modules"].items() if k == "ac_cloud-calc/num"}   # #2350 the one module the fleet holds
+d["handmade"] = []   # #2539 the synthetic fleet ships no hand-written page
 json.dump(d, open(p, "w"), indent=2)
 PY
     mkdir -p "$T/$MOD/src"; cp -r "$ROOT/$MOD/src/commonMain" "$T/$MOD/src/"; cp "$ROOT/$MOD/build.gradle" "$T/$MOD/"; cp "$ROOT/ac_cloud-calc/build.json" "$T/ac_cloud-calc/"
@@ -99,6 +100,23 @@ mutate "a resource id in commonMain"              "$KT" "s+='\nval r = R.string.
 mutate "android in the wasm web root"             "ac_cloud-fix/web/src/wasmJsMain/kotlin/Main.kt" "s+='\nval c: android.content.Context? = null\n'" "W1 ac_cloud-fix/web"
 mutate "commonMain lines go DOWN"                 "$KT" "s=s.replace('const val DIALOG_DISMISS: String = \"kit:dialog:dismiss\"\n','')" "W2 ui-kit"
 mutate "commonMain lines go UP unrecorded"        "$KT" "s+='\nval extra = 1\n'" "raise baseline.libs.ui-kit"
+# #2539 W6: a hand-written page beyond the handmade list goes red, and so does a listed page that is gone
+w6() {  # <label> <setup> <expected-substring>
+    stage; eval "$2"
+    out="$(python3 "$GUARD" "$T")"; rc=$?
+    if [ "$rc" -eq 1 ] && grep -qF -- "$3" <<<"$out"; then ok "$1 goes red ($3)"
+    else fail "$1 stayed green or named the wrong thing (rc=$rc)"; printf '%s\n' "$out" | tail -4; fi
+}
+w6 "a new hand-written page in an app's assets" 'mkdir -p "$T/ac_cloud-fix/app/src/main/assets"; echo "<html></html>" > "$T/ac_cloud-fix/app/src/main/assets/page.html"' "W6 ac_cloud-fix/app/src/main/assets/page.html is a new hand-written page"
+w6 "a new hand-written page in an app's data/web" 'mkdir -p "$T/ac_cloud-fix/data/web/sub"; echo "<html></html>" > "$T/ac_cloud-fix/data/web/sub/p.html"' "W6 ac_cloud-fix/data/web/sub/p.html is a new hand-written page"
+w6 "a new hand-written page in a lib's assets" 'mkdir -p "$T/$LIB/src/main/assets/x"; echo "<html></html>" > "$T/$LIB/src/main/assets/x/v.html"' "W6 $LIB/src/main/assets/x/v.html is a new hand-written page"
+w6 "a listed page that no longer ships (the list only shrinks)" 'python3 -c "import json,sys; p=sys.argv[1]; d=json.load(open(p)); d[\"handmade\"]=[\"ac_cloud-fix/data/web/gone.html\"]; json.dump(d,open(p,\"w\"))" "$T/$DATA"' "W6 stale handmade entry ac_cloud-fix/data/web/gone.html"
+stage; mkdir -p "$T/ac_cloud-fix/data/web"; echo "<html></html>" > "$T/ac_cloud-fix/data/web/kept.html"; python3 -c "import json,sys; p=sys.argv[1]; d=json.load(open(p)); d['handmade']=['ac_cloud-fix/data/web/kept.html']; json.dump(d,open(p,'w'))" "$T/$DATA"
+out="$(python3 "$GUARD" "$T")"; rc=$?
+if [ "$rc" -eq 0 ]; then ok "a listed hand-written page stays green until it moves"; else fail "a listed page went red (rc=$rc)"; printf '%s\n' "$out" | grep FAIL; fi
+stage; mkdir -p "$T/ac_cloud-fix/web/build"; echo "<html></html>" > "$T/ac_cloud-fix/web/build/index.html"; mkdir -p "$T/ac_cloud-fix/app/build/intermediates/assets"; echo "<html></html>" > "$T/ac_cloud-fix/app/build/intermediates/assets/x.html"
+out="$(python3 "$GUARD" "$T")"; rc=$?
+if [ "$rc" -eq 0 ]; then ok "a generated page under build/ is not hand-written"; else fail "a build output went red (rc=$rc)"; printf '%s\n' "$out" | grep FAIL; fi
 # #2216 S3: what every wasm root provides is not forbidden in a LIB's commonMain (a T2 file moves unchanged); each green case is proven green
 green() {  # <label> <file> <python-edit-of-s>
     stage; [ -n "${4:-}" ] && eval "$4"
