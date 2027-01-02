@@ -53,7 +53,9 @@ def check(n, T):
             if to not in ps and to not in secs: f.append('the link %s -> %s lands nowhere' % (key, to))
     elif n == 'V2':
         shown = {b.get('id') for b in json.loads(T['files'].get('id/id-vcards', b'[]')) if b.get('kind') == 'vcard'}
-        if shown != {'personal', 'professional', 'es', 'br'}: f.append('ID > VCards draws %s' % sorted(shown))
+        if shown != {'personal', 'professional', 'id-es', 'id-br'}: f.append('ID > VCards draws %s' % sorted(shown))
+        dv = json.loads(T['vcards']); known = {c['id'] for c in dv['cards'] + dv['ids']}
+        if shown - known: f.append('ID > VCards names no declared card: %s' % sorted(shown - known))
         lost = [k for k in T['fx']['card_paths'] if '"%s"' % k not in T['vcards']]
         if lost: f.append('paths with no home on a card: %s' % lost)
         if 'card.keys().asSequence().map' not in T['screens']: f.append('the autofill cards do not draw every key they hold')
@@ -66,6 +68,7 @@ def check(n, T):
             if secs.get(sec, {}).get('pages', [{}])[0].get('id') != pid: f.append('Scroll is not first in %s' % sec)
         for k in ('"wallet_scroll" ->', '"secrets_scroll" ->', '"vault_page" ->'):
             if k not in T['sec']: f.append('SectionScreen does not dispatch %s' % k)
+        if 'fragments.size == 1 && others.isNotEmpty()' not in T['sec']: f.append('a page with notes above its fragment drops the fragment')
         for k in ('WalletIdsTab(', 'WalletCardView(', 'TransferCard(', 'DetailsBar('):
             if k not in T['scroll']: f.append('the scroll does not draw with the wallet %s' % k)
         if 'LocalWalletMasked provides true' not in T['scroll'] or '••••••' not in T['parts']: f.append('values are not masked')
@@ -91,10 +94,12 @@ mut('a Secrets page is dropped', 'V1', lambda t: sec(t, 'secrets')['pages'].pop(
 mut('the Pay Cards file changes', 'V1', lambda t: t['files'].__setitem__('pay/paycards', b'[]'))
 mut('the Vault order changes back', 'V1', lambda t: t['bj']['ui']['bottom_nav_paging']['pages'][2].reverse())
 mut('an ID path loses its place on the card', 'V2', lambda t: t.__setitem__('vcards', t['vcards'].replace('"%s"' % t['fx']['card_paths'][0], '"x"')))
-mut('VCards loses the Brasil card', 'V2', lambda t: t['files'].__setitem__('id/id-vcards', b'[{"kind":"vcard","id":"es"}]'))
+mut('VCards loses the Brasil card', 'V2', lambda t: t['files'].__setitem__('id/id-vcards', b'[{"kind":"vcard","id":"id-es"}]'))
+mut('a VCards id the declaration does not hold', 'V2', lambda t: t['files'].__setitem__('id/id-vcards', t['files']['id/id-vcards'].replace(b'"id-es"', b'"es"')))
 mut('the autofill cards pick some keys', 'V2', rep('screens', 'card.keys().asSequence().map', 'listOf("label").map'))
 mut('a Scroll page is not first', 'V3', lambda t: sec(t, 'pay')['pages'].reverse())
 mut('the app stops drawing the scroll', 'V3', rep('sec', '"wallet_scroll" ->', '"x" ->'))
+mut('a fragment under a note is dropped again', 'V3', rep('sec', 'fragments.size == 1 && others.isNotEmpty()', 'false'))
 mut('values are shown unmasked', 'V3', rep('scroll', 'LocalWalletMasked provides true', 'LocalWalletMasked provides false'))
 mut('a card number in a page', 'V3', lambda t: t['files'].__setitem__('pay/pay-banks', b'"4111 1111 1111 1111"'))
 mut('an account number in a screen', 'V3', rep('screens', 'AUTOFILL', 'LT12 3456 7890 1234 5678'))

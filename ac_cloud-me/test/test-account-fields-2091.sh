@@ -26,7 +26,7 @@ for dp, _, fs in os.walk(ME + 'data/ui'):
     for f in fs:
         if f.endswith('.json'): T['files'][os.path.relpath(dp + '/' + f, ME)] = js(dp + '/' + f)
 # labels Cloud Me words differently (same page, same fields; the new name says where it sits among Cloud Me's pages, e.g. Cloud Me's Sign-in > Providers is another page)
-RENAMES = {'connect/connections': 'Connections', 'vault/ids': 'Account IDs', 'vault/providers': 'Provider keys', 'connect/hub': 'Providers'}
+RENAMES = {'vault/cards': 'Pay Cards', 'connect/connections': 'Connections', 'vault/ids': 'Account IDs', 'vault/providers': 'Provider keys', 'connect/hub': 'Providers'}
 
 def walk(ps, sec, path=()):
     for p in ps:

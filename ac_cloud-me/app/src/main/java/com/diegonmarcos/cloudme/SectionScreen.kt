@@ -180,6 +180,16 @@ private fun PageContent(section: Section, page: Page, modifier: Modifier, detail
 /** A page's stack drawn: a single `fragment` block goes to the module that owns it, anything else to [StackScreen]. Shared by a tab page and a Profile detail view (#2153). */
 @Composable
 internal fun StackBody(stack: org.json.JSONArray, key: String, page: Page, modifier: Modifier) {
+    // A page with notes above its one fragment: StackScreen has no container for a fragment, so the notes are drawn here and the fragment takes the rest
+    val blocks = (0 until stack.length()).mapNotNull { stack.optJSONObject(it) }
+    val (fragments, others) = blocks.partition { it.optString("kind") == "fragment" }
+    if (fragments.size == 1 && others.isNotEmpty()) {
+        Column(modifier) {
+            StackHead(others)
+            StackBody(org.json.JSONArray().put(fragments[0]), key, page, Modifier.weight(1f).fillMaxWidth())
+        }
+        return
+    }
     val single = if (stack.length() == 1) stack.optJSONObject(0) else null
     if (single != null && single.optString("kind") == "fragment") {
         // `{"kind":"fragment","id":"…"}` → the module that owns that surface.

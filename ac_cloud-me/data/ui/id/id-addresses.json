@@ -9,7 +9,9 @@
       "History with dates"
     ],
     "paths": [
-      "ID/Self"
+      "ID/Self",
+      "Shared/Providers/A_SERVICES-BURO/a3-self",
+      "Secrets/Providers/A_SERVICES-BURO/a3-self"
     ]
   }
 ]

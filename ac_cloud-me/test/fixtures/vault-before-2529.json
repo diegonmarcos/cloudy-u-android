@@ -8,7 +8,7 @@
   "id/autocomplete": "note:Autocomplete fragment:iddd",
   "id/wallet": "fragment:files",
   "id/acct-ids": "fragment:account_ui",
-  "id/acct-cards": "fragment:account_ui",
+  "id/acct-cards": "note:Pay cards fragment:iddd",
   "id/acct-autocomplete": null,
   "id/acct-autocomplete-personal": "fragment:account_ui",
   "id/acct-autocomplete-sites": "fragment:account_ui",

@@ -783,7 +783,7 @@
         "buro/autocomplete": "id/autocomplete",
         "buro/wallet": "id/wallet",
         "buro/account": "id/account",
-        "buro/paycards": "pay/paycards", "money/paycards": "pay/paycards", "id/acct-cards": "pay/acct-cards",
+        "buro/paycards": "pay/paycards", "money/paycards": "pay/paycards", "id/acct-cards": "pay/paycards", "pay/acct-cards": "pay/paycards",
         "buro/logins": "secrets/logins",
         "buro/totp": "secrets/totp",
         "buro/passkeys": "secrets/passkeys",
@@ -827,7 +827,7 @@
       }
     },
     "account_parity": {
-      "_doc": "#2091 Where each of Cloud Account's 43 leaf pages (ac_cloud-account/build.json::ui.sections, `<section>/<page>`) lands in Cloud Me (layout v5.1). `me` is `<section>/<page>` of this file (or `account:about`), `mode`: `native` = the page is drawn here (fragment account_ui / connect_repos over libs:account-ui), `native_page` = the page is drawn here by the fragment `account_page` (AccountPages.kt) with `account_page` as its key and `tab` as its sub-page (libs:account's own composables, over this app's stores; Provider keys, Fleet keys, Tokens, Grants, Import, Mesh, Peer Control, Backup, Setup, Drift, Sync now, Health, Activity, Fleet Data, Sign-in providers, Sign in, Settings, Drive), `open_account` = the Cloud Me page links to the Cloud Account page by deep link (none is left: every row is native since #2091 phase 4), `native_existing` = Cloud Me's own page of the same job, `account_about` = Cloud Account keeps About. Nothing is dropped: test/test-account-parity-2091.sh proves every one of the 43 pages has exactly one row, its Cloud Me target exists and its mode is really carried out; planted-defect mutants prove the guard.",
+      "_doc": "#2091 Where each of Cloud Account's 43 leaf pages (ac_cloud-account/build.json::ui.sections, `<section>/<page>`) lands in Cloud Me (layout v5.1). `me` is `<section>/<page>` of this file (or `account:about`), `mode`: `native` = the page is drawn here (fragment account_ui / connect_repos over libs:account-ui), `native_page` = the page is drawn here by the fragment `account_page` (AccountPages.kt) with `account_page` as its key and `tab` as its sub-page (libs:account's own composables, over this app's stores; Provider keys, Fleet keys, Tokens, Grants, Import, Mesh, Peer Control, Backup, Setup, Drift, Sync now, Health, Activity, Fleet Data, Sign-in providers, Sign in, Settings, Drive), `open_account` = the Cloud Me page links to the Cloud Account page by deep link (none is left: every row is native since #2091 phase 4), `native_existing` = Cloud Me's own page of the same job, `account_about` = Cloud Account keeps About, `native_merged` = the account-ui leaf is drawn inside a Cloud Me page that also shows the same kind of record from the vault (Pay Cards). Nothing is dropped: test/test-account-parity-2091.sh proves every one of the 43 pages has exactly one row, its Cloud Me target exists and its mode is really carried out; planted-defect mutants prove the guard.",
       "vault/ids": {
         "me": "id/acct-ids",
         "mode": "native",
@@ -835,8 +835,8 @@
         "ui_page": "ids"
       },
       "vault/cards": {
-        "me": "pay/acct-cards",
-        "mode": "native",
+        "me": "pay/paycards",
+        "mode": "native_merged",
         "ui_section": "personal",
         "ui_page": "cards"
       },
@@ -1062,7 +1062,7 @@
     }
   ,
     "configs_ui": ["nav_ui"],
-    "_doc_vault_sections": "#2529 ID (Vault bar page): three rows. Docs = Scroll (every document as Cloud Wallet's cards) | IDs | VCards | Wallet | Events | Account IDs; Records = Self | Education | Professional | Health | Emergency | Addresses (each the vault folder it names, vault_page); Forms = DD | Autocomplete | Autofill | Account | Repo. #2050 ID: the former Buro row ID & DD as its own bar section (third bar page, Vault): IDs | DD (Dossier: the shareholder due-diligence dossier, the former Pers > DD; Personal DD: the due-diligence ledger, store buro_user) | Autocomplete | Wallet | Account (launches Cloud Account). Every page keeps its id and its file content; page:buro/<id> and the older ids resolve here through ui.renamed. || #2529 Pay (the former Money bar section, ui.renamed maps money/<page> to pay/<page>): Cards = Scroll (the Wallet's card and transfer cards, then the vault's autofill cards) | Pay Cards | PayCards (Cloud Account's, moved from ID) | Loyalty; Accounts = Transfers | Banks | Crypto | Brokers. || #2529 adds Scroll and Recovery codes to Web, GPG and SOPS · age to CLI, and the row Devices (Wi-Fi, Device PINs, Auth). #2050 Secrets: the former Buro rows Secrets · Web (Logins, TOTP, Passkeys) and Secrets · CLI (SSH, API Tokens, JWT, Certificates) as their own bar section (third bar page, Vault), the same two rows. The pages render the Vaultwarden export of the me-secrets pack, fetched at runtime with the user's own GitHub login; nothing is bundled. Every page keeps its id and file content; page:buro/<id> resolves here through ui.renamed.",
+    "_doc_vault_sections": "#2529 ID (Vault bar page): three rows. Docs = Scroll (every document as Cloud Wallet's cards) | IDs | VCards | Wallet | Events | Account IDs; Records = Self | Education | Professional | Health | Emergency | Addresses (each the vault folder it names, vault_page); Forms = DD | Autocomplete | Autofill | Account | Repo. #2050 ID: the former Buro row ID & DD as its own bar section (third bar page, Vault): IDs | DD (Dossier: the shareholder due-diligence dossier, the former Pers > DD; Personal DD: the due-diligence ledger, store buro_user) | Autocomplete | Wallet | Account (launches Cloud Account). Every page keeps its id and its file content; page:buro/<id> and the older ids resolve here through ui.renamed. || #2529 Pay (the former Money bar section, ui.renamed maps money/<page> to pay/<page>): Cards = Scroll (the Wallet's card and transfer cards, then the vault's autofill cards) | Pay Cards (the vault's autofill cards; Cloud Account's hand-added cards behind a button) | Loyalty; Accounts = Transfers | Banks | Brokers. || #2529 adds Scroll and Recovery codes to Web, GPG and SOPS · age to CLI, and the row Devices (Wi-Fi, Device PINs, Auth). #2050 Secrets: the former Buro rows Secrets · Web (Logins, TOTP, Passkeys) and Secrets · CLI (SSH, API Tokens, JWT, Certificates) as their own bar section (third bar page, Vault), the same two rows. The pages render the Vaultwarden export of the me-secrets pack, fetched at runtime with the user's own GitHub login; nothing is bundled. Every page keeps its id and file content; page:buro/<id> resolves here through ui.renamed.",
     "_doc_pers_section": "#2013 Pers is THREE rows now: Profiles, Achieves, then Refs = Shelf | Vinyl | Bar | Menu | Theater (moved out of Media, top-level pages data/ui/pers/<id>.json, old Media paths alias through ui.renamed) | Articles (the GONZO archive, mySocials articles.html). The rest of this text is the #1976 description, where the Media strip still lists the five moved pages. #1976 Pers is a two-row nav (nav_mode horizontal_two_rows, groups): row 1 Profiles = Media | Health | Astro | DD, row 2 Achieves (was Personal Archives) = Geo | Endurance | Personal Growth | Community | By 30 | By 40 | By 50. Media (page id pers-profiles, the Profiles container renamed in the label only, so deep links to it still land) is ONE flat strip with every mySocials page in the site order, derived from the site nav: Personal | Shelf | Vinyl | Bar | Menu | Theater | Story | ig0 | ig1 | ig2 | face0 | Pinterest | YouTube | Tidal | LinkedIn | Orkut | ICQ | DMs; the Achieves tabs are top-level pages of the section now (files data/ui/pers/<id>.json), the old container id achieves resolves through ui.renamed. Geo (#1981) is a container: Summary (Long Stay with the time as a bucket, Short Stay with the Places table, NM and Days) | Globe | Atlas (visited countries, cities and NomadMania regions per continent) | Collections | Stats | Timeline, the last five the MyTrips views over its data; generated by data/regen-geo-1976.py (test/test-geo-1976.sh). Media (#1976, data/regen-media-1976.py) holds every mySocials page in the site order. The text below is the #1901 description, the page names Profiles and Personal Archives in it are the pre-#1976 containers. #1901 Pers: the section called Health became Pers, and it now holds every page of the person. Five subpages: Profiles (Personal, Instagram, Social: the three public profile pages), Health (the WHOLE former Health section moved in as one subpage: Trackers and Plan with every page, Tracked first, plus the health record page that was Lnktree > Health), Astro, DD (the shareholder due-diligence record) and Personal Archives (the Achieves tabs, moved whole from Experiences with their experiences_user ledgers). Personal is the mySocials home page (#1948; the diegonmarcos.com landpage moved to Prof > Profiles > Professional), embedded by its https URL (data/ui/pers/pers-profiles/personal.json); Instagram is the page the old Personal tab drew. Every page keeps its id; the old section ids and page ids resolve through ui.renamed (LegacyRoutes). The Health page content is drawn by the app's own Compose HealthPage from data/health/*.json and the user's entries (SharedPreferences health_user, a declared fleet-config store); the trackers read Health Connect live. The metric taxonomy stays on this section because libs:health's build.gradle looks it up on the section that declares `metrics` (it used to be looked up by the id health). Health opens on Tracked (#1390): Tracked is the first leaf of Health, Trackers its first strip. Personal Archives: the Achieves tabs: each tab is one kind of experience, holding a Done and a To do list of the owner's own records (add, edit, mark done with today's date, mark undone), all in the declared config store experiences_user so the backup and the new-phone migration carry them. Geo is first: every place visited with live stats (cities, countries, continents, % of world, grouped by continent and country, first and last visit) and a wishlist; the International Experience text and the old Trips tools moved into it. Endurance holds Travel & Adventure (the old Experiences rows and the Personal Pursuits text), Personal Growth holds Personal Growth, Health & Wellness, Creativity & Fun and Career and Finance (with the B1 Personal text), Community holds Relationship & Community, By 30 / By 40 / By 50 hold the Bucket 50 age goals. ui.sections[achieves].migration moves the old done/todo records into the matching tab on first load; LegacyRoutes sends the old page ids to their new tab. Every page id is unique in the section, so page:experiences/<id> reaches any of them; LegacyRoutes maps the old study and achieves routes here. #2403 the Trackers row is Nav | Health | Money | Media (no page above them); Health is ONE page with an index and every former subpage as a section, Money holds Analytics and Statements as tabs in its own header (both declared in details). #2089 Pers is FOUR rows (Profiles, Achieves, Trackers, Refs, then Connect): Trackers is the container trackers-top = Nav (the MyTrips Timeline, was Geo > Timeline) | Health (the whole former Pers > Health) | Money (mock daily expenditure, Analytics, Statements; rows in data/web/trackers/money-mock.json, pages generated by data/regen-trackers-money-2089.py) | Media (opens Cloud Gallery through extapp:cloud-gallery).",
     "sections": [
       {
@@ -2410,11 +2410,6 @@
             "icon": "payments"
           },
           {
-            "id": "acct-cards",
-            "label": "PayCards",
-            "icon": "payments"
-          },
-          {
             "id": "pay-loyalty",
             "label": "Loyalty",
             "icon": "wallet"
@@ -2430,11 +2425,6 @@
             "icon": "account_balance"
           },
           {
-            "id": "pay-crypto",
-            "label": "Crypto",
-            "icon": "key"
-          },
-          {
             "id": "pay-brokers",
             "label": "Brokers",
             "icon": "trending_up"
@@ -2448,7 +2438,6 @@
             "pages": [
               "pay-scroll",
               "paycards",
-              "acct-cards",
               "pay-loyalty"
             ]
           },
@@ -2459,7 +2448,6 @@
             "pages": [
               "pay-transfers",
               "pay-banks",
-              "pay-crypto",
               "pay-brokers"
             ]
           }

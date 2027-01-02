@@ -10,7 +10,8 @@
     ],
     "paths": [
       "ID/Self",
-      "ID/IDs/a3-self"
+      "Shared/Providers/A_SERVICES-BURO/a3-self",
+      "Secrets/Providers/A_SERVICES-BURO/a3-self"
     ]
   }
 ]

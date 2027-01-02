@@ -25,6 +25,9 @@ for f in glob.glob(os.path.join(app, "data/ui/**/*.json"), recursive=True):
 def lost(pages):
     hosted = {(b.get("section"), b.get("page")) for bs in pages.values() for b in bs if b.get("id") == "account_ui"}
     doors = {b.get("id") for bs in pages.values() for b in bs}
+    # the Pay Cards page draws Cloud Account's card page itself, beside the vault's cards
+    src = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudme/BuroScreens.kt"), encoding="utf-8").read()
+    if any(b.get("id") == "iddd" and b.get("view") == "paycards" for bs in pages.values() for b in bs) and 'AccountUiPage("personal", "cards")' in src: hosted.add(("personal", "cards"))
     out = []
     for section, page, render in leaves:
         if (section, page) in hosted: continue

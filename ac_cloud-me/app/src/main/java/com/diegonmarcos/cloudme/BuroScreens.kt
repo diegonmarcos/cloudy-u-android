@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -20,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -27,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.colorResource
+import com.diegonmarcos.superapp.wallet.WalletRecordScroll
 
 /**
  * Buro > ID & DD > Pay Cards / Autocomplete: the me-iddd pack, read at runtime. Until the GitHub App
@@ -36,7 +39,8 @@ import androidx.compose.ui.res.colorResource
 fun IdddScreen(view: String, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
     val state by produceState<BuroState>(BuroState.Loading, view) { value = BuroData.load(ctx, "me-iddd") }
-    val title = if (view == "paycards") "Pay cards" else "Autocomplete"
+    if (view == "paycards") { PayCards(state, modifier); return }
+    val title = "Autocomplete"
     when (val s = state) {
         is BuroState.Loading -> MeNote("Loading…", "Fetching the me-iddd pack.", modifier)
         is BuroState.SignedOut -> MeNote("Sign in with GitHub", BuroData.PENDING, modifier)
@@ -44,6 +48,20 @@ fun IdddScreen(view: String, modifier: Modifier = Modifier) {
         is BuroState.Error -> MeNote("Could not load", s.message, modifier)
         is BuroState.Ready -> MeNote(title, "Loaded from me-iddd (${if (s.fromRepo) "the repo on this phone" else if (s.fromCache) "offline copy" else "live"}). " + (if (s.note.isBlank()) "" else s.note + " ") +
             "Values that identify a card or field are shown; full numbers open a per-row popup.", modifier)
+    }
+}
+
+/** Pay > Pay Cards: every autofill card the vault holds, masked; the cards typed in by hand (Cloud Account's page, stored on this phone) behind one button. */
+@Composable
+private fun PayCards(state: BuroState, modifier: Modifier) {
+    var byHand by rememberSaveable { mutableStateOf(false) }
+    val records = remember(state) { (state as? BuroState.Ready)?.let { VaultRecords.cards(it.datasets["cards"] ?: it.json) }.orEmpty() }
+    Column(modifier) {
+        TextButton(onClick = { byHand = !byHand }, modifier = Modifier.testTag("me:paycards:toggle")) { Text(if (byHand) "Cards from the vault" else "Cards added by hand") }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (byHand) com.diegonmarcos.superapp.accountui.AccountUiPage("personal", "cards") { _, _ -> }
+            else WalletRecordScroll(records, VaultRecords.line(state))
+        }
     }
 }
 
