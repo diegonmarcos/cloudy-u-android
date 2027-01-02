@@ -1321,7 +1321,7 @@
           {
             "id": "biomed",
             "label": "BioMed",
-            "icon": "ic_pj_hardtech_biomed"
+            "icon": "ic_p_health_vitals"
           },
           {
             "id": "prakriti",
