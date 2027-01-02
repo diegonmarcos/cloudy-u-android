@@ -664,7 +664,7 @@
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
         "default_model": "google/gemini-3.5-flash-lite",
-        "pricing_as_of": "2027-01-01",
+        "pricing_as_of": "2027-01-02",
         "_doc_retired": "#1477 ids this table shipped that the provider no longer serves, each with the successor a stored pick resolves to, so a phone that stored one keeps a working model the registry chose instead of sending a dead id.",
         "retired": {
           "moonshotai/kimi-k2-0905": {"successor": "moonshotai/kimi-k2.6", "why": "OpenRouter stopped listing it (registry monitor, 2026-12-09); Kimi K2.6 is Moonshot's current open-weight K2 (live on OpenRouter 2026-12-09)"},
@@ -681,8 +681,8 @@
               "bf16"
             ],
             "trained_for": [],
-            "prompt": 0.02,
-            "completion": 0.04,
+            "prompt": 0.05,
+            "completion": 0.08,
             "note": "Cheapest and smallest row; translation-ranked, best for short fixes."
           },
           {
@@ -717,8 +717,8 @@
               "translation",
               "trivia"
             ],
-            "prompt": 0.0455,
-            "completion": 0.221,
+            "prompt": 0.0329,
+            "completion": 0.1206,
             "note": "Sparse 26B (4B active): translation, academia and legal at a small-model price."
           },
           {
@@ -750,8 +750,8 @@
               "roleplay",
               "translation"
             ],
-            "prompt": 0.079,
-            "completion": 0.132,
+            "prompt": 0.083,
+            "completion": 0.14,
             "note": "Translation-ranked, served at four precisions; more headroom than the 26B."
           },
           {
@@ -785,7 +785,8 @@
             "open": true,
             "quant": [
               "fp4",
-              "fp8"
+              "fp8",
+              "nvfp4"
             ],
             "trained_for": [
               "roleplay"
