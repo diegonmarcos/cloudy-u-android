@@ -89,12 +89,13 @@ class WalletData2489Test {
     fun `every pay card has its art and no private digits, and the line shows the real state`() {
         val pay = cards.filter { it.network.isNotEmpty() }
         assertEquals(
-            listOf("General-Any", "General-Contactless", "General-Online", "General-Physical", "Assets-Any", "Subscriptions-Online", "Wise-Online", "Santander-Physical"),
+            listOf("General-Any", "General-Contactless", "General-Online", "General-Physical", "Assets-Any", "Subscriptions-Online"),
             pay.map { it.brand },
         )
         for (card in pay) {
-            // Revolut cards carry their art; the mock Wise and Santander ones are drawn on their accent colour
-            if (bankOf(card) == "Revolut") assertTrue(File("src/main/assets/${WalletImages.path(card.image)}").isFile) else assertEquals("private", card.status)
+            // #2537 only the Revolut cards are declared (the invented Wise and Santander ones were ordered off), each with its art
+            assertEquals("Revolut", bankOf(card))
+            assertTrue(File("src/main/assets/${WalletImages.path(card.image)}").isFile)
             assertEquals("", card.number)
         }
         val own = pay.first { it.status == "private" }

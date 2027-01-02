@@ -35,6 +35,9 @@ class VaultScroll2529Test {
         val card = WalletStore.Card(id = "c", kind = "debit", brand = "Bank", tagline = "Online", accent = 0)
         val rows = payRows(card, null).associate { it.label to it.value }
         assertEquals(NOT_LOADED, rows["Number"]); assertEquals(NOT_LOADED, rows["Expiry"]); assertEquals("Bank · Online", rows["Label"])
+        // #2537 every field a card has is a row
+        assertEquals(listOf("Label", "Bank", "Kind", "Form", "Network", "Holder", "Number", "Expiry", "CVV", "Account", "Use", "Status", "Card ID"), payRows(card, null).map { it.label })
+        assertEquals("DIEGO MARCOS", payRows(card, null, "DIEGO MARCOS").associate { it.label to it.value }["Holder"])
     }
 
     @Test fun `a section's folder is the new name or the old one, whichever the tree has`() {

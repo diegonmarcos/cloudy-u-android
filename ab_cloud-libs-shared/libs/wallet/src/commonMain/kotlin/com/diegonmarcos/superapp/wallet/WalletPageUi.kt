@@ -67,6 +67,13 @@ internal fun WalletFullPage(card: WalletStore.Card, onBack: () -> Unit) {
                 modifier = Modifier.clickable { host?.onOpenVcard() }.padding(horizontal = 24.dp, vertical = 8.dp),
             )
         }
+        // the Pay tab draws nothing under its stack: an opened pay card carries its own fields and actions here
+        val env = LocalWalletEnv.current
+        val accountCard = remember(env) { WalletDecl.account(env.walletJson).card }
+        if (isPayCard(card, accountCard)) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Box(modifier = Modifier.padding(horizontal = 16.dp)) { PayCardPanel(card = card) }
+        }
         Spacer(modifier = Modifier.height(20.dp))
         WalletInfoPanel(card = card)
     }
