@@ -338,11 +338,13 @@ object StoreQueue {
     enum class Act { GET, INSTALL, RESUME, RETRY, RESTART, NONE }
 
     /** [button] is the caption; [state] the queue entry's own words ("" = in no queue). [Act.NONE] = a queue is already on it. */
-    data class Offer(val act: Act, val button: String, val state: String = "")
+    data class Offer(val act: Act, val button: String, val state: String = "",
+                     /** The running download's numbers; the row draws them on their own line in place of [state]. */
+                     val progress: StoreActivity.Item? = null)
 
     /** What a surface offers for [key], from the queues and nothing else: Install exists only where an Install-queue entry does. */
     fun offer(m: Model, key: String): Offer {
-        m.download.firstOrNull { it.key == key && it.pending }?.let { return Offer(Act.NONE, it.chipText(), "Download queue · " + it.chipText()) }
+        m.download.firstOrNull { it.key == key && it.pending }?.let { return Offer(Act.NONE, it.chipText(), "Download queue · " + it.chipText(), if (it.chip == "downloading") it.item else null) }
         val e = m.install.firstOrNull { it.key == key } ?: return Offer(Act.GET, GET)
         val state = "Install queue · " + e.chipText()
         return when {

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -449,6 +450,9 @@ object StoreBar {
 /** The quick verb on a collapsed row (⬆ / ⬇ / Install / Clear): its caption, its colour and its action. */
 class StoreQuick(val label: String, val fill: Int, val onClick: () -> Unit)
 
+/** A row's running download: [percent] (-1 = size unknown, no bar), the short [text], its ink and the text's test tag. */
+class StoreProgress(val percent: Int, val text: String, val color: Int, val tag: String? = null)
+
 /** One button of a row's expanded lines. [live] false is drawn dimmed and inert, in its own colour. */
 class StoreVerb(
     val label: String, val fill: Int?, val onClick: (() -> Unit)?, val tag: String? = null,
@@ -488,15 +492,27 @@ object StoreRow {
         label: String, open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, tag: String? = null,
         dot: String = "·", dotColor: Int = Ink.DIM, meta: String = "", metaColor: Int = Ink.DIM,
         quick: StoreQuick? = null, headTag: String? = null, metaTag: String? = null, dotTag: String? = null,
+        progress: StoreProgress? = null,
         below: @Composable ColumnScope.() -> Unit = {},
         detail: @Composable ColumnScope.() -> Unit,
     ) {
         Card(modifier, tag) {
             Head(label, open, onToggle, dot = dot, dotColor = dotColor, meta = meta, metaColor = metaColor,
                 quick = quick, headTag = headTag, metaTag = metaTag, dotTag = dotTag)
+            progress?.let { Progress(it) }
             below()
             if (open) Column(Modifier.padding(start = sdp(StoreDensity.S12), end = sdp(StoreDensity.S12), bottom = sdp(StoreDensity.S8)),
                 content = detail)
+        }
+    }
+
+    /** A running download, on its own line under the head: the bar and the short numbers. */
+    @Composable
+    private fun Progress(p: StoreProgress) {
+        Column(Modifier.fillMaxWidth().padding(start = sdp(StoreDensity.S12), end = sdp(StoreDensity.S12), bottom = sdp(StoreDensity.S8))) {
+            if (p.percent >= 0) LinearProgressIndicator(progress = { p.percent / 100f }, modifier = Modifier.fillMaxWidth(), color = p.color.ink())
+            Text(p.text, color = p.color.ink(), fontSize = StoreDensity.T_CAPTION.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.tagged(p.tag))
         }
     }
 
@@ -522,9 +538,10 @@ object StoreRow {
         // dot / name / meta by their own tags from the UNMERGED tree.
         com.diegonmarcos.superapp.uikit.KitStoreRowLine(modifier.tagged(headTag), onToggle) {
             com.diegonmarcos.superapp.uikit.KitStoreDot(dot, dotColor.ink(), Modifier.tagged(dotTag))
-            com.diegonmarcos.superapp.uikit.KitStoreName(label, Modifier.weight(1f).tagged(nameTag), Ink.WHITE.ink())
-            Text(meta, color = metaColor.ink(), fontSize = StoreDensity.T_CAPTION.sp, maxLines = 1,
-                modifier = Modifier.tagged(metaTag))
+            // The name is measured first, so it is never cut; the meta takes what is left and is the one that ellipsizes.
+            com.diegonmarcos.superapp.uikit.KitStoreName(label, Modifier.padding(end = sdp(StoreDensity.S8)).tagged(nameTag), Ink.WHITE.ink())
+            Text(meta, color = metaColor.ink(), fontSize = StoreDensity.T_CAPTION.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.End, modifier = Modifier.weight(1f).tagged(metaTag))
             if (quick != null) Text(quick.label, color = Ink.WHITE.ink(), fontSize = StoreDensity.T_BODY.sp,
                 fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(start = sdp(StoreDensity.S8)).background(quick.fill.ink())

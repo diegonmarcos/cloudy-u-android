@@ -758,6 +758,9 @@ class StoreCloudFragment : KitComposeFragment() {
         val quick: Pair<String, Int>?, val error: StoreRowError.Look?,
         /** #2049 the previous row line (state · identity · stage), kept for the detail view and the parity check. */
         val oldMeta: String = meta,
+        /** [meta] without the row's job, for when the job is drawn as [progress] on its own line. */
+        val idleMeta: String = meta,
+        val progress: StoreActivity.Item? = null,
     )
 
     /**
@@ -847,6 +850,7 @@ class StoreCloudFragment : KitComposeFragment() {
             meta = error.meta; metaColor = cErr
         }
         val oldMeta = meta
+        var idleMeta = meta
         // #2049 the row line: {queue status} {Installed / Not installed / Update available} {HH:mm dd-MM-yy} {version} {size}.
         // The fields it no longer carries (declared code, apk build, sha, silent) are the detail view's StoreRowLine.moved line.
         val word = when (s) {
@@ -865,9 +869,10 @@ class StoreCloudFragment : KitComposeFragment() {
                 else                           -> null
             }
             meta = StoreRowLine.row(q, word, StoreRowLine.builtAtMs(b), StoreRowLine.version(name, app.declaredVersionName), s.bytes)
+            idleMeta = StoreRowLine.row(null, word, StoreRowLine.builtAtMs(b), StoreRowLine.version(name, app.declaredVersionName), s.bytes)
         }
-        if (isChecking) { meta = "checking…"; metaColor = cDim }
-        return RowUi(dot, dotColor, meta, metaColor, full, fullColor, quick, error, oldMeta)
+        if (isChecking) { meta = "checking…"; metaColor = cDim; idleMeta = meta }
+        return RowUi(dot, dotColor, meta, metaColor, full, fullColor, quick, error, oldMeta, idleMeta)
     }
 
     @Composable
@@ -888,6 +893,9 @@ class StoreCloudFragment : KitComposeFragment() {
             // making it expand-then-tap would cost two taps for the thing people do most.
             quick = ui.quick?.let { (label, fill) -> StoreQuick(label, fill) { next(ctx, app) } },
             headTag = "store-head:${app.id}", metaTag = "store-meta:${app.id}", dotTag = "store-dot:${app.id}",
+            progress = ui.progress?.let {
+                StoreProgress(it.percent, StoreRowLine.progress(it.percent, it.bytes, it.total, it.bytesPerSec, it.etaSec), cUpd, "store-progress:${app.id}")
+            },
             below = {
                 ui.error?.let { ErrorArea(ctx, app, it) }
                 MigrationArea(ctx, app, stg)
@@ -897,7 +905,9 @@ class StoreCloudFragment : KitComposeFragment() {
     /** #2432 The row's Install button is the queue entry's: its state and verb when the app is in a queue, Get when nothing is downloaded. */
     private fun queued(ui: RowUi, offer: StoreQueue.Offer, stg: StoreStages.Stage?): RowUi = when (offer.act) {
         StoreQueue.Act.GET -> if (stg?.cached != null && stg.actions.firstOrNull() == StoreStages.INSTALL) ui.copy(quick = StoreQueue.GET to 0xFF2B6CB0.toInt()) else ui
-        StoreQueue.Act.NONE -> ui.copy(quick = null, meta = listOf(offer.state, ui.meta).joinToString(FleetIdentity.SEP))
+        StoreQueue.Act.NONE ->
+            if (offer.progress != null && ui.error == null) ui.copy(quick = null, meta = ui.idleMeta, progress = offer.progress)
+            else ui.copy(quick = null, meta = listOf(offer.state, ui.meta).joinToString(FleetIdentity.SEP))
         else -> ui.copy(quick = offer.button to 0xFF7C3AED.toInt(), meta = listOf(offer.state, ui.meta).joinToString(FleetIdentity.SEP))
     }
 

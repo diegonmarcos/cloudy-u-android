@@ -68,6 +68,20 @@ object StoreRowLine {
     /** The size alone ("49.2 MB"), or the honest marker. */
     fun size(bytes: Long): String = if (bytes > 0L) FleetIdentity.human(bytes) else FleetIdentity.NO_SIZE
 
+    /** The running download's own line: "44% · 8.3/18.8 MB · 169 kB/s · 2 min". Unknown parts are left out. */
+    fun progress(percent: Int, bytes: Long, total: Long, bytesPerSec: Long, etaSec: Long): String {
+        val done = com.diegonmarcos.superapp.appstore.dl.DlText.size(bytes)
+        val all = if (total > 0) com.diegonmarcos.superapp.appstore.dl.DlText.size(total) else ""
+        val sizes = when {
+            all.isEmpty() -> done
+            done.substringAfter(' ') == all.substringAfter(' ') -> done.substringBefore(' ') + "/" + all
+            else -> "$done/$all"
+        }
+        return listOf(if (percent >= 0) "$percent%" else "", sizes,
+            if (bytesPerSec > 0) com.diegonmarcos.superapp.appstore.dl.DlText.size(bytesPerSec) + "/s" else "",
+            com.diegonmarcos.superapp.appstore.dl.DlText.eta(etaSec).removeSuffix(" left")).filter { it.isNotEmpty() }.joinToString(" · ")
+    }
+
     /** The whole row line. [installWord] is the resolved label of [Install]. */
     fun row(queue: String?, installWord: String, atMs: Long, version: String, bytes: Long): String =
         listOfNotNull(queue?.takeIf { it.isNotBlank() }, installWord, stamp(atMs), version, size(bytes))
