@@ -22,6 +22,8 @@ internal interface AiSources {
     fun open(url: String)
     /** #2523 The body of the router's GET /probe (the deployed health of every backend), null while it does not answer. */
     suspend fun routerProbe(): String?
+    /** #2544 Opens Cloud Vault, where a service's credential is added; null where there is no Vault to open. */
+    val openVault: (() -> Unit)? get() = null
     /** #2523 Whether this device is signed in to the owner's account: the private pages show only then. */
     fun unlocked(): Boolean
 }

@@ -27,6 +27,8 @@
         <package android:name="com.diegonmarcos.code" />
         <!-- #2503 the Tools section links Store and Sensors into Cloud Tools and says when it is not installed. -->
         <package android:name="com.diegonmarcos.cloudtoolssmallllms" />
+        <!-- #2544 Context > Cloudy Router: a marketplace entry's Connect opens Cloud Vault. -->
+        <package android:name="com.diegonmarcos.cloudvault" />
     </queries>
 
     <!-- #2103 SiApp starts the fleet endpoints (FleetBoot: Cloud Account's published mesh/public pairs on the shared transport). -->

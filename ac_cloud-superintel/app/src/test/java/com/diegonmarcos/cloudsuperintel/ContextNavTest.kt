@@ -99,6 +99,22 @@ class ContextNavTest {
         assertTrue("every entry names its router backend", dir.areas.flatMap { dir.entries(it.page, listOf("math")) }.all { it.via.isNotEmpty() })
     }
 
+    @Test fun theListingSplitsIntoConnectedAndMarketplace() {
+        val report = """{"report":{"servers":{"c":{"urls":[{"ok":true},{"ok":false}]}}},"list":{"total_tools":3,
+            "servers":[{"name":"c","aliases":["x"],"description":"d","catalogued_tools":3}],
+            "marketplace":[{"name":"Slack","via":"public-tools/slack","category":"Communication & Email","description":"chat","state":"needs_login","connect":"store it","source":"https://s"},
+                           {"name":"NASA ADS","via":"public-kgs/nasa-ads","category":"Public KGs: physics","description":"astro","state":"needs_login","connect":"store it"},
+                           {"name":"GitHub","via":"public-tools/github","category":"Developer Tools & Cloud","description":"git","state":"denied","connect":"no"}]}}"""
+        val l = McpDirectory.listing(report)!!
+        assertEquals(1 to 2, l.servers.single().down to l.servers.single().addresses)
+        assertEquals(listOf("Slack", "NASA ADS"), l.offered.map { it.name })
+        val shelves = dir.shelves(l, "", "")
+        assertEquals(listOf("Communication & Email", "Public KGs: physics"), shelves.map { it.name })
+        assertEquals(listOf("Slack"), dir.shelves(l, "chat", "needs_login").flatMap { s -> s.entries.map { it.first.name } })
+        assertTrue(dir.shelves(l, "", "down").isEmpty())
+        assertEquals(null, McpDirectory.listing("""{"report":{"servers":{}}}"""))
+    }
+
     @Test fun theDirectoryIsTheOwnersListWithoutTheExcludedCategory() {
         assertEquals(9, dir.categories.size)
         assertEquals(110, dir.categories.sumOf { it.companies.size })

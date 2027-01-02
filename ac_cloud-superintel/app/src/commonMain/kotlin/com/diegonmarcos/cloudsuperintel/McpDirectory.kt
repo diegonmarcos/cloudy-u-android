@@ -21,6 +21,21 @@ data class LinkTotals(
     val connected: Int, val notConnected: Int, val denied: Int, val unknown: Int, val total: Int, val needsLogin: Int = 0, val noEndpoint: Int = 0,
 )
 
+/** #2544 One connected server of list_servers; [down] of [addresses] = what the probe could not reach. */
+data class McpServer(val name: String, val aliases: List<String>, val description: String, val tools: Int, val down: Int, val addresses: Int)
+
+/** One service that is not connected: [connect] says how (a vault path, never a value), [source] where its endpoint is published. */
+data class McpMarket(val name: String, val via: String, val category: String, val description: String, val source: String, val state: String, val connect: String)
+
+/** The router's list_servers as its probe report carries it (`list`). */
+data class McpListing(val servers: List<McpServer>, val market: List<McpMarket>, val tools: Int) {
+    /** The marketplace entries a person can connect: a denied one is shown as denied, never offered. */
+    val offered: List<McpMarket> get() = market.filter { it.state != "denied" }
+}
+
+/** One marketplace heading and its entries, each with the directory's icon. */
+data class McpShelf(val name: String, val icon: String, val entries: List<Pair<McpMarket, String>>)
+
 data class McpDirectory(
     val router: McpRouter,
     val areas: List<McpArea>,
@@ -63,6 +78,23 @@ data class McpDirectory(
         AREA_CLOUDY_KGS -> cloudyKgs + domains.map { McpEntry(it, "", via = cloudyKgs.firstOrNull()?.via.orEmpty()) }
         AREA_ME -> me
         else -> emptyList()
+    }
+
+    /**
+     * The marketplace under the directory's categories (in its order), then the router's own headings for what the directory keeps
+     * elsewhere; [query] matches name and description, [state] "" = every state.
+     */
+    fun shelves(listing: McpListing, query: String, state: String): List<McpShelf> {
+        val q = query.trim()
+        val shown = listing.offered.filter { (state.isEmpty() || it.state == state) && (it.name.contains(q, true) || it.description.contains(q, true)) }
+        val home = categories.flatMap { c -> c.companies.map { it.via to (c to it.icon) } }.toMap()
+        val icons = (publicKgs.values.flatten() + cloudyTools + cloudyKgs + me).associate { it.via to it.icon }
+        val (listed, other) = shown.partition { it.via in home }
+        val byCategory = categories.mapNotNull { c ->
+            val rows = listed.filter { home.getValue(it.via).first.name == c.name }.map { it to home.getValue(it.via).second }
+            if (rows.isEmpty()) null else McpShelf(c.name, c.icon, rows)
+        }
+        return byCategory + other.groupBy { it.category }.map { (name, rows) -> McpShelf(name, "", rows.map { it to icons[it.via].orEmpty() }) }
     }
 
     /** The categories matching [query] over category names, companies, their descriptions and services; all when blank. */
@@ -117,6 +149,24 @@ data class McpDirectory(
             val v = JSONObject(body!!).getJSONObject("report").getJSONObject("via")
             v.keys().asSequence().associateWith { v.getString(it) }
         }.getOrDefault(emptyMap())
+
+        /** The report's `list` (#2544); null for a router that does not send it, or when no report came. */
+        fun listing(body: String?): McpListing? = runCatching {
+            val root = JSONObject(body!!)
+            val list = root.getJSONObject("list")
+            val probed = root.getJSONObject("report").getJSONObject("servers")
+            McpListing(
+                objects(list, "servers").map { s ->
+                    val name = s.getString("name")
+                    val urls = probed.optJSONObject(name)?.let { objects(it, "urls") }.orEmpty()
+                    McpServer(name, strings(s, "aliases"), s.getString("description"), s.getInt("catalogued_tools"), urls.count { !it.optBoolean("ok") }, urls.size)
+                },
+                objects(list, "marketplace").map {
+                    McpMarket(it.getString("name"), it.getString("via"), it.getString("category"), it.getString("description"), it.optString("source"), it.getString("state"), it.getString("connect"))
+                },
+                list.getInt("total_tools"),
+            )
+        }.getOrNull()
 
         /** What a phone says when no report came: the cause [AiSources.routerProbe] gave behind a `!`, else blank. */
         fun failure(body: String?): String = body?.takeIf { it.startsWith("!") }?.drop(1).orEmpty()

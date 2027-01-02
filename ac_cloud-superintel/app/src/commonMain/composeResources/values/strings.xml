@@ -300,5 +300,27 @@
     <string name="mcp_upstreams">Upstream MCPs</string>
     <string name="mcp_services">Services</string>
     <string name="mcp_kg_homes">Knowledge graph homes of the composer</string>
+    <string name="mcp_answered">Router answered %1$d s ago · public bearer path</string>
+    <string name="mcp_live_counts">%1$d servers · %2$d tools</string>
+    <string name="mcp_check_again">Check again</string>
+    <string name="mcp_tab_connected">Connected %1$d</string>
+    <string name="mcp_tab_market">Marketplace %1$d</string>
+    <string name="mcp_tab_routes">Routes %1$d</string>
+    <string name="mcp_connected_head">Connected servers · search_tools finds only these</string>
+    <string name="mcp_tool_count">%1$d tools</string>
+    <string name="mcp_addresses_down">%1$d of %2$d addresses down</string>
+    <string name="mcp_denied_line">Denied · %1$s (%2$s)</string>
+    <string name="mcp_market_head">Marketplace · declared, not connected · never in search_tools</string>
+    <string name="mcp_filter_market">Filter the marketplace</string>
+    <string name="mcp_chip_all">All %1$d</string>
+    <string name="mcp_chip_needs_login">Needs login %1$d</string>
+    <string name="mcp_chip_no_endpoint">No endpoint %1$d</string>
+    <string name="mcp_chip_down">Down %1$d</string>
+    <string name="mcp_status_line">%1$d connected · %2$d in marketplace · %3$d denied</string>
+    <string name="mcp_pill_needs_login">needs login</string>
+    <string name="mcp_pill_no_endpoint">no endpoint</string>
+    <string name="mcp_pill_down">down</string>
+    <string name="mcp_source">Endpoint source: %1$s</string>
+    <string name="mcp_connect">Connect</string>
     <string name="mcp_locked">Private. These show once this phone is signed in to your account.</string>
 </resources>

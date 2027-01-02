@@ -38,6 +38,9 @@ private class AndroidAiSources(private val ctx: Context) : AiSources {
             } finally { c.disconnect() }
         }.getOrElse { "!" + it.javaClass.simpleName }
     }
+    override val openVault: (() -> Unit) = {
+        runCatching { ctx.packageManager.getLaunchIntentForPackage(BuildConfig.MCP_VAULT_PACKAGE)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+    }
     override fun unlocked() = DeviceSpecialists.bearer(ctx) != null
     override fun open(url: String) {
         runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
