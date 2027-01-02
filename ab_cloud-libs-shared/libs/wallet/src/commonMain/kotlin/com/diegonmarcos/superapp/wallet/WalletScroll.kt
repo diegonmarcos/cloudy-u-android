@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.diegonmarcos.superapp.vcard.VCard
 import com.diegonmarcos.superapp.vcard.VCardActions
 import com.diegonmarcos.superapp.vcard.rememberVCardActions
 
@@ -56,28 +57,65 @@ private fun Scroll(modifier: Modifier, content: @Composable (VCardActions) -> Un
     }
 }
 
-/** [page] is docs (every document, filtered by country), pay (cards, the account, then [more]) or transfers (the account). */
+/** An event record's table: every field it holds. */
+fun eventRows(card: WalletStore.Card): List<DetailRow> {
+    fun at(millis: Long) = if (millis > 0) "${WalletDates.long(millis)} ${WalletDates.time(millis)}" else ""
+    return listOf(
+        DetailRow("Label", card.brand),
+        DetailRow("Kind", card.kind),
+        DetailRow("Details", card.tagline),
+        DetailRow(if (card.isBooking) "Check-in" else "Date", at(card.eventAt)),
+        DetailRow("Check-out", at(card.checkOutAt)),
+        DetailRow("Nights", if (card.nights > 0) card.nights.toString() else ""),
+        DetailRow("Location", card.eventLocation),
+        DetailRow("Number", card.number),
+        DetailRow("Barcode", card.barcode),
+    ).filter { it.value.isNotBlank() }
+}
+
+/**
+ * [page] is all (documents, VCards, events), ids (documents), both filtered by country; vcards (the VCards tab); tickets, bookings,
+ * passes or cal (the Events tab's pages); card:<vcard id> (that card alone, its fields open); pay (cards, the account, then [more]),
+ * bank:<name> (that bank's cards, the account if it names the bank) or transfers (the account).
+ */
 @Composable
 fun WalletScrollPage(env: WalletEnv, page: String, modifier: Modifier = Modifier, more: List<WalletRecord> = emptyList(), moreNote: String = "") {
     CompositionLocalProvider(LocalWalletEnv provides env) {
         Scroll(modifier) { actions ->
             val cards = remember(env) { WalletStore.parseWalletJsonText(env.walletJson) }
-            if (page == "docs") {
-                var country by rememberSaveable { mutableStateOf("all") }
-                ChipRow(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
-                    listOf("all", "eu", "es", "de", "br").forEach { WalletChip(if (it == "all") "All" else it.uppercase(), active = it == country) { country = it } }
+            when {
+                page == "all" -> { AllScroll(cards, actions); return@Scroll }
+                page == "ids" -> {
+                    var country by rememberSaveable { mutableStateOf("all") }
+                    CountryChips(country) { country = it }
+                    WalletIdsTab(country, null, cards) {}
+                    return@Scroll
                 }
-                WalletIdsTab(country, null, cards) {}
-                return@Scroll
+                page == "vcards" -> {
+                    WalletVcardsTab("all", vcardCards(WalletStore.curated(env.walletJson, cards), CountryFilter.All)) {}
+                    return@Scroll
+                }
+                page == "cal" -> { CalendarPage(cards); return@Scroll }
+                page.startsWith("card:") -> { ProfilePage(page.removePrefix("card:"), actions); return@Scroll }
+                page in listOf("tickets", "bookings", "passes") -> {
+                    val events = eventCards(cards, page)
+                    LazyColumn(Modifier.fillMaxSize().testTag("scroll:$page")) {
+                        if (events.isEmpty()) item { Note("No $page yet.", Modifier.padding(horizontal = 14.dp)) }
+                        items(events, key = { it.id }) { EventEntry(it, actions) }
+                    }
+                    return@Scroll
+                }
             }
+            val bank = if (page.startsWith("bank:")) page.removePrefix("bank:") else null
             val served by env.qrManifest()
             val pay by env.payDetails()
             val account = remember(env) { WalletDecl.account(env.walletJson) }
             val rows = remember(served) { accountRows(account, PrivateValues(served?.text)) }
             var qr by remember { mutableStateOf(false) }
             LazyColumn(Modifier.fillMaxSize().testTag("scroll:$page")) {
-                if (page == "pay") items(payCards(cards), key = { it.id }) { PayEntry(it, payRows(it, pay), actions) }
-                item {
+                val shown = if (bank != null) bankCards(cards, bank) else if (page == "pay") payCards(cards) else emptyList()
+                items(shown, key = { it.id }) { CardEntry(it, it.kind.uppercase(), "pay_${it.id}", payRows(it, pay), actions) }
+                if (bank == null || bank in account.banks) item {
                     val say = LocalWalletSay.current
                     TransferCard(account.title, rows, actions, onQr = { qr = true }) {
                         val pdf = textPdf(account.title, rows).encodeToByteArray()
@@ -131,13 +169,82 @@ private fun RecordEntry(record: WalletRecord, actions: VCardActions) {
 }
 
 @Composable
-private fun PayEntry(card: WalletStore.Card, rows: List<DetailRow>, actions: VCardActions) {
+private fun CountryChips(country: String, onPick: (String) -> Unit) {
+    ChipRow(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
+        listOf("all", "eu", "es", "de", "br").forEach { WalletChip(if (it == "all") "All" else it.uppercase(), active = it == country) { onPick(it) } }
+    }
+}
+
+@Composable
+private fun AllScroll(cards: List<WalletStore.Card>, actions: VCardActions) {
+    val env = LocalWalletEnv.current
+    val served by env.qrManifest()
+    val documents = remember(env) { WalletDecl.documents(env.walletJson) }
+    val holder = remember(env) { Specimens.parse(env.walletJson).holder }
+    val values = remember(served) { PrivateValues(served?.text) }
+    val vcards = remember(served) { walletVcards(env.vcardsJson, served?.text) }
+    val events = remember(cards) { eventCards(cards) }
+    var country by rememberSaveable { mutableStateOf("all") }
+    var full by remember { mutableStateOf<VCard?>(null) }
+    LazyColumn(Modifier.fillMaxSize().testTag("scroll:all")) {
+        item { CountryChips(country) { country = it } }
+        item { GroupTitle("Documents") }
+        items(filterDocuments(documents, country, emptySet()), key = { it.id }) { DocumentEntry(it, documentRows(it, cards, holder, values), actions) }
+        if (country == "all") items(undeclaredRecords(cards, documents), key = { it.id }) { CardEntry(it, it.kind.uppercase(), "record_${it.id}", eventRows(it), actions) }
+        item { GroupTitle("VCards") }
+        items(vcards, key = { "vcard_" + it.id }) { VcardEntry(it, served?.text, actions) { full = it } }
+        item { GroupTitle("Events") }
+        items(events, key = { it.id }) { EventEntry(it, actions) }
+    }
+    full?.let { card -> FullScreenQr(card.vcf, vcardHeading(card), actions) { full = null } }
+}
+
+@Composable
+private fun ProfilePage(id: String, actions: VCardActions) {
+    val env = LocalWalletEnv.current
+    val served by env.qrManifest()
+    val card = remember(served) { walletVcards(env.vcardsJson, served?.text).firstOrNull { it.id == id } }
+    var full by remember { mutableStateOf<VCard?>(null) }
+    LazyColumn(Modifier.fillMaxSize().testTag("scroll:card:$id")) {
+        card?.let { item { VcardEntry(it, served?.text, actions, opened = true) { full = it } } }
+    }
+    full?.let { FullScreenQr(it.vcf, vcardHeading(it), actions) { full = null } }
+}
+
+@Composable
+private fun CalendarPage(cards: List<WalletStore.Card>) {
+    val env = LocalWalletEnv.current
+    val tickets = remember(cards) { eventCards(cards, "tickets") }
+    val bookings = remember(cards) { eventCards(cards, "bookings") }
+    var archive by rememberSaveable { mutableStateOf(false) }
+    var openId by rememberSaveable { mutableStateOf("") }
+    val open = (tickets + bookings).firstOrNull { it.id == openId }
+    if (open == null) {
+        val past = tickets.count { it.isPast } + bookings.count { it.isPast }
+        WalletCalendarView(
+            tickets, bookings, archive, upcomingCount = tickets.size + bookings.size - past, archiveCount = past,
+            onToggleArchive = { archive = !archive }, onTicketTap = { openId = it.id }, onBookingTap = { openId = it.id },
+        )
+    } else {
+        env.BackHandler { openId = "" }
+        if (open.isBooking) WalletBookingPage(open) { openId = "" } else WalletTicketPage(open) { openId = "" }
+    }
+}
+
+@Composable
+private fun EventEntry(card: WalletStore.Card, actions: VCardActions) {
+    CardEntry(card, card.kind.uppercase() + if (card.isPast) " · PAST" else "", "event_${card.id}", eventRows(card), actions)
+}
+
+/** A wallet record with its face: Full screen, Share, PDF and the details table. */
+@Composable
+private fun CardEntry(card: WalletStore.Card, tag: String, details: String, rows: List<DetailRow>, actions: VCardActions) {
     var full by remember(card.id) { mutableStateOf(false) }
     Hero {
-        Head(card.brand, card.kind.uppercase())
+        Head(card.brand, tag)
         Box(Modifier.fillMaxWidth().aspectRatio(1.586f).clickable { full = true }) { WalletCardView(card = card, isExpanded = false, modifier = Modifier.fillMaxSize()) }
         ShareChips(card.id, card.brand, rows, actions) { WalletChip("Full screen") { full = true } }
-        DetailsBar("pay_${card.id}", rows, actions)
+        DetailsBar(details, rows, actions)
     }
     if (full) Dialog(onDismissRequest = { full = false }) {
         actions.FullBrightness()

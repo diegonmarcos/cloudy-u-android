@@ -215,7 +215,7 @@ internal fun StackBody(stack: org.json.JSONArray, key: String, page: Page, modif
             // #1557 Buro > ID & DD > Pay Cards / Autocomplete: the me-iddd pack.
             "iddd" -> IdddScreen(single.optString("view"), modifier)
             // #2529 Vault: the Wallet's cards in one scroll, the secrets in one scroll, and one vault folder's page
-            "wallet_scroll" -> WalletScrollScreen(single.optString("page"), modifier)
+            "wallet_scroll" -> WalletScrollScreen(single.optString("page"), modifier, single.optString("title"))
             "secrets_scroll" -> SecretsScrollScreen(modifier)
             "vault_page" -> VaultPageScreen(single, modifier)
             // #1557 Buro > Configs > Import / Export: the USB-C backup surface (SAF).

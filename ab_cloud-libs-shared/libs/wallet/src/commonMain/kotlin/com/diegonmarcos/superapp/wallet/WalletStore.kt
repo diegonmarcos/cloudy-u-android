@@ -127,14 +127,15 @@ object WalletStore {
     }
 
     /**
-     * #2528 what the wallet shows of [cards], on a fresh install and an old one alike: the declared `account.card` first, and
-     * none of the records `home.retired` names. The user's own records are untouched.
+     * #2528 what the wallet shows of [cards], on a fresh install and an old one alike: the declared `account.card` first, every
+     * declared pay card (`cards`) an older seed lacks, and none of the records `home.retired` names. The user's own records are untouched.
      */
     fun curated(walletJson: String, cards: List<Card>): List<Card> {
         val root = runCatching { Json.parseToJsonElement(walletJson).jsonObject }.getOrNull() ?: return cards
         val account = (root["account"] as? JsonObject)?.get("card") as? JsonObject
         val retired = ((root["home"] as? JsonObject)?.get("retired") as? JsonArray).orEmpty().map { (it as JsonPrimitive).content }.toSet()
-        return (listOfNotNull(account?.let(Card::fromJson)) + cards).distinctBy { it.id }.filterNot { it.id in retired }
+        val declared = (root["cards"] as? JsonArray).orEmpty().map { Card.fromJson(it.jsonObject) }
+        return (listOfNotNull(account?.let(Card::fromJson)) + cards + declared).distinctBy { it.id }.filterNot { it.id in retired }
     }
 
     private fun stored(env: WalletEnv): List<Card> {

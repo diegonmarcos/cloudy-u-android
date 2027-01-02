@@ -347,12 +347,13 @@ for sid, store in stores.items():
 
 # ---- N6 Account: renamed from Vault and launching Cloud Account (#2050: it moved with ID & DD from Buro to the ID section)
 buro = secs.get("id", {"pages": []})
-acct = [p for p in buro["pages"] if p["id"] == "account"]
-if not acct or acct[0].get("label") != "Account":
-    bad("account", "ID (#2050, was Buro) has no page `account` labelled Account")
-elif acct[0].get("action") != "extapp:cloud-account":
-    bad("account", "ID > Account is not a launch tab for extapp:cloud-account")
-if any(p.get("label") == "Vault" or p["id"] == "vault" for p in pages(buro["pages"])):
+# #2536 OWNER-ORDERED REMOVAL: the Account launch tab left ID; its old ids resolve to ID > IDs, and it must not come back
+if any(p["id"] == "account" for p in pages(buro["pages"])):
+    bad("account", "ID declares the removed Account launch tab again (#2536)")
+for _old in ("id/account", "buro/account"):
+    if ui["renamed"]["pages"].get(_old) != "id/ids":
+        bad("account", f"page:{_old} does not resolve to ID > IDs (#2536)")
+if any((p.get("label") == "Vault" and p["id"] != "autocomplete-vault") or p["id"] == "vault" for p in pages(buro["pages"])):   # #2536 Autocomplete > Vault is the me-iddd note
     bad("account", "Buro still has a Vault tab")
 ea = {a["id"]: a["package"] for a in ui.get("external_apps", [])}
 if ea.get("cloud-account") != "com.diegonmarcos.superapp":
@@ -365,9 +366,8 @@ if os.path.exists(fleet):
 mf = open(os.path.join(MAIN, "AndroidManifest.xml")).read()
 if "com.diegonmarcos.superapp" not in mf:
     bad("account", "AndroidManifest <queries> does not list com.diegonmarcos.superapp (the launch would be invisible on API 30+)")
-af = os.path.join(app, "data/ui/id/account.json")
-if not os.path.exists(af) or "extapp:cloud-account" not in open(af).read():
-    bad("account", "data/ui/id/account.json has no extapp:cloud-account tile")
+if os.path.exists(os.path.join(app, "data/ui/id/account.json")):
+    bad("account", "data/ui/id/account.json is back (#2536 removed the tab)")
 if any(p.get("label") == "Vault" or p["id"] == "vault" for p in pages(secs.get("buro", {}).get("pages"))):
     bad("account", "Buro has a Vault tab again")
 if "page:buro/vault" in "\n".join(strings([json.load(open(os.path.join(r, f))) for r, _, fs in os.walk(os.path.join(app, "data/ui")) for f in fs if f.endswith(".json")])):
@@ -391,8 +391,8 @@ want_pages = {
     "#health": ["Tracked", "Activities", "Body comp", "HR & HRV", "Sleep", "Index", "Anthropometrics", "Circadian", "Biomarkers", "Timeline", "Objectives", "Matrix", "Culinary", "Absorption clash", "Thermal", "Hemodynamics", "Supermarket", "Dossier", "Workout plan"],
     "llc": ["Employed", "Side hustles", "Assets", "Portfolio", "Calendar"],
     # #2050 the Vault page; #2529 ID | Pay | Secrets in rows (Docs, Records, Forms; Cards, Accounts; Web, CLI, Fleet, Devices)
-    "id": ["Scroll", "IDs", "VCards", "Wallet", "Events", "Account IDs", "Self", "Education", "Professional", "Health", "Emergency", "Addresses", "DD", "Autocomplete", "Autofill", "Account", "Repo"],
-    "pay": ["Scroll", "Pay Cards", "Loyalty", "Transfers", "Banks", "Brokers"],
+    "id": ["All", "IDs", "VCards", "DD", "Tickets", "Bookings", "Passes", "Calendar", "Self", "Education", "Professional", "Health", "Emergency", "Addresses", "Autocomplete", "Autofill"],   # #2536
+    "pay": ["All", "Revolut", "Wise", "Santander", "Pay Cards", "Loyalty", "Transfers", "Banks", "Brokers"],   # #2537
     "secrets": ["Scroll", "Logins", "TOTP", "Passkeys", "Recovery codes", "SSH", "API Tokens", "JWT", "Certificates", "GPG", "SOPS · age", "Provider keys", "Fleet keys", "Tokens", "Grants", "Entries", "Import", "Wi-Fi", "Device PINs", "Auth"],
     "declarative": ["Repos", "Android", "Desktop", "C3", "Import / Export", "Fleet", "Devices", "Memory"],   # #2098 Memory appended (declared page_order)
     "me-profile": ["Connect", "Repos", "Sync"],   # #2091 Fleet, Devices, Profile added   # #2050 correction: Buro's Configs row is bottom-nav page 4
@@ -508,7 +508,7 @@ for t in "nav-order|the bar reads Prof, Lnktree, Pers, Inventory, Buro, LLC, ID,
          "settings|the top bar is the fleet AppTopBar: hamburger, AI, Profile, Configs, no dropdown" \
          "achieves|Experiences is Work, Study, Personal Achieves; Personal Achieves is Geo first then Endurance, Personal Growth, Community, By 30/40/50, keeping the owner's text (B1, B2, B3, region table with its link)" \
          "no-drawer|no swipe-to-open drawer handler anywhere (shell, the lib top bar, Profile page, resources)" \
-         "account|ID > Account (was Buro > Account, #2050) launches Cloud Account through extapp, Vault is gone" \
+         "account|ID holds no Account launch tab (#2536), its old ids land on IDs, Vault is gone" \
          "no-wallet|the Wallet link is gone" \
          "pages|Health, Experiences (Work, Study, Achieves tabs), Socials (Professional, Personal), Tasks (RoadMaps, Backlogs, off the bar), LLC, Buro pages are declared with their data, House, Work, RoadMap and Duties are gone" \
          "redirects|#1367 roadmap, roadmap/*, duties, duties/* and me/tasks land on Tasks > RoadMaps / Backlogs, every redirect target is declared" \
@@ -541,6 +541,7 @@ mutant settings "Settings entries reduced to one" "python3 -c \"import json;d=js
 mutant settings "a dropdown comes back" "echo 'val x = DropdownMenu' >> app/src/main/java/com/diegonmarcos/cloudme/MeTopBar.kt"
 mutant no-drawer "a drag handler is back in the lib top bar" "echo 'val d = detectHorizontalDragGestures' >> ../ab_cloud-libs-shared/libs/bottomnav/src/androidMain/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBar.kt"
 mutant settings "the top bar loses its inline actions" "sed -i 's/inlineActions = true/inlineActions = false/' app/src/main/java/com/diegonmarcos/cloudme/MeTopBar.kt"
+mutant account "the Account launch tab comes back (#2536)" "python3 -c \"import json;d=json.load(open('build.json'));[s['pages'].append({'id':'account','label':'Account','action':'extapp:cloud-account'}) for s in d['ui']['sections'] if s['id']=='id'];json.dump(d,open('build.json','w'))\""
 mutant pages "the Home section is back" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['sections'].append({'id':'home','label':'Home','pages':[]});json.dump(d,open('build.json','w'))\""
 mutant pages "Backlogs dropped from Tasks" "python3 -c \"import json;d=json.load(open('build.json'));[s['pages'].pop() for s in d['ui']['sections'] if s['id']=='tasks'];json.dump(d,open('build.json','w'))\""
 mutant pages "Instagram dropped from Pers Profiles" "python3 -c \"import json;d=json.load(open('build.json'));[s['pages'][1]['pages'].pop(1) for s in d['ui']['sections'] if s['id']=='pers'];json.dump(d,open('build.json','w'))\""
@@ -593,8 +594,8 @@ mutant pages "migration sends records to an undeclared tab" "sed -i 's/\"default
 mutant no-drawer "the drawer is back in the shell" "echo 'val d = ModalNavigationDrawer' >> app/src/main/java/com/diegonmarcos/cloudme/MainActivity.kt"
 mutant no-drawer "a drag handler is back in the shell" "echo 'val d = detectHorizontalDragGestures' >> app/src/main/java/com/diegonmarcos/cloudme/StackScreen.kt"
 mutant no-drawer "Profile page gains a swipe handler" "echo '<script>document.addEventListener(\"touchstart\",function(){})</script>' >> data/web/mysocials/linkedin.html"
-mutant account "Account tab loses its launch action" "python3 -c \"import json;d=json.load(open('build.json'));[p.pop('action',None) for s in d['ui']['sections'] if s['id']=='id' for p in s['pages']];json.dump(d,open('build.json','w'))\""
-mutant account "Account renamed back to Vault" "sed -i 's/\"label\": \"Account\"/\"label\": \"Vault\"/' build.json"
+mutant account "an old Account link stops resolving (#2536)" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['renamed']['pages'].pop('id/account');json.dump(d,open('build.json','w'))\""
+mutant account "a Vault tab comes back" "python3 -c \"import json;d=json.load(open('build.json'));[s['pages'].append({'id':'vault','label':'Vault'}) for s in d['ui']['sections'] if s['id']=='id'];json.dump(d,open('build.json','w'))\""
 mutant nav-order "Configs leaves the bar (#2050)" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['bottom_nav'].remove('cfg-infra');json.dump(d,open('build.json','w'))\""
 mutant pages "Secrets goes back into Buro (#2050)" "python3 -c \"import json;d=json.load(open('build.json'));S={s['id']:s for s in d['ui']['sections']};S['buro']['groups'].append(S['secrets']['groups'][0]);json.dump(d,open('build.json','w'))\""
 mutant pages "Pay Cards is relabelled in Pay (#2050)" "python3 -c \"import json;d=json.load(open('build.json'));S={s['id']:s for s in d['ui']['sections']};S['pay']['pages'][1]['label']='Cards';json.dump(d,open('build.json','w'))\""

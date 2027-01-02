@@ -52,12 +52,10 @@ class FilesParity2490Test {
         override fun list(path: String): List<String> = File(tree, path).list()?.toList().orEmpty()
         override fun text(path: String): String = File(tree, path).readText()
     }
-    private val blocks: List<JSONObject> = File("../data/ui").walkTopDown().filter { it.extension == "json" }.toList().sorted()
-        .flatMap { f ->
-            val text = f.readText()
-            if (!text.trimStart().startsWith("[")) emptyList()
-            else JSONArray(text).let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } }
-        }
+    // #2536 ID draws the wallet records as cards now: the files fragments the removed pages declared are read from the before-fixture
+    private val blocks: List<JSONObject> = JSONObject(File("../test/fixtures/id-pay-before-2536.json").readText()).getJSONObject("pages")
+        .let { pages -> pages.keys().asSequence().sorted().map { pages.getJSONArray(it) }.toList() }
+        .flatMap { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } }
         .filter { it.optString("kind") == "fragment" && it.optString("id") == "files" }
 
     private fun decl(block: JSONObject) = FilesDecl.of(parseJson(block.toString()) as JsonObject)

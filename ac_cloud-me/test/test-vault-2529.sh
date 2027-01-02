@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tester (#2529): the Vault bar page is ID | Pay | Secrets.
 #   V1 nav     every page of the former ID, Secrets and Money is a live page drawing the same blocks (through ui.renamed), every old link resolves
-#   V2 fields  every served-record path the card declaration drew is still drawn, ID > VCards draws all four cards, the autofill cards draw every key
+#   V2 fields  every served-record path the card declaration drew is still drawn, ID > VCards is the Wallet's VCards tab over all four cards, the autofill cards draw every key
 #   V3 scroll  ID, Pay and Secrets each open a Scroll page drawn by the shared libs:wallet renderers, masked, with no number in the public sources
 # Each check is mutated (planted defect) and must turn red. Static, python3 only.
 set -u
@@ -16,7 +16,7 @@ W = '../ab_cloud-libs-shared/libs/wallet/src/commonMain/kotlin/com/diegonmarcos/
 T = {'bj': json.loads(rd('build.json')), 'fx': json.loads(rd('test/fixtures/vault-before-2529.json')),
      'files': {os.path.relpath(os.path.join(r, f), ui_dir)[:-5]: open(os.path.join(r, f), 'rb').read() for r, _, fs in os.walk(ui_dir) for f in fs if f.endswith('.json')},
      'sec': rd(A + 'SectionScreen.kt'), 'screens': rd(A + 'VaultScrollScreens.kt'), 'scroll': rd(W + 'WalletScroll.kt'), 'parts': rd(W + 'WalletParts.kt'),
-     'vcards': rd('../ab_cloud-libs-shared/libs/vcard/src/main/assets/vcards.json')}
+     'vcards': rd('../ab_cloud-libs-shared/libs/vcard/src/main/assets/vcards.json'), 'vtab': rd(W + 'WalletVcardsUi.kt')}
 
 def sig(raw):
     b = json.loads(raw); b = b if isinstance(b, list) else [b]
@@ -39,6 +39,11 @@ def live(T, key):
     s, _, p = key.partition('/')
     return ren['sections'].get(s, s) + ('/' + p if p else '')
 
+# #2536 OWNER-ORDERED REDRAW of ID: these former pages are now drawn by another page than their old blocks: old key -> (page, what it draws).
+# Autocomplete's own content is its last child, Vault, unchanged.
+REDRAWN = {'id/ids': ('id/ids', 'fragment:wallet_scroll'), 'id/wallet': ('id/id-scroll', 'fragment:wallet_scroll'), 'id/acct-ids': ('id/ids', 'fragment:wallet_scroll'),
+           'id/account': ('id/ids', 'fragment:wallet_scroll'), 'id/autocomplete': ('id/autocomplete/autocomplete-vault', None)}
+
 def check(n, T):
     f = []; ps = pages(T); ui = T['bj']['ui']; secs = {s['id']: s for s in ui['sections']}
     if n == 'V1':
@@ -47,15 +52,20 @@ def check(n, T):
         for key, was in T['fx']['pages'].items():
             to = live(T, key)
             if to not in ps: f.append('%s -> %s is not a page' % (key, to)); continue
-            if was is not None and sig(T['files'].get(ps[to], b'[]')) != was: f.append('%s -> %s: the page draws something else or is missing' % (key, to))
+            at, now = ps.get(to), was
+            if key in REDRAWN:
+                want, sig_now = REDRAWN[key]
+                if want != (to if key != 'id/autocomplete' else to + '/autocomplete-vault'): f.append('%s resolves to %s, not %s' % (key, to, want)); continue
+                at, now = want, sig_now or was
+            if was is not None and sig(T['files'].get(at, b'[]')) != now: f.append('%s -> %s: the page draws something else or is missing' % (key, to))
         for key in T['fx']['links']:
             to = live(T, key)
             if to not in ps and to not in secs: f.append('the link %s -> %s lands nowhere' % (key, to))
     elif n == 'V2':
-        shown = {b.get('id') for b in json.loads(T['files'].get('id/id-vcards', b'[]')) if b.get('kind') == 'vcard'}
-        if shown != {'personal', 'professional', 'id-es', 'id-br'}: f.append('ID > VCards draws %s' % sorted(shown))
+        if [(b.get('id'), b.get('page')) for b in json.loads(T['files'].get('id/id-vcards', b'[]'))] != [('wallet_scroll', 'vcards')]: f.append('ID > VCards is not the Wallet VCards page')
+        if 'WalletVcardsTab(' not in T['scroll'] or 'VCards.parse(declaration, served)' not in T['vtab'] or 'VCards.ids(declaration, served)' not in T['vtab']: f.append('the VCards page does not draw every declared card')
         dv = json.loads(T['vcards']); known = {c['id'] for c in dv['cards'] + dv['ids']}
-        if shown - known: f.append('ID > VCards names no declared card: %s' % sorted(shown - known))
+        if known != {'personal', 'professional', 'id-es', 'id-br'}: f.append('the declaration holds the cards %s' % sorted(known))
         lost = [k for k in T['fx']['card_paths'] if '"%s"' % k not in T['vcards']]
         if lost: f.append('paths with no home on a card: %s' % lost)
         if 'card.keys().asSequence().map' not in T['screens']: f.append('the autofill cards do not draw every key they hold')
@@ -94,8 +104,11 @@ mut('a Secrets page is dropped', 'V1', lambda t: sec(t, 'secrets')['pages'].pop(
 mut('the Pay Cards file changes', 'V1', lambda t: t['files'].__setitem__('pay/paycards', b'[]'))
 mut('the Vault order changes back', 'V1', lambda t: t['bj']['ui']['bottom_nav_paging']['pages'][2].reverse())
 mut('an ID path loses its place on the card', 'V2', lambda t: t.__setitem__('vcards', t['vcards'].replace('"%s"' % t['fx']['card_paths'][0], '"x"')))
-mut('VCards loses the Brasil card', 'V2', lambda t: t['files'].__setitem__('id/id-vcards', b'[{"kind":"vcard","id":"id-es"}]'))
-mut('a VCards id the declaration does not hold', 'V2', lambda t: t['files'].__setitem__('id/id-vcards', t['files']['id/id-vcards'].replace(b'"id-es"', b'"es"')))
+mut('VCards draws one card instead of the tab', 'V2', lambda t: t['files'].__setitem__('id/id-vcards', b'[{"kind":"vcard","id":"id-es"}]'))
+mut('the VCards tab loses the ID cards', 'V2', rep('vtab', 'VCards.ids(declaration, served)', 'emptyList()'))
+mut('the declaration loses the Brasil card', 'V2', rep('vcards', '"id": "id-br"', '"id": "br"'))
+mut('Autocomplete loses its former content', 'V1', lambda t: t['files'].__setitem__('id/autocomplete/autocomplete-vault', b'[]'))
+mut('Wallet is no longer drawn by All', 'V1', lambda t: ren(t)['pages'].__setitem__('id/wallet', 'id/ids'))
 mut('the autofill cards pick some keys', 'V2', rep('screens', 'card.keys().asSequence().map', 'listOf("label").map'))
 mut('a Scroll page is not first', 'V3', lambda t: sec(t, 'pay')['pages'].reverse())
 mut('the app stops drawing the scroll', 'V3', rep('sec', '"wallet_scroll" ->', '"x" ->'))

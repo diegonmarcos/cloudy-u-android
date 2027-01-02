@@ -27,6 +27,7 @@ T = {
  'buro': rd(ME + 'app/src/main/java/com/diegonmarcos/cloudme/BuroScreens.kt'),
  'pages_src': rd(ME + 'app/src/main/java/com/diegonmarcos/cloudme/AccountPages.kt') + rd(ME + 'app/src/main/java/com/diegonmarcos/cloudme/SyncScreens.kt'),
  'tabs_src': rd(ME + 'app/src/main/java/com/diegonmarcos/cloudme/ProfileTabs.kt'),
+ 'ids_src': rd(ME + 'app/src/main/java/com/diegonmarcos/cloudme/VaultScrollScreens.kt'),
  'acct_main': rd(root + '/z_archive/ac_cloud-account/app/src/main/java/com/diegonmarcos/cloudaccount/MainActivity.kt'),
  'base_acct': js(ME + 'test/data/account-pages-before-2091.json')['pages'], 'base_me': js(ME + 'test/data/me-pages-before-2091.json')['sections'],
  'base_drive': js(ME + 'test/data/drive-configs-before-2091.json')['configs_pages'], 'files': {},
@@ -102,6 +103,11 @@ def check(n, T):
                     if b.get('id') != 'connect_repos' or (b.get('section'), b.get('page')) != ('configs', 'repos') or '"connect_repos" ->' not in T['sec']: f.append('%s: not the Repos detail over configs/repos' % a)
                 elif b.get('id') != 'account_ui' or b.get('section') != r.get('ui_section') or b.get('page') != r.get('ui_page'): f.append('%s: fragment does not render account-ui %s/%s' % (a, r.get('ui_section'), r.get('ui_page')))
                 if r.get('ui_page') not in uil(r.get('ui_section', 'personal')) : f.append('%s: account-ui has no leaf %s/%s' % (a, r.get('ui_section'), r.get('ui_page')))
+            elif r['mode'] == 'native_merged' and r.get('ui_page') == 'ids':
+                # #2536 the account IDs typed in by hand sit behind a toggle on ID > IDs, beside the Wallet's documents
+                if not [x for x in blocks(r['me']) or [] if x.get('id') == 'wallet_scroll' and x.get('page') == 'ids' and x.get('title') == 'Account IDs']: f.append('%s: %s does not draw the IDs page with its Account IDs toggle' % (a, r['me']))
+                if 'AccountUiPage("%s", "%s")' % (r.get('ui_section'), r.get('ui_page')) not in T['ids_src'] or '"wallet_scroll" -> WalletScrollScreen(' not in T['sec']: f.append('%s: the merged page does not render account-ui %s/%s' % (a, r.get('ui_section'), r.get('ui_page')))
+                if r.get('ui_page') not in uil(r.get('ui_section', 'personal')): f.append('%s: account-ui has no leaf %s/%s' % (a, r.get('ui_section'), r.get('ui_page')))
             elif r['mode'] == 'native_merged':
                 if not [x for x in blocks(r['me']) or [] if x.get('id') == 'iddd' and x.get('view') == 'paycards']: f.append('%s: %s does not draw the Pay Cards fragment' % (a, r['me']))
                 if 'AccountUiPage("%s", "%s")' % (r.get('ui_section'), r.get('ui_page')) not in T['buro'] or '"iddd" -> IdddScreen(' not in T['sec']: f.append('%s: the merged page does not render account-ui %s/%s' % (a, r.get('ui_section'), r.get('ui_page')))
@@ -191,7 +197,7 @@ def check(n, T):
         if b.get('repo_prefix') != h['name_prefix'] or b.get('skip_prefix') != h['skip_archived_prefix']: f.append('repo family differs from Drive repo_door.hold')
         if not re.search(r'EXTRA_SECTION = "section"', T['acct_main']) or not re.search(r'EXTRA_PAGE = "page"', T['acct_main']): f.append('Account does not read section/page extras')
     elif n == 'C4':
-        for s, want in (('id', ['ids', 'wallet', 'autocomplete', 'acct-ids', 'acct-autocomplete']), ('pay', ['paycards']), ('secrets', ['logins', 'acct-providers', 'acct-keys', 'acct-tokens', 'acct-grants', 'acct-entries', 'acct-import'])):
+        for s, want in (('id', ['ids', 'autocomplete', 'acct-autocomplete']), ('pay', ['paycards']), ('secrets', ['logins', 'acct-providers', 'acct-keys', 'acct-tokens', 'acct-grants', 'acct-entries', 'acct-import'])):
             for i in want:
                 if (s, i) not in idx: f.append('%s/%s is not declared' % (s, i))
         grp = [g for sec in bj['ui']['sections'] if sec['id'] == 'secrets' for g in sec.get('groups', []) if g['id'] == 'sec-fleet']
@@ -227,6 +233,8 @@ mut('a page is a link to Cloud Account again', 'N', lambda t: t['bj']['ui']['acc
 mut('Fleet Data is a link to Cloud Account again', 'N', lambda t: t['bj']['ui']['account_parity']['activity/fleetdata'].__setitem__('mode', 'open_account'))
 mut('the Fleet Data page is drawn by nothing', 'N', lambda t: t.__setitem__('pages_src', t['pages_src'].replace('FleetDataPage(FleetDataRouting.ACCOUNT', 'Nothing(')))
 mut('a Sign-in detail is dropped', 'C1', lambda t: [s['details'].pop(0) for s in t['bj']['ui']['sections'] if s['id'] == 'me-profile'])
+mut('the account IDs toggle is gone', 'P3', lambda t: t.__setitem__('ids_src', t['ids_src'].replace('AccountUiPage("personal", "ids")', 'Nothing()')))
+mut('the IDs page declares no toggle', 'P3', lambda t: t['files']['data/ui/id/ids.json'][0].pop('title'))
 mut('a native page renders another account page', 'P3', lambda t: t['files']['data/ui/declarative/devices/devices-mesh.json'][0].__setitem__('page', 'tokens'))
 mut('a native page has no branch', 'P3', lambda t: t.__setitem__('pages_src', t['pages_src'].replace('"mesh" ->', '"mesh-x" ->')))
 mut('a sub-page is gone', 'P3', lambda t: t.__setitem__('pages_src', t['pages_src'].replace('AccountTab("bundle"', 'AccountTab("bundle-x"')))

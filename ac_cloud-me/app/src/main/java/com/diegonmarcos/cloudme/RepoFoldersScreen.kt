@@ -136,7 +136,7 @@ fun VaultPageScreen(decl: JSONObject, modifier: Modifier = Modifier) {
                     entries.forEach { e -> Text((if (e.dir) "▸ " else "") + e.name, color = p.textPrimary, fontSize = 12.sp, modifier = Modifier.padding(vertical = 2.dp)) }
                 }
             }
-            Text("Open in Repo", color = p.accent, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp).clickable { target("page:id/vault-repo") })
+            Text("Open in Repo", color = p.accent, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp).clickable { target("page:cfg-infra/vault-repo") })
         }
     }
 }

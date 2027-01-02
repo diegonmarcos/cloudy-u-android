@@ -781,8 +781,9 @@
         "buro/dd-shareholder": "id/dd-shareholder",
         "buro/personal-dd": "id/personal-dd",
         "buro/autocomplete": "id/autocomplete",
-        "buro/wallet": "id/wallet",
-        "buro/account": "id/account",
+        "buro/wallet": "id/id-scroll",
+        "buro/account": "id/ids",
+        "id/wallet": "id/id-scroll", "id/id-events": "id/id-tickets", "id/acct-ids": "id/ids", "id/account": "id/ids", "id/vault-repo": "cfg-infra/vault-repo",
         "buro/paycards": "pay/paycards", "money/paycards": "pay/paycards", "id/acct-cards": "pay/paycards", "pay/acct-cards": "pay/paycards",
         "buro/logins": "secrets/logins",
         "buro/totp": "secrets/totp",
@@ -829,8 +830,8 @@
     "account_parity": {
       "_doc": "#2091 Where each of Cloud Account's 43 leaf pages (ac_cloud-account/build.json::ui.sections, `<section>/<page>`) lands in Cloud Me (layout v5.1). `me` is `<section>/<page>` of this file (or `account:about`), `mode`: `native` = the page is drawn here (fragment account_ui / connect_repos over libs:account-ui), `native_page` = the page is drawn here by the fragment `account_page` (AccountPages.kt) with `account_page` as its key and `tab` as its sub-page (libs:account's own composables, over this app's stores; Provider keys, Fleet keys, Tokens, Grants, Import, Mesh, Peer Control, Backup, Setup, Drift, Sync now, Health, Activity, Fleet Data, Sign-in providers, Sign in, Settings, Drive), `open_account` = the Cloud Me page links to the Cloud Account page by deep link (none is left: every row is native since #2091 phase 4), `native_existing` = Cloud Me's own page of the same job, `account_about` = Cloud Account keeps About, `native_merged` = the account-ui leaf is drawn inside a Cloud Me page that also shows the same kind of record from the vault (Pay Cards). Nothing is dropped: test/test-account-parity-2091.sh proves every one of the 43 pages has exactly one row, its Cloud Me target exists and its mode is really carried out; planted-defect mutants prove the guard.",
       "vault/ids": {
-        "me": "id/acct-ids",
-        "mode": "native",
+        "me": "id/ids",
+        "mode": "native_merged",
         "ui_section": "personal",
         "ui_page": "ids"
       },
@@ -2236,7 +2237,7 @@
         "pages": [
           {
             "id": "id-scroll",
-            "label": "Scroll",
+            "label": "All",
             "icon": "wallet"
           },
           {
@@ -2250,19 +2251,42 @@
             "icon": "ic_p_identities"
           },
           {
-            "id": "wallet",
-            "label": "Wallet",
-            "icon": "wallet"
+            "id": "due-diligence",
+            "label": "DD",
+            "icon": "verified_user",
+            "_doc": "#2050 DD: the shareholder due-diligence dossier (the former Pers > Profiles > DD, page id dd-shareholder, data/ui/id/due-diligence/dd-shareholder.json) and the Personal DD ledger (page id personal-dd, store buro_user, unchanged). The Personal DD tab of the ID & DD row is gone (owner order); it held a ledger, so the ledger moved in here instead of being dropped. page:pers/dd and page:lnktree/dd resolve here through ui.renamed.",
+            "pages": [
+              {
+                "id": "dd-shareholder",
+                "label": "Dossier",
+                "icon": "ic_nav_buro"
+              },
+              {
+                "id": "personal-dd",
+                "label": "Personal DD",
+                "icon": "verified_user"
+              }
+            ]
           },
           {
-            "id": "id-events",
-            "label": "Events",
+            "id": "id-tickets",
+            "label": "Tickets",
             "icon": "event"
           },
           {
-            "id": "acct-ids",
-            "label": "Account IDs",
-            "icon": "badge"
+            "id": "id-bookings",
+            "label": "Bookings",
+            "icon": "home"
+          },
+          {
+            "id": "id-passes",
+            "label": "Passes",
+            "icon": "wallet"
+          },
+          {
+            "id": "id-cal",
+            "label": "Calendar",
+            "icon": "event"
           },
           {
             "id": "id-self",
@@ -2295,27 +2319,36 @@
             "icon": "home"
           },
           {
-            "id": "due-diligence",
-            "label": "DD",
-            "icon": "verified_user",
-            "_doc": "#2050 DD: the shareholder due-diligence dossier (the former Pers > Profiles > DD, page id dd-shareholder, data/ui/id/due-diligence/dd-shareholder.json) and the Personal DD ledger (page id personal-dd, store buro_user, unchanged). The Personal DD tab of the ID & DD row is gone (owner order); it held a ledger, so the ledger moved in here instead of being dropped. page:pers/dd and page:lnktree/dd resolve here through ui.renamed.",
-            "pages": [
-              {
-                "id": "dd-shareholder",
-                "label": "Dossier",
-                "icon": "ic_nav_buro"
-              },
-              {
-                "id": "personal-dd",
-                "label": "Personal DD",
-                "icon": "verified_user"
-              }
-            ]
-          },
-          {
             "id": "autocomplete",
             "label": "Autocomplete",
-            "icon": "edit_note"
+            "icon": "edit_note",
+            "pages": [
+              {
+                "id": "autocomplete-es",
+                "label": "Spanish",
+                "icon": "badge"
+              },
+              {
+                "id": "autocomplete-br",
+                "label": "Brazilian",
+                "icon": "badge"
+              },
+              {
+                "id": "autocomplete-professional",
+                "label": "Professional",
+                "icon": "work"
+              },
+              {
+                "id": "autocomplete-personal",
+                "label": "Personal",
+                "icon": "person"
+              },
+              {
+                "id": "autocomplete-vault",
+                "label": "Vault",
+                "icon": "lock"
+              }
+            ]
           },
           {
             "id": "acct-autocomplete",
@@ -2338,18 +2371,6 @@
                 "icon": "content_paste"
               }
             ]
-          },
-          {
-            "id": "account",
-            "label": "Account",
-            "icon": "account_circle",
-            "action": "extapp:cloud-account",
-            "_doc": "A LAUNCH tab: hands `extapp:cloud-account` to MainActivity.onTarget instead of showing content."
-          },
-          {
-            "id": "vault-repo",
-            "label": "Repo",
-            "icon": "account_tree"
           }
         ],
         "groups": [
@@ -2361,9 +2382,18 @@
               "id-scroll",
               "ids",
               "id-vcards",
-              "wallet",
-              "id-events",
-              "acct-ids"
+              "due-diligence"
+            ]
+          },
+          {
+            "id": "id-events",
+            "label": "ID · Events",
+            "icon": "event",
+            "pages": [
+              "id-tickets",
+              "id-bookings",
+              "id-passes",
+              "id-cal"
             ]
           },
           {
@@ -2384,11 +2414,8 @@
             "label": "ID · Forms",
             "icon": "edit_note",
             "pages": [
-              "due-diligence",
               "autocomplete",
-              "acct-autocomplete",
-              "account",
-              "vault-repo"
+              "acct-autocomplete"
             ]
           }
         ]
@@ -2401,8 +2428,23 @@
         "pages": [
           {
             "id": "pay-scroll",
-            "label": "Scroll",
+            "label": "All",
             "icon": "wallet"
+          },
+          {
+            "id": "pay-revolut",
+            "label": "Revolut",
+            "icon": "account_balance"
+          },
+          {
+            "id": "pay-wise",
+            "label": "Wise",
+            "icon": "account_balance"
+          },
+          {
+            "id": "pay-santander",
+            "label": "Santander",
+            "icon": "account_balance"
           },
           {
             "id": "paycards",
@@ -2437,6 +2479,9 @@
             "icon": "payments",
             "pages": [
               "pay-scroll",
+              "pay-revolut",
+              "pay-wise",
+              "pay-santander",
               "paycards",
               "pay-loyalty"
             ]
@@ -3170,6 +3215,11 @@
           {
             "id": "configs-repo",
             "label": "Repo",
+            "icon": "account_tree"
+          },
+          {
+            "id": "vault-repo",
+            "label": "Vault Repo",
             "icon": "account_tree"
           }
         ]

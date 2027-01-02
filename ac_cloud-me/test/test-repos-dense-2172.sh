@@ -128,7 +128,8 @@ def check(n, T):
         if 'RepoFolders.derive(s.top, role.sections)' not in T['screen'] or 'client.readFile(row.path, ""' not in T['screen']: f.append('the viewer does not read the tree through the door')
         if 'fun list(' not in T['door'] or 'r.endsWith("/")' not in T['door'] or '".git"' not in T['door']: f.append('Cloud Drive\'s door does not list a folder without .git')
         if '"repo_folders" -> RepoFoldersScreen' not in T['sec']: f.append('SectionScreen does not host the viewer')
-        for s, p, role in (('id', 'vault-repo', 'vault'), ('buro', 'buro-repo', 'buro'), ('text', 'data-repo', 'data'), ('cfg-infra', 'configs-repo', 'configs')):
+        for s, p, role in (('cfg-infra', 'vault-repo', 'vault'),   # #2536 moved from ID to the Configs repo viewers
+                            ('buro', 'buro-repo', 'buro'), ('text', 'data-repo', 'data'), ('cfg-infra', 'configs-repo', 'configs')):
             fl = T['files'].get('%s/%s.json' % (s, p), [{}])[0]
             if fl.get('id') != 'repo_folders' or fl.get('role') != role: f.append('%s/%s is not the %s viewer' % (s, p, role))
             if p not in [x['id'] for x in flat(sec(bj, s)['pages'])]: f.append('%s does not declare page %s' % (s, p))
@@ -205,7 +206,7 @@ mut('folders become a fixed list', 'R7', rep('folders', 'it.dir && !it.name.star
 mut('no folder yet is not marked', 'R7', rep('screen', 'no folder yet', 'x'))
 mut('the door cannot list', 'R7', rep('door', 'fun list(', 'fun lst('))
 mut('the viewer writes', 'R7', rep('screen', 'client.readFile(row.path, ""', 'client.writeFile(row.path, ""'))
-mut('a viewer page is gone', 'R7', lambda t: t['files'].pop('id/vault-repo.json'))
+mut('a viewer page is gone', 'R7', lambda t: t['files'].pop('cfg-infra/vault-repo.json'))
 mut('prose is put into the sections', 'R9', lambda t: sec(t['bj'], 'me-sync').__setitem__('_doc', 'x' * 6000))
 mut('the loader names a repo again', 'R10', rep('loader', 'fun roleOf', 'val x = "cloud-me-pvt-vault"; fun roleOf'))
 mut('the repo-first source is not installed', 'R10', rep('app', 'BuroRepoFirst(BuroRepoSource(), ', '('))

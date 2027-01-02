@@ -1,18 +1,7 @@
 [
   {
-    "kind": "vcard",
-    "id": "personal"
-  },
-  {
-    "kind": "vcard",
-    "id": "professional"
-  },
-  {
-    "kind": "vcard",
-    "id": "id-es"
-  },
-  {
-    "kind": "vcard",
-    "id": "id-br"
+    "kind": "fragment",
+    "id": "wallet_scroll",
+    "page": "vcards"
   }
 ]

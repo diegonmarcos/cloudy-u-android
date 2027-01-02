@@ -15,7 +15,7 @@ p = []
 retired = {'vcard_imported_1', 'vcard_profile', 'card_general_contactless'}
 if set(w['home'].get('retired', [])) != retired: p.append('home.retired is not exactly the three ordered off')
 if w['home']['defaultCard'] in retired: p.append('the default card is a removed one')
-kept = {c['id'] for c in w['cards']} - retired
+kept = {c['id'] for c in w['cards'] if c['tagline'].startswith('Revolut')} - retired
 if len(kept) != 5: p.append('%d Revolut cards are left, not 5' % len(kept))
 card = w['account'].get('card', {})
 if card.get('id') != 'account_transfer' or card.get('brand') != 'Account Transfer': p.append('no Account Transfer card is declared')

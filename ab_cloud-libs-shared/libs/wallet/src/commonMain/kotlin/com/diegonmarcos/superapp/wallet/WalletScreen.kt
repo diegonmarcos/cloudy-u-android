@@ -98,8 +98,6 @@ private fun WalletContent(modeState: MutableState<WalletMode>, env: WalletEnv, h
     val refresh: () -> Unit = { cards = orderedCards(WalletStore.all(env)) }
 
     // ── Tab filtering ──────────────────────────────────────────────────────
-    val passKinds    = setOf("transit", "gym")
-
     val cardsForTab = remember(cards, tab, filters, ticketsSub, ticketsShowArchive, bookingsShowArchive) {
         when (tab) {
             WalletTab.Pay   -> payCards(cards)

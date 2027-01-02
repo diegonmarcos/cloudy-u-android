@@ -28,6 +28,9 @@ def lost(pages):
     # the Pay Cards page draws Cloud Account's card page itself, beside the vault's cards
     src = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudme/BuroScreens.kt"), encoding="utf-8").read()
     if any(b.get("id") == "iddd" and b.get("view") == "paycards" for bs in pages.values() for b in bs) and 'AccountUiPage("personal", "cards")' in src: hosted.add(("personal", "cards"))
+    # #2536 ID > IDs draws Cloud Account's hand-typed IDs page itself, behind a toggle beside the Wallet's documents
+    ids = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudme/VaultScrollScreens.kt"), encoding="utf-8").read()
+    if any(b.get("id") == "wallet_scroll" and b.get("page") == "ids" and b.get("title") for bs in pages.values() for b in bs) and 'AccountUiPage("personal", "ids")' in ids: hosted.add(("personal", "ids"))
     out = []
     for section, page, render in leaves:
         if (section, page) in hosted: continue
@@ -43,7 +46,7 @@ if gone: print("  FAIL: no Cloud Me page hosts %s" % gone); fail = 1
 else: print("  PASS: all %d former Profile pages are hosted" % len(leaves))
 if [b.get("id") for b in pages.get("profile/profile.json", [])] != ["app_profile"]: print("  FAIL: Profile is not the shared Profile"); fail = 1
 else: print("  PASS: Profile draws the shared Profile")
-for name, victim in (("IDs loses its page", "id/acct-ids.json"), ("Infra loses its page", "declarative/fleet-configs/cfg-infra.json")):
+for name, victim in (("IDs loses its page", "id/ids.json"), ("Infra loses its page", "declarative/fleet-configs/cfg-infra.json")):
     if victim in pages and lost({k: v for k, v in pages.items() if k != victim}): print("  PASS: mutant %s turns red" % name)
     else: print("  FAIL: mutant %s stays green" % name); fail = 1
 print("== RESULT: %d failed ==" % fail)

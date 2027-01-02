@@ -1,0 +1,395 @@
+{
+ "_doc": "#2536 #2537 the ID and Pay sections before the reorganisation: every page file with its blocks, taken from the previous public build.json and data/ui",
+ "pages": {
+  "id/id-scroll": [
+   {
+    "kind": "fragment",
+    "id": "wallet_scroll",
+    "page": "docs"
+   }
+  ],
+  "id/ids": [
+   {
+    "kind": "fragment",
+    "id": "files",
+    "root": "wallet/ids",
+    "order": [
+     "id",
+     "doc"
+    ],
+    "labels": {
+     "id": "IDs",
+     "doc": "Documents"
+    }
+   }
+  ],
+  "id/id-vcards": [
+   {
+    "kind": "vcard",
+    "id": "personal"
+   },
+   {
+    "kind": "vcard",
+    "id": "professional"
+   },
+   {
+    "kind": "vcard",
+    "id": "id-es"
+   },
+   {
+    "kind": "vcard",
+    "id": "id-br"
+   }
+  ],
+  "id/wallet": [
+   {
+    "kind": "fragment",
+    "id": "files",
+    "root": "wallet",
+    "order": [
+     "pay",
+     "ids",
+     "vcards",
+     "events"
+    ],
+    "labels": {
+     "pay": "Pay",
+     "ids": "IDs",
+     "vcards": "Vcards",
+     "events": "Events",
+     "id": "IDs",
+     "doc": "Documents"
+    }
+   }
+  ],
+  "id/id-events": [
+   {
+    "kind": "fragment",
+    "id": "files",
+    "root": "wallet/events",
+    "order": [
+     "tickets",
+     "bookings",
+     "passes"
+    ]
+   }
+  ],
+  "id/acct-ids": [
+   {
+    "kind": "fragment",
+    "id": "account_ui",
+    "section": "personal",
+    "page": "ids"
+   }
+  ],
+  "id/id-self": [
+   {
+    "kind": "fragment",
+    "id": "vault_page",
+    "title": "Self",
+    "body": "CV files and the identity template.",
+    "fields": [
+     "CV files and versions",
+     "Identity template"
+    ],
+    "paths": [
+     "ID/Self",
+     "Shared/Providers/A_SERVICES-BURO/a3-self",
+     "Secrets/Providers/A_SERVICES-BURO/a3-self"
+    ]
+   }
+  ],
+  "id/id-education": [
+   {
+    "kind": "fragment",
+    "id": "vault_page",
+    "title": "Education",
+    "body": "Diplomas, transcripts and certificates, with the apostille status of each.",
+    "fields": [
+     "Degree: diploma, transcript, apostille",
+     "School certificates",
+     "Course certificates"
+    ],
+    "paths": [
+     "ID/Records/Education"
+    ]
+   }
+  ],
+  "id/id-professional": [
+   {
+    "kind": "fragment",
+    "id": "vault_page",
+    "title": "Professional",
+    "body": "Professional licences, registrations and memberships.",
+    "fields": [
+     "Registration",
+     "Homologation",
+     "Membership"
+    ],
+    "paths": [
+     "ID/Records/Professional"
+    ]
+   }
+  ],
+  "id/id-health": [
+   {
+    "kind": "fragment",
+    "id": "vault_page",
+    "title": "Health",
+    "body": "The health record: blood type, allergies, vaccinations, insurers.",
+    "fields": [
+     "Blood type",
+     "Allergies",
+     "Vaccinations",
+     "Insurers"
+    ],
+    "paths": [
+     "ID/Records/Health"
+    ]
+   }
+  ],
+  "id/id-emergency": [
+   {
+    "kind": "fragment",
+    "id": "vault_page",
+    "title": "Emergency",
+    "body": "The contacts to call in an emergency.",
+    "fields": [
+     "Name",
+     "Relation",
+     "Phone"
+    ],
+    "paths": [
+     "ID/Records/Emergency"
+    ]
+   }
+  ],
+  "id/id-addresses": [
+   {
+    "kind": "fragment",
+    "id": "vault_page",
+    "title": "Addresses",
+    "body": "Current and past addresses with their dates.",
+    "fields": [
+     "Current address",
+     "History with dates"
+    ],
+    "paths": [
+     "ID/Self",
+     "Shared/Providers/A_SERVICES-BURO/a3-self",
+     "Secrets/Providers/A_SERVICES-BURO/a3-self"
+    ]
+   }
+  ],
+  "id/due-diligence/dd-shareholder": [
+   {
+    "kind": "fragment",
+    "id": "web",
+    "url": "mysocials/dd.html",
+    "inject": "dd",
+    "_doc": "Shareholder due-diligence dossier: the page itself (public SCHEMA only, cloud-me-profiles b_Profiles/mySocials/dd.html). The owner's values are imported from the private store (cloud-me-data-pvt, profiles/dd.data.json) into the on-device store profile_dd_user and injected into the WebView by WebPage after load; they are never in this repo. Private stack only."
+   }
+  ],
+  "id/due-diligence/personal-dd": [
+   {
+    "kind": "note",
+    "title": "Personal due diligence",
+    "body": "What has to be verified, renewed or kept in order about the person: identity validity, tax registration, insurance, residence. Items are yours; nothing is pre-filled."
+   },
+   {
+    "kind": "ledger",
+    "store": "buro_user",
+    "currency": "EUR",
+    "ledgers": [
+     {
+      "collection": "dd",
+      "title": "Due-diligence items",
+      "empty": "No due-diligence items yet. Add what must be verified or renewed.",
+      "fields": [
+       {
+        "id": "item",
+        "label": "Item",
+        "type": "text",
+        "required": true
+       },
+       {
+        "id": "area",
+        "label": "Area",
+        "type": "choice",
+        "options": [
+         "Identity",
+         "Tax",
+         "Legal",
+         "Banking",
+         "Insurance",
+         "Health",
+         "Other"
+        ]
+       },
+       {
+        "id": "status",
+        "label": "Status",
+        "type": "choice",
+        "options": [
+         "Open",
+         "In progress",
+         "Done"
+        ]
+       },
+       {
+        "id": "due",
+        "label": "Due",
+        "type": "date"
+       },
+       {
+        "id": "note",
+        "label": "Note",
+        "type": "text"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "id/autocomplete": [
+   {
+    "kind": "note",
+    "title": "Autocomplete",
+    "body": "Addresses, phones and identity fields offered to the system autofill service, read from the me-iddd pack."
+   },
+   {
+    "kind": "fragment",
+    "id": "iddd",
+    "title": "Autocomplete",
+    "view": "autocomplete",
+    "pack": "me-iddd"
+   }
+  ],
+  "id/acct-autocomplete/acct-autocomplete-personal": [
+   {
+    "kind": "fragment",
+    "id": "account_ui",
+    "section": "personal",
+    "page": "personal"
+   }
+  ],
+  "id/acct-autocomplete/acct-autocomplete-sites": [
+   {
+    "kind": "fragment",
+    "id": "account_ui",
+    "section": "personal",
+    "page": "sites"
+   }
+  ],
+  "id/acct-autocomplete/acct-autocomplete-snippets": [
+   {
+    "kind": "fragment",
+    "id": "account_ui",
+    "section": "personal",
+    "page": "snippets"
+   }
+  ],
+  "id/account": [
+   {
+    "kind": "link_grid",
+    "title": "Account",
+    "subtitle": "Cloud Account — credentials and identities",
+    "links": [
+     {
+      "label": "Open Account",
+      "icon": "ic_p_identities",
+      "target": "extapp:cloud-account"
+     }
+    ]
+   },
+   {
+    "kind": "note",
+    "title": "Nothing secret reaches this app",
+    "body": "Cloud Me never reads the account's credentials. It launches Cloud Account, which holds the only copy and is the only app with the key. That is why this tab shows no counts — reading them would mean unlocking the account from here."
+   }
+  ],
+  "id/vault-repo": [
+   {
+    "kind": "fragment",
+    "id": "repo_folders",
+    "role": "vault"
+   }
+  ],
+  "pay/pay-scroll": [
+   {
+    "kind": "fragment",
+    "id": "wallet_scroll",
+    "page": "pay"
+   }
+  ],
+  "pay/paycards": [
+   {
+    "kind": "note",
+    "title": "Pay cards",
+    "body": "Payment cards used for autofill, read from the me-iddd pack once signed in. Full numbers are never shown inline; a row's popup reveals or copies a single value."
+   },
+   {
+    "kind": "fragment",
+    "id": "iddd",
+    "title": "Pay cards",
+    "view": "paycards",
+    "pack": "me-iddd"
+   }
+  ],
+  "pay/pay-loyalty": [
+   {
+    "kind": "fragment",
+    "id": "vault_page",
+    "title": "Loyalty",
+    "body": "Loyalty and membership cards.",
+    "fields": [
+     "Airlines",
+     "Rail",
+     "Memberships"
+    ],
+    "paths": [
+     "Pay/Loyalty"
+    ]
+   }
+  ],
+  "pay/pay-transfers": [
+   {
+    "kind": "fragment",
+    "id": "wallet_scroll",
+    "page": "transfers"
+   }
+  ],
+  "pay/pay-banks": [
+   {
+    "kind": "fragment",
+    "id": "vault_page",
+    "title": "Banks",
+    "body": "Bank letters and statements.",
+    "fields": [
+     "Letters",
+     "Statements per bank"
+    ],
+    "paths": [
+     "Pay/Banks",
+     "Money/a4-banks"
+    ]
+   }
+  ],
+  "pay/pay-brokers": [
+   {
+    "kind": "fragment",
+    "id": "vault_page",
+    "title": "Brokers",
+    "body": "Brokerage, pension and fund accounts.",
+    "fields": [
+     "Broker",
+     "Account",
+     "Currency"
+    ],
+    "paths": [
+     "Pay/Brokers"
+    ]
+   }
+  ]
+ }
+}

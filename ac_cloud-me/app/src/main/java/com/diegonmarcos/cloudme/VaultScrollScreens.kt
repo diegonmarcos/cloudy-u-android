@@ -1,11 +1,22 @@
 package com.diegonmarcos.cloudme
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import com.diegonmarcos.superapp.wallet.DetailRow
 import com.diegonmarcos.superapp.wallet.WalletAndroidEnv
 import com.diegonmarcos.superapp.wallet.WalletRecord
@@ -56,13 +67,30 @@ private fun pack(name: String): BuroState {
 }
 
 @Composable
-fun WalletScrollScreen(page: String, modifier: Modifier = Modifier) {
+fun WalletScrollScreen(page: String, modifier: Modifier = Modifier, toggle: String = "") {
     val ctx = LocalContext.current
-    val env = remember { WalletAndroidEnv(ctx) }
+    // #2536 the documents and VCards read the contact Cloud Me syncs itself, as its VCard blocks do
+    val synced = CloudMeApiData.version
+    LaunchedEffect(Unit) { CloudMeApiData.sync(ctx) }
+    val env = remember(synced) { WalletAndroidEnv(ctx) { CloudMeApiData.text(ctx, CloudMeApiData.PERSONAL_VCARD).ifBlank { null } } }
+    if (page == "ids") { IdsScroll(env, toggle, modifier); return }
     if (page != "pay") { WalletScrollPage(env, page, modifier); return }
     val state = pack("me-iddd")
     val cards = remember(state) { (state as? BuroState.Ready)?.let { VaultRecords.cards(it.datasets["cards"] ?: it.json) }.orEmpty() }
     WalletScrollPage(env, page, modifier, cards, "Autofill cards · " + VaultRecords.line(state))
+}
+
+/** ID > IDs: the Wallet's documents; the account IDs typed in by hand (Cloud Account's page, stored on this phone) behind one button. */
+@Composable
+private fun IdsScroll(env: WalletAndroidEnv, toggle: String, modifier: Modifier) {
+    var byHand by rememberSaveable { mutableStateOf(false) }
+    Column(modifier) {
+        TextButton(onClick = { byHand = !byHand }, modifier = Modifier.testTag("me:ids:toggle")) { Text(if (byHand) "Documents" else toggle) }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (byHand) com.diegonmarcos.superapp.accountui.AccountUiPage("personal", "ids") { _, _ -> }
+            else WalletScrollPage(env, "ids", Modifier.fillMaxSize())
+        }
+    }
 }
 
 @Composable

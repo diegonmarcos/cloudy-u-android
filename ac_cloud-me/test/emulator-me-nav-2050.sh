@@ -110,5 +110,10 @@ open_route "page:buro"; shot buro-rows
 if ! dumped buro-rows; then fail "Buro: no dump to check"; elif has buro-rows 'text="ID &amp; DD"' || has buro-rows 'text="Secrets · Web"'; then fail "Buro still shows the ID & DD or Secrets row"; else ok "Buro no longer holds ID & DD or Secrets"; fi
 open_route "page:id/due-diligence"; shot id-dd
 has id-dd 'text="Dossier"' && ok "ID > DD holds the Dossier (the former Pers > DD)" || fail "ID > DD shows no Dossier tab"
+# #2536 #2537 every new ID and Pay page: a screenshot each, and the app is still drawing its bar page
+for r in id/id-scroll id/ids id/id-vcards id/id-tickets id/id-bookings id/id-passes id/id-cal id/autocomplete-es id/autocomplete-br id/autocomplete-professional id/autocomplete-personal id/autocomplete-vault id/acct-autocomplete pay/pay-scroll pay/pay-revolut pay/pay-wise pay/pay-santander cfg-infra/vault-repo; do
+    n="2536-${r//\//-}"; open_route "page:$r"; shot "$n"
+    if dumped "$n" && has "$n" "package=\"$ME\""; then ok "page:$r is drawn"; else fail "page:$r: the app is not on screen"; fi
+done
 echo "rc=$rc" | tee -a "$OUT/verdict.txt"
 exit $rc

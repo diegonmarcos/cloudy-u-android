@@ -1,0 +1,11 @@
+{
+  "id": "card_santander_physical",
+  "kind": "debit",
+  "brand": "Santander-Physical",
+  "tagline": "Santander · Physical",
+  "accent": 4293656576,
+  "network": "mastercard",
+  "account": "EUR",
+  "status": "private",
+  "order": 8
+}

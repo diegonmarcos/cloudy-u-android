@@ -37,9 +37,12 @@ for e in now['ids'] + now['docs']:
 for e in now['passes'] + now['tickets'] + now['bookings']:
     for side in ('front', 'back'):
         image('plain_%s_%s' % (e['kind'], side), e['id'])
-if len(now['cards']) != 6: p.append('Pay holds %d cards, not the six' % len(now['cards']))
+# #2537 six Revolut cards with their art, one mock Wise and one mock Santander drawn on their accent colour
+banks = sorted(c['tagline'].split(' · ')[0] for c in now['cards'])
+if banks != ['Revolut'] * 6 + ['Santander', 'Wise']: p.append('Pay holds the banks %s, not six Revolut, one Santander, one Wise' % banks)
 for c in now['cards']:
-    image(c.get('image', ''), c['id'])
+    if c['tagline'].startswith('Revolut') or 'image' in c: image(c.get('image', ''), c['id'])
+    elif c.get('status') != 'private': p.append('%s: a mock card is not private' % c['id'])
     for key, value in c.items():
         if key != 'accent' and re.search(r'\d{4}|\d\d/\d\d', str(value)): p.append('%s: %s holds private digits' % (c['id'], key))
 # nothing 3D left, and no dependency that would draw it
@@ -84,6 +87,17 @@ W=ac_cloud-wallet/app/src/main/assets/wallet.json
 mutate "an event loses its location" $W '"eventLocation"' '"eventPlace"'
 mutate "a document entry is dropped" $W '"id": "id_es_nie"' '"id": "id_es_nie_gone"'
 mutate "a specimen image goes missing" $W '"image": "es_dni_front"' '"image": "es_dni_none"'
+mutate "a Revolut card loses its art" $W '"image": "card_general_any",' ''
+mutate "the Wise card goes" $W '"tagline": "Wise · Virtual"' '"tagline": "Revolut · Virtual"'
+mutate "a mock card is not private" $W '"account": "EUR",
+      "status": "private"
+    },
+    {
+      "id": "card_santander_physical"' '"account": "EUR",
+      "status": "ready"
+    },
+    {
+      "id": "card_santander_physical"'
 mutate "a card carries its number" $W '"account": "EUR"' '"account": "EUR", "number": "1234"'
 mutate "a 3D modifier comes back" ab_cloud-libs-shared/libs/wallet/src/commonMain/kotlin/com/diegonmarcos/superapp/wallet/WalletTicketUi.kt 'PageBg' 'PageBg.card3d()'
 mutate "the images leave the licence inventory" licenses/inventory.json 'vendored:ab_cloud-libs-shared/libs/wallet/src/main/assets/wallet' 'vendored:none'

@@ -89,7 +89,7 @@ class WalletAndroidEnv(private val ctx: Context, private val personal: (() -> St
     }
 
     @Composable
-    override fun qrManifest(): State<Served?> = produceState<Served?>(null, ctx) {
+    override fun qrManifest(): State<Served?> = produceState<Served?>(null, ctx, personal) {
         value = withContext(Dispatchers.IO) { Served(QrcodesData.manifestText(ctx)) }
         var own = false
         launch {

@@ -33,6 +33,11 @@ private val bankingKinds = setOf("credit", "debit", "virtual_debit")
 internal fun payCards(cards: List<WalletStore.Card>): List<WalletStore.Card> =
     cards.filter { !it.isTicket && it.category.isEmpty() && it.kind in bankingKinds }
 
+/** A card's bank: the tagline up to its first " · " (Revolut · Virtual). */
+fun bankOf(card: WalletStore.Card): String = card.tagline.substringBefore(" · ")
+
+fun bankCards(cards: List<WalletStore.Card>, bank: String): List<WalletStore.Card> = payCards(cards).filter { bankOf(it) == bank }
+
 /** #2528 the Pay tab: the card stack (the Account Transfer card first), then the controls of the open card. */
 @Composable
 internal fun WalletPayTab(

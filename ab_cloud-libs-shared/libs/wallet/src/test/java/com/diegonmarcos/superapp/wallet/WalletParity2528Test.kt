@@ -49,6 +49,8 @@ class WalletParity2528Test {
     /** The records the owner ordered off the wallet. */
     private val removed = setOf("vcard_imported_1", "vcard_profile", "card_general_contactless")
     private val shown = WalletStore.curated(json, cards)
+    /** The mock cards declared since the redesign. */
+    private val added = listOf("card_wise_virtual", "card_santander_physical")
 
     @Test
     fun `every record of the old wallet is on a tab, but the three ordered off`() {
@@ -57,14 +59,14 @@ class WalletParity2528Test {
         val reachable = (onIds + onEvents + vcardCards(shown, CountryFilter.All).map { it.id } + payCards(shown).map { it.id }).toSet()
         assertEquals(emptyList<String>(), before.map { it.id }.filter { it !in reachable && it !in removed })
         assertEquals(emptyList<String>(), shown.map { it.id }.filter { it in removed })
-        assertEquals(listOf("account_transfer") + payCards(before).map { it.id }.filter { it !in removed }, payCards(shown).map { it.id })
+        assertEquals(listOf("account_transfer") + payCards(before).map { it.id }.filter { it !in removed } + added, payCards(shown).map { it.id })
     }
 
     @Test
     fun `an install seeded before loses the three, gains the account card once and keeps its own`() {
         val own = WalletStore.Card(id = "own", kind = "debit", brand = "Own", tagline = "", accent = 0)
         val once = WalletStore.curated(json, before + own)
-        assertEquals(listOf("account_transfer") + before.map { it.id }.filter { it !in removed } + "own", once.map { it.id })
+        assertEquals(listOf("account_transfer") + before.map { it.id }.filter { it !in removed } + "own" + added, once.map { it.id })
         assertEquals(once, WalletStore.curated(json, once))
     }
 

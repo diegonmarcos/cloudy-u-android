@@ -56,9 +56,10 @@ if (ui.get("bottom_nav_paging") or {}).get("pages") != [["prof", "lnktree", "per
 # #2050 the Vault page: ID & DD (as ID), Secrets Web + CLI (as Secrets) and Money moved out of Buro; Buro keeps its other rows; Configs stays behind the gear too
 # #2529 the Vault page is ID (Docs, Records, Forms) | Pay (the former Money, Pay Cards one page) | Secrets (Web, CLI, Fleet, Devices)
 def rows(i): return [(g["id"], g["pages"]) for g in secs.get(i, {}).get("groups", [])]
-if rows("id") != [("id-docs", ["id-scroll", "ids", "id-vcards", "wallet", "id-events", "acct-ids"]), ("id-records", ["id-self", "id-education", "id-professional", "id-health", "id-emergency", "id-addresses"]), ("id-forms", ["due-diligence", "autocomplete", "acct-autocomplete", "account", "vault-repo"])] or \
+if rows("id") != [("id-docs", ["id-scroll", "ids", "id-vcards", "due-diligence"]), ("id-events", ["id-tickets", "id-bookings", "id-passes", "id-cal"]), ("id-records", ["id-self", "id-education", "id-professional", "id-health", "id-emergency", "id-addresses"]), ("id-forms", ["autocomplete", "acct-autocomplete"])] or \
    [p["id"] for p in sub("id", "due-diligence").get("pages", [])] != ["dd-shareholder", "personal-dd"] or \
-   rows("pay") != [("pay-cards", ["pay-scroll", "paycards", "pay-loyalty"]), ("pay-accounts", ["pay-transfers", "pay-banks", "pay-brokers"])] or \
+   [p["id"] for p in sub("id", "autocomplete").get("pages", [])] != ["autocomplete-es", "autocomplete-br", "autocomplete-professional", "autocomplete-personal", "autocomplete-vault"] or \
+   rows("pay") != [("pay-cards", ["pay-scroll", "pay-revolut", "pay-wise", "pay-santander", "paycards", "pay-loyalty"]), ("pay-accounts", ["pay-transfers", "pay-banks", "pay-brokers"])] or \
    [r for r in rows("secrets") if r[0] != "sec-fleet"] != [("sec-web", ["sec-scroll", "logins", "totp", "passkeys", "sec-recovery"]), ("sec-cli", ["ssh", "apitokens", "jwt", "certs", "sec-gpg", "sec-sops"]), ("sec-devices", ["sec-wifi", "sec-pins", "sec-auth"])] or \
    any(secs.get(i, {}).get("nav_mode") != "horizontal_two_rows" for i in ("id", "pay", "secrets")) or "money" in secs:
     bad("tree", "#2529 ID, Pay or Secrets does not hold its declared rows, or Money is still a section")
@@ -145,8 +146,11 @@ def resolve(section, page):
     if to: return to.split("/", 1)[0], to.split("/", 1)[1] if "/" in to else None
     return ren.get("sections", {}).get(section, section), page
 
+# #2536 Autocomplete heads the profile pages; what the page itself held is its last child, Vault
+FORMER_2536 = {"id/autocomplete": "autocomplete-vault"}
 def _first_leaf(ns, np):
     """#2050 the first leaf below the container ns/np in the live dump (its DFS order is the declaration's)."""
+    if f"{ns}/{np}" in FORMER_2536: return now["pages"][f"{ns}/{FORMER_2536[f'{ns}/{np}']}"]
     head = now["pages"][f"{ns}/{np}"]["path"]
     return next((e for e in now["pages"].values() if e["section"] == ns and not e["container"] and e["path"][:len(head)] == head), now["pages"][f"{ns}/{np}"])
 
@@ -178,10 +182,23 @@ def real(x, to):
     return x
 # #1937 OWNER-ORDERED REMOVAL: Prof > More (prof-profiles) and its subpages Professional, Work, Study (CV, Roadmap) were removed. These baseline pages are the only
 # ones allowed to lose their content; each must still resolve (deep links, saved state) to Prof > Profiles (prof/prof-web). Nothing else may be lost.
+# #2536 OWNER-ORDERED REPLACEMENT: ID's file browsers (IDs, Wallet) are drawn as the Wallet's cards and the Account launch tab is removed. Their
+# ids must resolve to the page named here, which must be exactly that wallet_scroll page (test-id-pay-2536.sh holds the data parity).
+OWNER_2536 = {"ids": ("ids", "ids"), "wallet": ("id-scroll", "all"), "account": ("ids", "ids")}
+def owner_2536(tag, key):
+    sec, pid = key.split("/", 1)
+    if sec not in ("buro", "id") or pid not in OWNER_2536: return False
+    to, page = OWNER_2536[pid]
+    try: blk = json.load(open(os.path.join(app, "data/ui/id", to + ".json")))
+    except (OSError, ValueError): blk = []
+    if resolve(sec, pid) != ("id", to) or [(b.get("kind"), b.get("id"), b.get("page")) for b in blk] != [("fragment", "wallet_scroll", page)]:
+        bad("parity", f"{tag} {key} (redrawn, #2536) does not resolve to the {page} page id/{to}")
+    return True
 OWNER_REMOVED_1937 = {"experiences/work", "experiences/study", "experiences/cv", "experiences/roadmap", "socials/socials-professional"}
 for key, b in sorted(base["pages"].items()):
     sec, pid = key.split("/", 1)
     ns, np = resolve(sec, pid)
+    if owner_2536("#1901", key): continue
     if key in ROW_1976:
         if f"{ns}/{np}" != ROW_1976[key]: bad("parity", f"{key} (a row since #1976) resolves to {ns}/{np}, wanted {ROW_1976[key]}")
         continue
@@ -249,7 +266,7 @@ def _leaf_chain(sec, chain):
     for c in chain:
         node = next((p for p in ps or [] if p["id"] == c), None); ps = (node or {}).get("pages")
     while node and node.get("pages"):
-        node = node["pages"][0]; chain = chain + [node["id"]]
+        node = next((p for p in node["pages"] if p["id"] == FORMER_2536.get(f"{sec}/{node['id']}")), node["pages"][0]); chain = chain + [node["id"]]
     return chain
 try: _c48 = json.load(open(os.path.join(app, "test/fixtures/nav-before-2048.json"), encoding="utf-8")).get("containers", [])
 except (OSError, ValueError): _c48 = []
@@ -297,6 +314,7 @@ for _fx, _tag, _np, _nc, _offbar in (("nav-before-2050.json", "#2050", 165, 12, 
         ns, np = resolve(*key.split("/", 1))
         if not _path(ns, np): bad("parity", f"{_tag} the container {key} resolves to {ns}/{np}, which is not declared")
     for key, b in sorted(_n50.get("pages", {}).items()):
+        if owner_2536(_tag, key): continue
         ns, np = resolve(*key.split("/", 1))
         chain = _path(ns, np) if np else None
         if not chain: bad("parity", f"{_tag} {key} resolves to {ns}/{np}, which is not a declared page"); continue
@@ -528,7 +546,7 @@ mutant tree "Prof > More is declared again (#1937)" "$J \"$BJ;S['prof']['pages']
 mutant parity "a Health plan page's content is changed" "sed -i 's/\"page\": \"circadian\"/\"page\": \"circadian2\"/' data/ui/pers/trackers-top/trk-health/plan/circadian.json"
 mutant parity "a Health tracker page file is lost" "rm data/ui/pers/trackers-top/trk-health/trackers/sleep.json; $J \"$BJ;S['pers']['details']=[d for d in S['pers']['details'] if d['id']!='sleep'];$W_\""
 mutant parity "a page is dropped from Pers (Astro)" "rm data/ui/pers/astro.json; $J \"$BJ;S['pers']['pages']=[p for p in S['pers']['pages'] if p['id']!='astro'];$W_\""
-mutant parity "a tile target inside a page changes" "sed -i 's#\"extapp:cloud-account\"#\"extapp:cloud-mail\"#' data/ui/id/account.json"
+mutant parity "a tile target inside a page changes" "sed -i 's#\"extapp:cloud-account\"#\"extapp:cloud-mail\"#' data/ui/configs/apps.json"
 mutant parity "the Health metric taxonomy loses a metric" "$J \"$BJ;S['pers']['metrics'].pop(0);$W_\""
 mutant parity "the Achieves migration is dropped" "$J \"$BJ;S['pers'].pop('migration');$W_\""
 mutant parity "the ig0 page (the old Instagram content) is dropped" "rm data/ui/pers/pers-profiles/ig0.json; $J \"$BJ;S['pers']['pages'][1]['pages'].pop(1);$W_\""

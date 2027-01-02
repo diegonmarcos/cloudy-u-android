@@ -67,7 +67,7 @@ if [ -z "$found" ]; then ok "no secret material or baked pack in any shipped ass
 python3 - <<'PY' || exit_code=1
 import json, sys, os
 # #2050 the pages moved from Buro to the Vault sections: Secrets (secrets/), Pay (pay/, was Money), ID (id/)
-runtime = ["secrets/logins","secrets/totp","secrets/passkeys","secrets/ssh","secrets/apitokens","secrets/jwt","secrets/certs","pay/paycards","id/autocomplete","secrets/sec-scroll","secrets/sec-recovery","secrets/sec-auth","secrets/sec-wifi","secrets/sec-pins","pay/pay-scroll"]
+runtime = ["secrets/logins","secrets/totp","secrets/passkeys","secrets/ssh","secrets/apitokens","secrets/jwt","secrets/certs","pay/paycards","id/autocomplete/autocomplete-vault","id/autocomplete/autocomplete-es","id/autocomplete/autocomplete-br","id/autocomplete/autocomplete-professional","id/autocomplete/autocomplete-personal","id/id-scroll","id/ids","id/id-vcards","id/id-tickets","id/id-bookings","id/id-passes","id/id-cal","pay/pay-revolut","pay/pay-wise","pay/pay-santander","secrets/sec-scroll","secrets/sec-recovery","secrets/sec-auth","secrets/sec-wifi","secrets/sec-pins","pay/pay-scroll"]
 bad = []
 for p in runtime:
     f = f"data/ui/{p}.json"

@@ -85,9 +85,9 @@ internal val LocalWalletMasked = staticCompositionLocalOf { false }
 
 /** The collapsed "Show details" bar and its table: one field a row, each with its own Copy, then Copy all. */
 @Composable
-fun DetailsBar(id: String, rows: List<DetailRow>, actions: VCardActions) {
+fun DetailsBar(id: String, rows: List<DetailRow>, actions: VCardActions, opened: Boolean = false) {
     val say = LocalWalletSay.current
-    var open by rememberSaveable(id) { mutableStateOf(false) }
+    var open by rememberSaveable(id) { mutableStateOf(opened) }
     val masked = LocalWalletMasked.current
     var revealed by remember(id) { mutableStateOf(-1) }
     Text(

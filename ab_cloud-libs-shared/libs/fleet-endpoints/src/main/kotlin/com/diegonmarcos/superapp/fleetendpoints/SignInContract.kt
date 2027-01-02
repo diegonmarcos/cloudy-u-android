@@ -100,8 +100,8 @@ object SignInContract {
      * (test-account-forward-2091.sh proves each target exists). An id not here (Account's own Configs, an unknown id) is not forwarded.
      */
     val OWNER_FORWARD: Map<String, String> = mapOf(
-        "vault" to "page:id/acct-ids",
-        "vault/ids" to "page:id/acct-ids",
+        "vault" to "page:id/ids",
+        "vault/ids" to "page:id/ids",
         "vault/cards" to "page:id/acct-cards",
         "vault/secrets" to "page:secrets/acct-providers",
         "vault/providers" to "page:secrets/acct-providers",

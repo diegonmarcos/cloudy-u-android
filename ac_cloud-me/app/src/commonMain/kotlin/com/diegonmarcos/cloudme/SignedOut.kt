@@ -13,7 +13,7 @@ internal val SIGNED_OUT_FRAGMENTS: Map<String, String> = mapOf(
     "repo_folders" to "folders of your private repositories",
     "folder_tree" to "the RoadMaps folders of a private repository",
     "vault_state" to "this row's folders in your notes vault",
-    "files" to "your wallet records (pay cards, identity documents, contact cards and event passes)",
+    // #2536 no page declares a "files" fragment: the wallet records are drawn as cards
     "memory" to "the Agents Memory entries, ledger and review queue on am-api, with the fleet's bearer",
     "iddd" to "your pay cards and autofill pack in the vault",
 )

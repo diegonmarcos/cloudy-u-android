@@ -70,28 +70,11 @@ internal fun WalletVcardsTab(filter: String, records: List<WalletStore.Card>, on
     val served by env.qrManifest()
     val cards = remember(served) { walletVcards(env.vcardsJson, served?.text) }
     val actions = rememberVCardActions()
-    val say = LocalWalletSay.current
     var full by remember { mutableStateOf<VCard?>(null) }
     // lazy: only the cards on screen exist (their codes, prints and rows), the memory budget of the emulator run
     LazyColumn(Modifier.fillMaxSize()) {
         item { Note("Every card in one scroll; Show details opens a table where each field copies on its own", Modifier.padding(horizontal = 14.dp)) }
-        items(filterVcards(cards, filter), key = { it.id }) { card ->
-            Hero {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(vcardHeading(card), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Note(if (card.identity != null) "ID" else "vCard")
-                }
-                val missing = if (card.identity == null) "Phone, address and birthday are" else "The phone is"
-                VCardView(card, notice = if (served?.text == null) "$missing not served yet (showing the mock): " + (WalletSync.why ?: "from your account") + "." else null, actions = actions) {
-                    ChipRow(Modifier.padding(top = 8.dp)) {
-                        WalletChip("Download .vcf") { say(actions.save(fileStem(card) + ".vcf", "text/vcard", card.vcf.encodeToByteArray())) }
-                        WalletChip("Share card") { say(actions.share(fileStem(card) + ".vcf", "text/vcard", card.vcf)) }
-                        WalletChip("Full-screen QR") { full = card }
-                    }
-                    DetailsBar("vcard_${card.id}", vcardRows(card), actions)
-                }
-            }
-        }
+        items(filterVcards(cards, filter), key = { it.id }) { card -> VcardEntry(card, served?.text, actions) { full = card } }
         if (filter == "all") items(records, key = { it.id }) { record ->
             Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp).height(180.dp).clickable { onRecordTap(record) }) {
                 WalletCardView(card = record, isExpanded = false, modifier = Modifier.fillMaxSize())
@@ -99,6 +82,27 @@ internal fun WalletVcardsTab(filter: String, records: List<WalletStore.Card>, on
         }
     }
     full?.let { card -> FullScreenQr(card.vcf, vcardHeading(card), actions) { full = null } }
+}
+
+/** One VCard of the declaration: the card, Download .vcf, Share card, Full-screen QR and every field. [served] is the private dataset. */
+@Composable
+internal fun VcardEntry(card: VCard, served: String?, actions: VCardActions, opened: Boolean = false, onQr: () -> Unit) {
+    val say = LocalWalletSay.current
+    Hero {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(vcardHeading(card), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Note(if (card.identity != null) "ID" else "vCard")
+        }
+        val missing = if (card.identity == null) "Phone, address and birthday are" else "The phone is"
+        VCardView(card, notice = if (served == null) "$missing not served yet (showing the mock): " + (WalletSync.why ?: "from your account") + "." else null, actions = actions) {
+            ChipRow(Modifier.padding(top = 8.dp)) {
+                WalletChip("Download .vcf") { say(actions.save(fileStem(card) + ".vcf", "text/vcard", card.vcf.encodeToByteArray())) }
+                WalletChip("Share card") { say(actions.share(fileStem(card) + ".vcf", "text/vcard", card.vcf)) }
+                WalletChip("Full-screen QR", onClick = onQr)
+            }
+            DetailsBar("vcard_${card.id}", vcardRows(card), actions, opened)
+        }
+    }
 }
 
 /** A code alone on white at full brightness; a tap closes it. */
