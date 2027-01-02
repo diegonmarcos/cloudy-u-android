@@ -125,9 +125,9 @@ fun WalletScrollPage(env: WalletEnv, page: String, modifier: Modifier = Modifier
             val account = remember(env) { WalletDecl.account(env.walletJson) }
             val rows = remember(served) { accountRows(account, PrivateValues(served?.text)) }
             var qr by remember { mutableStateOf(false) }
+            val holder = remember(env) { Specimens.parse(env.walletJson).holder.let { "${it.given} ${it.surnames}" } }
             LazyColumn(Modifier.fillMaxSize().testTag("scroll:$page")) {
                 val shown = if (bank != null) bankCards(cards, bank) else if (page == "pay") payCards(cards) else emptyList()
-                val holder = remember(env) { Specimens.parse(env.walletJson).holder.let { "${it.given} ${it.surnames}" } }
                 items(shown, key = { it.id }) { CardEntry(it, it.kind.uppercase(), "pay_${it.id}", payRows(it, pay, holder), actions, opened = true) }   // a pay card shows every field
                 // #2537 the card pages are only cards: the Account Transfer card lives on its own Transfers page
                 if (page == "transfers") item {
