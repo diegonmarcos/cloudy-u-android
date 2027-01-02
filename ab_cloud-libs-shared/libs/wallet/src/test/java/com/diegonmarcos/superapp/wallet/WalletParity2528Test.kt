@@ -49,8 +49,8 @@ class WalletParity2528Test {
     /** The records the owner ordered off the wallet. */
     private val removed = setOf("vcard_imported_1", "vcard_profile", "card_general_contactless")
     private val shown = WalletStore.curated(json, cards)
-    /** The mock cards declared since the redesign. */
-    private val added = listOf("card_wise_virtual", "card_santander_physical")
+    /** The mock cards declared since the redesign: none (#2537 the invented Wise and Santander cards were ordered off). */
+    private val added = emptyList<String>()
 
     @Test
     fun `every record of the old wallet is on a tab, but the three ordered off`() {

@@ -81,26 +81,6 @@
       "account": "Online-Subscriptions",
       "image": "card_subscriptions_online",
       "status": "ready"
-    },
-    {
-      "id": "card_wise_virtual",
-      "kind": "virtual_debit",
-      "brand": "Wise-Online",
-      "tagline": "Wise · Virtual",
-      "accent": 4279644928,
-      "network": "visa",
-      "account": "EUR",
-      "status": "private"
-    },
-    {
-      "id": "card_santander_physical",
-      "kind": "debit",
-      "brand": "Santander-Physical",
-      "tagline": "Santander · Physical",
-      "accent": 4293656576,
-      "network": "mastercard",
-      "account": "EUR",
-      "status": "private"
     }
   ],
   "passes": [

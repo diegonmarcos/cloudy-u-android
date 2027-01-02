@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,7 +36,8 @@ fun bankOf(card: WalletStore.Card): String = card.tagline.substringBefore(" · "
 
 fun bankCards(cards: List<WalletStore.Card>, bank: String): List<WalletStore.Card> = payCards(cards).filter { bankOf(it) == bank }
 
-/** #2528 the Pay tab: the card stack (the Account Transfer card first), then the controls of the open card. */
+/** #2528 the Pay tab: only the card stack (the Account Transfer card first). A card's fields and actions live on the card itself: tap it
+ *  twice and its page opens with [PayCardPanel]; nothing is drawn under the stack. */
 @Composable
 internal fun WalletPayTab(
     cards: List<WalletStore.Card>,
@@ -47,6 +46,21 @@ internal fun WalletPayTab(
     onAddTap: () -> Unit,
     onOpenVcard: () -> Unit,
 ) {
+    Column(Modifier.fillMaxSize().padding(bottom = 16.dp)) {
+        Note("Tap a card to lift it, tap it again to open every field and action", Modifier.padding(horizontal = 14.dp))
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            WalletDeck(cards = cards, mode = mode, onModeChange = onModeChange, onAddTap = onAddTap, onOpenVcard = onOpenVcard, showAddTile = true)
+        }
+    }
+}
+
+/** True for a card whose page carries [PayCardPanel]: the Account Transfer card and every banking card. */
+internal fun isPayCard(card: WalletStore.Card, accountCard: String): Boolean = card.id == accountCard || card.kind in bankingKinds
+
+/** The opened pay card's own panel: the Account Transfer card's every row with Copy IBAN / Copy all / QR (EPC) / Share PDF, or a bank
+ *  card's every field (payRows) with Reveal (30 s) and the issuer's Freeze / Limits / Transactions / Open Revolut. */
+@Composable
+internal fun PayCardPanel(card: WalletStore.Card) {
     val env = LocalWalletEnv.current
     val served by env.qrManifest()
     val pay by env.payDetails()
@@ -62,34 +76,28 @@ internal fun WalletPayTab(
             revealed = false
         }
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
-        Note("Tap a card to open it; details load from your account after unlock", Modifier.padding(horizontal = 14.dp))
-        Box(Modifier.fillMaxWidth().height(440.dp)) {
-            WalletDeck(cards = cards, mode = mode, onModeChange = onModeChange, onAddTap = onAddTap, onOpenVcard = onOpenVcard, showAddTile = true)
-        }
-        cards.firstOrNull { it.id == ((mode as? WalletMode.Selected)?.cardId ?: account.card) }?.let { card ->
-            if (card.id == account.card) Hero {
-                Text(account.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                ChipRow {
-                    WalletChip("Copy IBAN") { say(actions.copy("IBAN", rows.first().value)) }
-                    WalletChip("Copy all") { say(actions.copy("account", copyAll(rows))) }
-                    WalletChip("QR (EPC)") { qr = true }
-                    WalletChip("Share PDF") {
-                        val pdf = textPdf(account.title, rows).encodeToByteArray()
-                        say(env.sharePdf("account.pdf", pdf) ?: actions.save("account.pdf", "application/pdf", pdf))
-                    }
-                }
-                DetailsBar("pay_${card.id}", rows, actions)
-            } else Hero {
-                Text("${card.brand} · ${card.account}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Note(if (revealed) PayDetails.line(card, pay) else "Card number · expiry · CVV (tap to reveal, 30 s) · limits · freeze · last 5 transactions")
-                ChipRow {
-                    WalletChip("Reveal") { revealed = true }
-                    // these live in the issuer's app: the wallet holds no card credentials
-                    listOf("Freeze", "Limits", "Transactions", "Open Revolut").forEach { label -> WalletChip(label) { env.openUrl("https://app.revolut.com/") } }
-                }
+    if (card.id == account.card) Hero {
+        Text(account.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        ChipRow {
+            WalletChip("Copy IBAN") { say(actions.copy("IBAN", rows.first().value)) }
+            WalletChip("Copy all") { say(actions.copy("account", copyAll(rows))) }
+            WalletChip("QR (EPC)") { qr = true }
+            WalletChip("Share PDF") {
+                val pdf = textPdf(account.title, rows).encodeToByteArray()
+                say(env.sharePdf("account.pdf", pdf) ?: actions.save("account.pdf", "application/pdf", pdf))
             }
         }
+        DetailsBar("pay_${card.id}", rows, actions, opened = true)
+    } else Hero {
+        Text("${card.brand} · ${card.account}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Note(if (revealed) PayDetails.line(card, pay) else "Card number · expiry · CVV (tap to reveal, 30 s) · limits · freeze · last 5 transactions")
+        ChipRow {
+            WalletChip("Reveal") { revealed = true }
+            // these live in the issuer's app: the wallet holds no card credentials
+            listOf("Freeze", "Limits", "Transactions", "Open Revolut").forEach { label -> WalletChip(label) { env.openUrl("https://app.revolut.com/") } }
+        }
+        val holder = remember(env) { Specimens.parse(env.walletJson).holder.let { "${it.given} ${it.surnames}" } }
+        DetailsBar("pay_${card.id}", payRows(card, pay, holder), actions, opened = true)
     }
     if (qr) FullScreenQr(epcPayload(account, PrivateValues(served?.text)), "SEPA transfer (EPC)", actions) { qr = false }
 }

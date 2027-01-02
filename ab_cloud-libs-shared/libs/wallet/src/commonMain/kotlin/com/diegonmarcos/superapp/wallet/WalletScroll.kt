@@ -37,13 +37,26 @@ import com.diegonmarcos.superapp.vcard.rememberVCardActions
 data class WalletRecord(val id: String, val title: String, val tag: String, val rows: List<DetailRow>)
 
 /** A pay card's table: what the wallet declares, and the served number and expiry. */
-fun payRows(card: WalletStore.Card, served: Map<String, PayDetails.Private>?): List<DetailRow> = listOf(
-    DetailRow("Label", "${card.brand} · ${card.tagline}"),
-    DetailRow("Kind", card.kind),
-    DetailRow("Account", card.account),
-    DetailRow("Number", served?.get(card.id)?.let { "··${it.last4}" } ?: NOT_LOADED),
-    DetailRow("Expiry", served?.get(card.id)?.expiry ?: NOT_LOADED),
-)
+fun payRows(card: WalletStore.Card, served: Map<String, PayDetails.Private>?, holder: String = ""): List<DetailRow> {
+    val own = served?.get(card.id)
+    val bank = bankOf(card)
+    return listOf(
+        DetailRow("Label", "${card.brand} · ${card.tagline}"),
+        DetailRow("Bank", bank),
+        DetailRow("Kind", card.kind),
+        DetailRow("Form", card.tagline.substringAfter(" · ", "")),
+        DetailRow("Network", card.network),
+        DetailRow("Holder", holder.ifBlank { NOT_LOADED }),
+        DetailRow("Number", own?.let { "··${it.last4}" } ?: NOT_LOADED),
+        DetailRow("Expiry", own?.expiry ?: NOT_LOADED),
+        // the wallet holds no card credentials: the CVV is read in the issuer's app
+        DetailRow("CVV", "in the $bank app, never stored here"),
+        DetailRow("Account", card.account),
+        DetailRow("Use", card.brand.substringAfterLast("-", "")),
+        DetailRow("Status", PayDetails.line(card, served)),
+        DetailRow("Card ID", card.id),
+    )
+}
 
 @Composable
 private fun Scroll(modifier: Modifier, content: @Composable (VCardActions) -> Unit) {
@@ -75,8 +88,8 @@ fun eventRows(card: WalletStore.Card): List<DetailRow> {
 
 /**
  * [page] is all (documents, VCards, events), ids (documents), both filtered by country; vcards (the VCards tab); tickets, bookings,
- * passes or cal (the Events tab's pages); card:<vcard id> (that card alone, its fields open); pay (cards, the account, then [more]),
- * bank:<name> (that bank's cards, the account if it names the bank) or transfers (the account).
+ * passes or cal (the Events tab's pages); card:<vcard id> (that card alone, its fields open); pay (the cards, then [more]),
+ * bank:<name> (that bank's cards) or transfers (the Account Transfer card with its every row).
  */
 @Composable
 fun WalletScrollPage(env: WalletEnv, page: String, modifier: Modifier = Modifier, more: List<WalletRecord> = emptyList(), moreNote: String = "") {
@@ -114,8 +127,10 @@ fun WalletScrollPage(env: WalletEnv, page: String, modifier: Modifier = Modifier
             var qr by remember { mutableStateOf(false) }
             LazyColumn(Modifier.fillMaxSize().testTag("scroll:$page")) {
                 val shown = if (bank != null) bankCards(cards, bank) else if (page == "pay") payCards(cards) else emptyList()
-                items(shown, key = { it.id }) { CardEntry(it, it.kind.uppercase(), "pay_${it.id}", payRows(it, pay), actions) }
-                if (bank == null || bank in account.banks) item {
+                val holder = remember(env) { Specimens.parse(env.walletJson).holder.let { "${it.given} ${it.surnames}" } }
+                items(shown, key = { it.id }) { CardEntry(it, it.kind.uppercase(), "pay_${it.id}", payRows(it, pay, holder), actions, opened = true) }   // a pay card shows every field
+                // #2537 the card pages are only cards: the Account Transfer card lives on its own Transfers page
+                if (page == "transfers") item {
                     val say = LocalWalletSay.current
                     TransferCard(account.title, rows, actions, onQr = { qr = true }) {
                         val pdf = textPdf(account.title, rows).encodeToByteArray()
@@ -238,13 +253,13 @@ private fun EventEntry(card: WalletStore.Card, actions: VCardActions) {
 
 /** A wallet record with its face: Full screen, Share, PDF and the details table. */
 @Composable
-private fun CardEntry(card: WalletStore.Card, tag: String, details: String, rows: List<DetailRow>, actions: VCardActions) {
+private fun CardEntry(card: WalletStore.Card, tag: String, details: String, rows: List<DetailRow>, actions: VCardActions, opened: Boolean = false) {
     var full by remember(card.id) { mutableStateOf(false) }
     Hero {
         Head(card.brand, tag)
         Box(Modifier.fillMaxWidth().aspectRatio(1.586f).clickable { full = true }) { WalletCardView(card = card, isExpanded = false, modifier = Modifier.fillMaxSize()) }
         ShareChips(card.id, card.brand, rows, actions) { WalletChip("Full screen") { full = true } }
-        DetailsBar(details, rows, actions)
+        DetailsBar(details, rows, actions, opened)
     }
     if (full) Dialog(onDismissRequest = { full = false }) {
         actions.FullBrightness()

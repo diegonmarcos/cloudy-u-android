@@ -37,9 +37,9 @@ for e in now['ids'] + now['docs']:
 for e in now['passes'] + now['tickets'] + now['bookings']:
     for side in ('front', 'back'):
         image('plain_%s_%s' % (e['kind'], side), e['id'])
-# #2537 six Revolut cards with their art, one mock Wise and one mock Santander drawn on their accent colour
+# #2537 the six Revolut cards with their art; the owner ordered the invented Wise and Santander cards off: no other bank is declared
 banks = sorted(c['tagline'].split(' · ')[0] for c in now['cards'])
-if banks != ['Revolut'] * 6 + ['Santander', 'Wise']: p.append('Pay holds the banks %s, not six Revolut, one Santander, one Wise' % banks)
+if banks != ['Revolut'] * 6: p.append('Pay holds the banks %s, not the six Revolut cards' % banks)
 for c in now['cards']:
     if c['tagline'].startswith('Revolut') or 'image' in c: image(c.get('image', ''), c['id'])
     elif c.get('status') != 'private': p.append('%s: a mock card is not private' % c['id'])
@@ -88,16 +88,8 @@ mutate "an event loses its location" $W '"eventLocation"' '"eventPlace"'
 mutate "a document entry is dropped" $W '"id": "id_es_nie"' '"id": "id_es_nie_gone"'
 mutate "a specimen image goes missing" $W '"image": "es_dni_front"' '"image": "es_dni_none"'
 mutate "a Revolut card loses its art" $W '"image": "card_general_any",' ''
-mutate "the Wise card goes" $W '"tagline": "Wise · Virtual"' '"tagline": "Revolut · Virtual"'
-mutate "a mock card is not private" $W '"account": "EUR",
-      "status": "private"
-    },
-    {
-      "id": "card_santander_physical"' '"account": "EUR",
-      "status": "ready"
-    },
-    {
-      "id": "card_santander_physical"'
+mutate "an invented Wise card comes back" $W '"tagline": "Revolut · Virtual"' '"tagline": "Wise · Virtual"'
+mutate "a Revolut card becomes a Santander one" $W '"tagline": "Revolut · Physical"' '"tagline": "Santander · Physical"'
 mutate "a card carries its number" $W '"account": "EUR"' '"account": "EUR", "number": "1234"'
 mutate "a 3D modifier comes back" ab_cloud-libs-shared/libs/wallet/src/commonMain/kotlin/com/diegonmarcos/superapp/wallet/WalletTicketUi.kt 'PageBg' 'PageBg.card3d()'
 mutate "the images leave the licence inventory" licenses/inventory.json 'vendored:ab_cloud-libs-shared/libs/wallet/src/main/assets/wallet' 'vendored:none'

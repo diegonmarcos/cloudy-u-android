@@ -92,8 +92,9 @@ def check(n, T):
         if len(banks) != len(pages): f.append('two pages draw one bank')
         for c in cards:
             if c['tagline'].split(' · ')[0] not in pages: f.append('card %s is on no bank page' % c['id'])
-        for bank in pages:
-            if not any(c['tagline'].split(' · ')[0] == bank for c in cards): f.append('the page of %s has no card' % bank)
+        # the declared cards are the owner's Revolut ones; the Wise and Santander pages stay, empty until the owner's own cards sync
+        if not any(c['tagline'].split(' · ')[0] == 'Revolut' for c in cards): f.append('the page of Revolut has no card')
+        if any(c['tagline'].split(' · ')[0] != 'Revolut' for c in cards): f.append('a card the owner does not hold is declared')
         if sorted(pages) != ['Revolut', 'Santander', 'Wise']: f.append('the bank pages are %s' % sorted(pages))
         if scroll(T, 'pay/pay-scroll') != ['pay'] or 'if (bank != null) bankCards(cards, bank) else if (page == "pay") payCards(cards)' not in T['scroll']: f.append('All does not draw every card, or a bank page not its own')
         if 'payCards(cards).filter { bankOf(it) == bank }' not in T['pay'] or 'substringBefore(" · ")' not in T['pay']: f.append('a bank is not the tagline prefix')
@@ -125,6 +126,7 @@ mut('a profile draws another card', 'K4', lambda t: t['files']['id/autocomplete/
 mut('a profile page is missing', 'K4', lambda t: next(p for p in sec(t, 'id')['pages'] if p['id'] == 'autocomplete')['pages'].pop(1))
 mut('a card is on the wrong bank', 'K5', lambda t: t['wallet']['cards'][-1].__setitem__('tagline', 'Nowhere · Physical'))
 mut('a bank page is missing', 'K5', lambda t: t['files'].pop('pay/pay-wise'))
+mut('an invented Wise card is declared', 'K5', lambda t: t['wallet']['cards'].append(dict(t['wallet']['cards'][0], id='card_x', tagline='Wise · Virtual')))
 mut('a bank page draws every card', 'K5', rep('pay', 'payCards(cards).filter { bankOf(it) == bank }', 'payCards(cards)'))
 print('== RESULT: %d failed ==' % fails)
 sys.exit(1 if fails else 0)
