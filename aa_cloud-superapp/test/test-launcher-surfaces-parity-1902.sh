@@ -155,7 +155,7 @@ def surface(name, bj, ph, cl):
         if [g['title'] for g in S['cloud']['tile_groups']] != ['Primary', 'Communication', 'Data', 'Me', CITY, LEIS, 'AGI', 'Setup Device', 'Setup C3', 'Projects']: f.append('Cloud quickmark groups are not the ten sections (#2209: Setup became Setup Device + Setup C3)')
         if [g['title'] for g in S['phone']['phone_app_groups']] != ['Primary', 'Communication', 'Data', 'Me', CITY, LEIS, 'AGI', 'Setup', 'Projects']: f.append('Phone quickmark groups are not the nine sections')
         cs = [t for g in S['cloud']['tile_groups'] if g['title'] == LEIS for t in g['tiles'] if t['id'] == 'social']
-        if not cs or cs[0]['target'] != 'https://diegonmarcos.github.io/mySocials/': f.append('Cloud Leisure has no Social tile opening the mySocials URL (#1904)')
+        if not cs or cs[0]['target'] != 'extapp:cloud-socials': f.append('Cloud Leisure has no Social tile opening the Cloud Socials app')
         ps = [x for g in S['phone']['phone_app_groups'] if g['title'] == LEIS for x in g['folders'] if x['label'] == 'Social']
         if not ps or ps[0].get('opens_folder') != 'media_social': f.append('Phone Leisure has no Social quickmark opening media_social')
         sections = []
@@ -205,7 +205,8 @@ mut('the Launcher tile opens another page (#1929)', 'S2', lambda bj, ph, cl: [t.
 mut('the Phone Launcher folder loses its aliases (#1929)', 'S3', lambda bj, ph, cl: [fo.pop('aliases') for g in sec(bj, 'phone')['phone_app_groups'] for fo in g.get('folders', []) if fo['label'] == 'Launcher'])
 mut('a Cloud tile removed', 'S2', lambda bj, ph, cl: [g['tiles'].pop(0) for g in sec(bj, 'cloud')['tile_groups'] if g['title'] == CITY])
 mut('a Cloud tile retargeted', 'S2', lambda bj, ph, cl: [t.__setitem__('target', 'extapp:cloud-news') for g in sec(bj, 'cloud')['tile_groups'] for t in g['tiles'] if t['id'] == 'shopping'])
-mut('the Cloud Social tile loses the mySocials URL (#1904)', 'N', lambda bj, ph, cl: [t.__setitem__('target', 'extapp:cloud-news') for g in sec(bj, 'cloud')['tile_groups'] for t in g['tiles'] if t['id'] == 'social'])
+mut('the Cloud Social tile loses the Cloud Socials target', 'N', lambda bj, ph, cl: [t.__setitem__('target', 'extapp:cloud-news') for g in sec(bj, 'cloud')['tile_groups'] for t in g['tiles'] if t['id'] == 'social'])
+mut('the Cloud Social tile goes back to the mySocials web URL', 'N', lambda bj, ph, cl: [t.__setitem__('target', 'https://diegonmarcos.github.io/mySocials/') for g in sec(bj, 'cloud')['tile_groups'] for t in g['tiles'] if t['id'] == 'social'])
 mut('Search leaves the Cloud tiles', 'S2', lambda bj, ph, cl: [g['tiles'].remove(t) for g in sec(bj, 'cloud')['tile_groups'] for t in list(g['tiles']) if t['id'] == 'search'])
 mut('a Phone quickmark folder removed', 'S3', lambda bj, ph, cl: [g['folders'].remove(fo) for g in sec(bj, 'phone')['phone_app_groups'] for fo in list(g.get('folders', [])) if fo['label'] == 'Hotels'])
 mut('a Phone quickmark package removed', 'S3', lambda bj, ph, cl: [fo['packages'].pop() for g in sec(bj, 'phone')['phone_app_groups'] for fo in g.get('folders', []) if fo['label'] == 'Money'])

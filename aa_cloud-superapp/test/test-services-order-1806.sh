@@ -62,7 +62,7 @@ def run(bj, ds, fav):
         want_row = ' | '.join(' '.join(cats[k]['label'] for k in g) for g in sec['groups'])
         got = ' '.join('|' if t.get('separator') else t['label'] for t in tiles)
         check(got == ('| ' if sec.get('tail') else '') + want_row, "a '|' divider between groups of %s: %s" % (s, want_row))
-    check([t.get('target') for t in cg[LEIS] if t['id'] == 'social'] == ['https://diegonmarcos.github.io/mySocials/'], 'the Cloud Social tile opens the mySocials web page (#1904)')
+    check([t.get('target') for t in cg[LEIS] if t['id'] == 'social'] == ['extapp:cloud-socials'], 'the Cloud Social tile opens the Cloud Socials app')
     check([t['label'] for t in cg['AGI']][:7] == ['SI', '|', 'Code', 'Tools', '|', 'MyTerm.', 'Terminal'], 'the AGI tiles already there keep their place before the tail')
     print('== P: Phone Services quickmarks ==')
     for sec in secs:
@@ -181,6 +181,7 @@ mut('favourite dropped', lambda bj, ds, fav: fav['items'].pop([i for i, x in enu
 leisrow = lambda bj: [g for s in bj['ui']['sections'] if s['id'] == 'cloud' for g in s['tile_groups'] if g['title'] == LEIS][0]['tiles']
 agirow = lambda bj: [g for s in bj['ui']['sections'] if s['id'] == 'cloud' for g in s['tile_groups'] if g['title'] == 'AGI'][0]['tiles']
 mut('Social tile retargeted', lambda bj, ds, fav: [t_.__setitem__('target', 'page:phone/apps') for t_ in leisrow(bj) if t_['id'] == 'social'])
+mut('Social tile back on the mySocials web URL', lambda bj, ds, fav: [t_.__setitem__('target', 'https://diegonmarcos.github.io/mySocials/') for t_ in leisrow(bj) if t_['id'] == 'social'])
 mut('Social quickmark stops opening the folder', lambda bj, ds, fav: [f_.pop('opens_folder') for s_ in bj['ui']['sections'] if s_['id'] == 'phone' for g_ in s_['phone_app_groups'] if g_['title'] == LEIS for f_ in g_['folders'] if f_['label'] == 'Social'])
 mut('Search tile back in a Services row', lambda bj, ds, fav: leisrow(bj).append(agirow(bj).pop(-2)))
 mut('Search folder loses the AGI prefix', lambda bj, ds, fav: [f_.__setitem__('label', '+Search') for f_ in bj['ui']['phone_folders'] if f_['id'] == 'svc_search'])
