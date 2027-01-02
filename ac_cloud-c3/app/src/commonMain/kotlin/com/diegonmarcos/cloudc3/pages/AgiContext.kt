@@ -137,6 +137,7 @@ private fun ItemCard(i: JsonObject, open: Set<String>, toggle: (String) -> Unit)
                 i.s("script") + " \u00B7 timeout " + i.s("timeout").let { if (it.isBlank()) "default" else "${it}s" }, i.s("blocks_or_posts"),
                 "wired in " + i.w("wired_in").joinToString(", ").ifBlank { "nothing" })
         }
+        "tool" -> listOf(i.s("description"), i.s("source"), "last deploy " + i.s("last_deploy").ifBlank { "unknown" })
         else -> listOf(i.s("description"), i.s("source"))
     }
     val badge = i.s("profile") + if (i.s("hard") == "true") " \u00B7 HARD" else ""
@@ -188,6 +189,12 @@ fun AgiContextScreen(id: String, page: JsonObject, catalog: JsonObject?, mcp: Li
         when (kind) {
             "agi_ctx_plugins" -> {
                 item { Card(AgiContextTags.SYNC, AgiCatalog.syncLine(catalog), "", emptyList()) }
+                val tools = AgiCatalog.filter(AgiCatalog.items(catalog, "tool"), tab, query)
+                if (tools.isNotEmpty()) {
+                    item { HrTitle("Tools", "${tools.size}") }
+                    tools.forEach { i -> item { ItemCard(i, open, ::toggle) } }
+                    item { HrTitle("Plugins", "${shown.size}") }
+                }
                 shown.forEach { pl ->
                     val key = "${pl.s("name")}_${pl.s("profile")}"
                     val c = pl["counts"] as? JsonObject
