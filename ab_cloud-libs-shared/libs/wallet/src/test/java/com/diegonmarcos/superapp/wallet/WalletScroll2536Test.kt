@@ -60,7 +60,9 @@ class WalletScroll2536Test {
     fun `every declared pay card is on exactly one bank page`() {
         val pages = listOf("Revolut", "Wise", "Santander").map { bankCards(cards, it) }
         assertEquals(payCards(cards).map { it.id }.sorted(), pages.flatten().map { it.id }.sorted())
-        assertTrue(pages.none { it.isEmpty() })
+        // #2537 the declared cards are the owner's Revolut ones: the Wise and Santander pages stay, empty until the owner's own cards sync
+        assertTrue(pages.first().isNotEmpty())
+        assertEquals(listOf(emptyList<String>(), emptyList()), pages.drop(1).map { p -> p.map { it.id } })
         assertEquals(listOf("Revolut", "PayPal", "Wise"), WalletDecl.account(json).banks)
     }
 }
