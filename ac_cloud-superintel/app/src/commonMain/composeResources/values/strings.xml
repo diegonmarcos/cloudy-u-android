@@ -287,6 +287,8 @@
     <string name="mcp_connected">%1$d connected</string>
     <string name="mcp_not_connected">%1$d not connected</string>
     <string name="mcp_denied">%1$d denied</string>
+    <string name="mcp_needs_login">%1$d need login</string>
+    <string name="mcp_no_endpoint">%1$d without endpoint</string>
     <string name="mcp_checking">Asking the router…</string>
     <string name="mcp_no_answer">The router did not answer: status unknown.</string>
     <string name="mcp_routes_to">Routes to</string>

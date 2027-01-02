@@ -14,9 +14,12 @@ data class McpCategory(val name: String, val icon: String, val services: List<St
 data class McpArea(val page: String, val icon: String, val label: String)
 data class McpRouter(val name: String, val note: String, val tools: List<String>, val auth: String)
 
-enum class LinkState { CONNECTED, NOT_CONNECTED, DENIED, UNKNOWN }
+/** NOT_CONNECTED = down or no route; NEEDS_LOGIN = the router holds no credential for it; NO_ENDPOINT = no service to dial. */
+enum class LinkState { CONNECTED, NOT_CONNECTED, DENIED, UNKNOWN, NEEDS_LOGIN, NO_ENDPOINT }
 
-data class LinkTotals(val connected: Int, val notConnected: Int, val denied: Int, val unknown: Int, val total: Int)
+data class LinkTotals(
+    val connected: Int, val notConnected: Int, val denied: Int, val unknown: Int, val total: Int, val needsLogin: Int = 0, val noEndpoint: Int = 0,
+)
 
 data class McpDirectory(
     val router: McpRouter,
@@ -31,19 +34,25 @@ data class McpDirectory(
 ) {
     /**
      * [up] = the backends the router's probe reached; null = the router has not answered. A denied name is denied whatever the router
-     * says; an entry the router has no route to is not connected.
+     * says; an entry the router has no route to is not connected. [why] = the router's state of a `via` that is not up.
      */
-    fun state(e: McpEntry, up: Set<String>?): LinkState = when {
+    fun state(e: McpEntry, up: Set<String>?, why: Map<String, String> = emptyMap()): LinkState = when {
         e.name in denied -> LinkState.DENIED
         e.via.isEmpty() -> LinkState.NOT_CONNECTED
         up == null -> LinkState.UNKNOWN
         e.via in up -> LinkState.CONNECTED
+        why[e.via] == "needs_login" -> LinkState.NEEDS_LOGIN
+        why[e.via] == "no_endpoint" -> LinkState.NO_ENDPOINT
+        why[e.via] == "denied" -> LinkState.DENIED
         else -> LinkState.NOT_CONNECTED
     }
 
-    fun totals(entries: List<McpEntry>, up: Set<String>?): LinkTotals {
-        val s = entries.groupingBy { state(it, up) }.eachCount()
-        return LinkTotals(s[LinkState.CONNECTED] ?: 0, s[LinkState.NOT_CONNECTED] ?: 0, s[LinkState.DENIED] ?: 0, s[LinkState.UNKNOWN] ?: 0, entries.size)
+    fun totals(entries: List<McpEntry>, up: Set<String>?, why: Map<String, String> = emptyMap()): LinkTotals {
+        val s = entries.groupingBy { state(it, up, why) }.eachCount()
+        return LinkTotals(
+            s[LinkState.CONNECTED] ?: 0, s[LinkState.NOT_CONNECTED] ?: 0, s[LinkState.DENIED] ?: 0, s[LinkState.UNKNOWN] ?: 0, entries.size,
+            s[LinkState.NEEDS_LOGIN] ?: 0, s[LinkState.NO_ENDPOINT] ?: 0,
+        )
     }
 
     /** Everything one area page lists. [domains] = the CGC page ids: each is a domain graph served by the public CGC. */
@@ -100,8 +109,17 @@ data class McpDirectory(
             servers.keys().asSequence().filter { name ->
                 val urls = servers.getJSONObject(name).getJSONArray("urls")
                 (0 until urls.length()).any { urls.getJSONObject(it).optBoolean("ok") }
-            }.toSet() + router
+            }.toSet() + router + vias(body).filterValues { it == "connected" }.keys
         }.getOrNull()
+
+        /** The report's state of every directory `via` (#2544); empty for a router that does not send it. */
+        fun vias(body: String?): Map<String, String> = runCatching {
+            val v = JSONObject(body!!).getJSONObject("report").getJSONObject("via")
+            v.keys().asSequence().associateWith { v.getString(it) }
+        }.getOrDefault(emptyMap())
+
+        /** What a phone says when no report came: the cause [AiSources.routerProbe] gave behind a `!`, else blank. */
+        fun failure(body: String?): String = body?.takeIf { it.startsWith("!") }?.drop(1).orEmpty()
 
         private fun objects(o: JSONObject, key: String): List<JSONObject> = o.getJSONArray(key).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
         private fun strings(o: JSONObject, key: String): List<String> = o.getJSONArray(key).let { a -> (0 until a.length()).map { a.getString(it) } }

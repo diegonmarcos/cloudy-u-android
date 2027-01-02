@@ -53,6 +53,8 @@ import com.diegonmarcos.cloudsuperintel.res.mcp_denied
 import com.diegonmarcos.cloudsuperintel.res.mcp_filter
 import com.diegonmarcos.cloudsuperintel.res.mcp_kg_homes
 import com.diegonmarcos.cloudsuperintel.res.mcp_locked
+import com.diegonmarcos.cloudsuperintel.res.mcp_needs_login
+import com.diegonmarcos.cloudsuperintel.res.mcp_no_endpoint
 import com.diegonmarcos.cloudsuperintel.res.mcp_no_answer
 import com.diegonmarcos.cloudsuperintel.res.mcp_no_match
 import com.diegonmarcos.cloudsuperintel.res.mcp_not_connected
@@ -79,7 +81,7 @@ const val KIND_PUBLIC_KGS = "public_kgs"
 const val KIND_MINE = "mine"
 
 /** What the router's last probe said: [up] null and [asking] false = no answer. */
-private data class Probe(val up: Set<String>?, val asking: Boolean)
+private data class Probe(val up: Set<String>?, val asking: Boolean, val why: Map<String, String> = emptyMap(), val failure: String = "")
 
 /** #2523 One Context > MCPs page. [onOpen] opens another Context page (an area of the router, a CGC domain). */
 @Composable
@@ -97,10 +99,12 @@ internal fun McpPage(spec: AiPageSpec, src: AiSources, served: Int, onOpen: (Str
     }
     var round by remember { mutableIntStateOf(0) }
     val probe by produceState(Probe(null, true), dir, round) {
-        value = Probe(value.up, true)
-        value = Probe(McpDirectory.probed(src.routerProbe(), dir.router.name), false)
+        value = value.copy(asking = true)
+        val body = src.routerProbe()
+        value = Probe(McpDirectory.probed(body, dir.router.name), false, McpDirectory.vias(body), McpDirectory.failure(body))
     }
     val up = probe.up
+    val why = probe.why
     val cgcs = Decl.cgcs
     val domains = cgcs?.pages?.map { it.id }.orEmpty()
     var query by rememberSaveable { mutableStateOf("") }
@@ -111,7 +115,8 @@ internal fun McpPage(spec: AiPageSpec, src: AiSources, served: Int, onOpen: (Str
         item {
             KitStoreRowLine {
                 val word = if (probe.asking) Res.string.mcp_checking else if (up == null) Res.string.mcp_no_answer else null
-                KitStoreCaption(word?.let { stringResource(it) } ?: counts(dir, dir.entries(areaOf(spec.kind), domains), up), Modifier.weight(1f), color = p.textSecondary)
+                val cause = if (!probe.asking && probe.failure.isNotEmpty()) " (" + probe.failure + ")" else ""
+                KitStoreCaption((word?.let { stringResource(it) } ?: counts(dir, dir.entries(areaOf(spec.kind), domains), up, why)) + cause, Modifier.weight(1f), color = p.textSecondary)
                 TextButton(onClick = { round++ }) { Text(stringResource(Res.string.router_refresh)) }
             }
         }
@@ -125,7 +130,7 @@ internal fun McpPage(spec: AiPageSpec, src: AiSources, served: Int, onOpen: (Str
                 }
                 item { Section(stringResource(Res.string.mcp_routes_to)) }
                 items(dir.areas, key = { it.page }) { a ->
-                    val t = dir.totals(dir.entries(a.page, domains), up)
+                    val t = dir.totals(dir.entries(a.page, domains), up, why)
                     KitStoreRowLine(Modifier.testTag(McpTags.AREA + a.page), onClick = { onOpen(a.page) }) {
                         KitStoreName(a.icon + " " + a.label, Modifier.weight(1f), color = p.textPrimary)
                         KitStoreCaption("${t.connected} / ${t.total}", color = p.textPrimary, mono = true)
@@ -134,7 +139,7 @@ internal fun McpPage(spec: AiPageSpec, src: AiSources, served: Int, onOpen: (Str
                 item { Section(stringResource(Res.string.mcp_status)) }
                 item {
                     Column(Modifier.padding(horizontal = KitStoreRow.padH)) {
-                        Text(counts(dir, dir.areas.flatMap { dir.entries(it.page, domains) }, up), color = p.textPrimary)
+                        Text(counts(dir, dir.areas.flatMap { dir.entries(it.page, domains) }, up, why), color = p.textPrimary)
                         dir.denied.forEach { (name, why) -> KitStoreCaption("$name: $why", color = KitStoreRow.BAD) }
                         KitStoreCaption(stringResource(Res.string.mcp_auth, dir.router.auth), color = p.textSecondary)
                     }
@@ -150,10 +155,10 @@ internal fun McpPage(spec: AiPageSpec, src: AiSources, served: Int, onOpen: (Str
                 val shown = dir.filter(query)
                 if (shown.isEmpty()) item { Section(stringResource(Res.string.mcp_no_match)) }
                 shown.forEach { c ->
-                    val t = dir.totals(c.companies, up)
+                    val t = dir.totals(c.companies, up, why)
                     item(key = c.name) { Section(c.icon + " " + c.name + "  " + stringResource(Res.string.mcp_category_count, t.connected, t.total, c.services.size)) }
                     item { KitStoreCaption(stringResource(Res.string.mcp_upstreams), Modifier.padding(horizontal = KitStoreRow.padH), color = p.textSecondary) }
-                    items(c.companies, key = { c.name + "/" + it.name }) { EntryRow(it, dir.state(it, up)) }
+                    items(c.companies, key = { c.name + "/" + it.name }) { EntryRow(it, dir.state(it, up, why)) }
                     item {
                         Column(Modifier.padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.gap)) {
                             KitStoreCaption(stringResource(Res.string.mcp_services), color = p.textSecondary)
@@ -166,12 +171,12 @@ internal fun McpPage(spec: AiPageSpec, src: AiSources, served: Int, onOpen: (Str
                 item { Section(g.label) }
                 g.pages.forEach { domain ->
                     item { KitStoreCaption(domain.label, Modifier.padding(horizontal = KitStoreRow.padH), color = p.textSecondary) }
-                    items(dir.publicKgs[domain.id].orEmpty(), key = { domain.id + "/" + it.name }) { EntryRow(it, dir.state(it, up)) }
+                    items(dir.publicKgs[domain.id].orEmpty(), key = { domain.id + "/" + it.name }) { EntryRow(it, dir.state(it, up, why)) }
                 }
             }
-            AiData.KIND_ROWS -> items(dir.cloudyTools, key = { it.name }) { EntryRow(it, dir.state(it, up)) }
+            AiData.KIND_ROWS -> items(dir.cloudyTools, key = { it.name }) { EntryRow(it, dir.state(it, up, why)) }
             AiData.KIND_KG -> {
-                items(dir.cloudyKgs, key = { it.name }) { EntryRow(it, dir.state(it, up)) }
+                items(dir.cloudyKgs, key = { it.name }) { EntryRow(it, dir.state(it, up, why)) }
                 cgcs?.rowGroups()?.forEach { g ->
                     item { Section(g.label) }
                     item {
@@ -182,7 +187,7 @@ internal fun McpPage(spec: AiPageSpec, src: AiSources, served: Int, onOpen: (Str
                 }
                 item { Section(stringResource(Res.string.mcp_kg_homes)) }
             }
-            KIND_MINE -> items(dir.me, key = { it.name }) { EntryRow(it, dir.state(it, up)) }
+            KIND_MINE -> items(dir.me, key = { it.name }) { EntryRow(it, dir.state(it, up, why)) }
         }
         // the former MCP-Tools list (rows) and MCP-KG list (kg homes): every group and row still here
         (rows + kgHomes).forEach { g ->
@@ -211,9 +216,10 @@ private fun areaOf(kind: String): String = when (kind) {
 
 /** "N connected · N not connected · N denied" of [entries]; the router page counts all its areas. */
 @Composable
-private fun counts(dir: McpDirectory, entries: List<McpEntry>, up: Set<String>?): String {
-    val t = dir.totals(entries.ifEmpty { dir.areas.flatMap { dir.entries(it.page, Decl.cgcs?.pages?.map { p -> p.id }.orEmpty()) } }, up)
+private fun counts(dir: McpDirectory, entries: List<McpEntry>, up: Set<String>?, why: Map<String, String>): String {
+    val t = dir.totals(entries.ifEmpty { dir.areas.flatMap { dir.entries(it.page, Decl.cgcs?.pages?.map { p -> p.id }.orEmpty()) } }, up, why)
     return stringResource(Res.string.mcp_connected, t.connected) + " · " + stringResource(Res.string.mcp_not_connected, t.notConnected) +
+        " · " + stringResource(Res.string.mcp_needs_login, t.needsLogin) + " · " + stringResource(Res.string.mcp_no_endpoint, t.noEndpoint) +
         " · " + stringResource(Res.string.mcp_denied, t.denied)
 }
 
@@ -231,6 +237,8 @@ private fun EntryRow(e: McpEntry, state: LinkState) {
         LinkState.NOT_CONNECTED -> "○" to p.textSecondary
         LinkState.DENIED -> "⊘" to KitStoreRow.BAD
         LinkState.UNKNOWN -> "◌" to p.textSecondary
+        LinkState.NEEDS_LOGIN -> "◐" to p.accent
+        LinkState.NO_ENDPOINT -> "–" to p.textSecondary
     }
     KitStoreRowLine(Modifier.testTag(McpTags.ENTRY + e.name)) {
         Text(dot, Modifier.padding(end = KitStoreRow.gap), color = color)

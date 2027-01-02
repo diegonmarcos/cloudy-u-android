@@ -24,7 +24,8 @@ private class AndroidAiSources(private val ctx: Context) : AiSources {
     override fun usage(cfg: CostConfig, bearer: String) = Cost.fetch(cfg, bearer)
     // #2523 the router's public door (the fleet bearer, checked at the edge). A probe that found a fault answers 503 with the report.
     override suspend fun routerProbe(): String? = withContext(Dispatchers.IO) {
-        val bearer = DeviceSpecialists.bearer(ctx) ?: return@withContext null
+        // #2544 no report: say why ("!cause", McpDirectory.failure), so "did not answer" is diagnosable on the phone
+        val bearer = DeviceSpecialists.bearer(ctx) ?: return@withContext "!no fleet bearer from Cloud Account"
         runCatching {
             val c = URL(BuildConfig.MCP_ROUTER_URL + "/probe").openConnection() as HttpURLConnection
             try {
@@ -32,9 +33,10 @@ private class AndroidAiSources(private val ctx: Context) : AiSources {
                 c.instanceFollowRedirects = false
                 c.setRequestProperty("Accept", "application/json")
                 com.diegonmarcos.superapp.aiengine.AiRoute.publicHeaders(bearer).forEach { (k, v) -> c.setRequestProperty(k, v) }
-                (if (c.responseCode == 200) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() }
+                val code = c.responseCode
+                if (code != 200 && code != 503) "!HTTP $code" else (if (code == 200) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() }
             } finally { c.disconnect() }
-        }.getOrNull()
+        }.getOrElse { "!" + it.javaClass.simpleName }
     }
     override fun unlocked() = DeviceSpecialists.bearer(ctx) != null
     override fun open(url: String) {

@@ -27,6 +27,13 @@
       ],
       "source": "data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools/sensors.json"
     },
+    "mcp-directory": {
+      "tier": 3,
+      "consumers": [
+        "com.diegonmarcos.cloudme"
+      ],
+      "source": "ac_cloud-me/data/mcp/directory.json"
+    },
     "constellation-fleet": {
       "tier": 3,
       "consumers": [

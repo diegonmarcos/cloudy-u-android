@@ -117,8 +117,8 @@
    "size": 1297
   },
   "app/com.diegonmarcos.cloudsuperintel/directory": {
-   "sha256": "2f099eef54f71b160aca3eb55cc3774cdb96940e2392011e909b8221a30dbe95",
-   "size": 23585
+   "sha256": "a163fe887a3d5ddc5ef138be7c562a6f1ea677ebd9f2c617d826e712a6cc16ed",
+   "size": 28540
   },
   "app/com.diegonmarcos.cloudsuperintel/mcp": {
    "sha256": "3a81bade415943eda885108db19458a25a54fe1aabbc24794e9d5afc180795de",
@@ -295,6 +295,10 @@
   "shared/launcher-folders/phone": {
    "sha256": "8b983007bfc56d2beff9b71023c74e80d3175585231e0830b434e164eb9a2ae9",
    "size": 8959
+  },
+  "shared/mcp-directory": {
+   "sha256": "a163fe887a3d5ddc5ef138be7c562a6f1ea677ebd9f2c617d826e712a6cc16ed",
+   "size": 28540
   },
   "shared/me-board": {
    "sha256": "b323ec3debedc1c5ba4cd11a9e4a0439f0bd9c3a4a607e17c7fd3a39a6e77104",

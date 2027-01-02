@@ -84,6 +84,21 @@ class ContextNavTest {
         assertEquals(LinkTotals(1, 0, 1, 0, 2), dir.totals(listOf(gmail, McpEntry("GitHub", "")), up))
     }
 
+    @Test fun theRouterSaysWhyAViaIsNotUp() {
+        val report = """{"ok":true,"report":{"servers":{},"via":{"public-tools/slack":"needs_login","public-tools/zoho-crm":"no_endpoint","public-kgs/wikidata":"connected","agents-memory":"down"}}}"""
+        val up = McpDirectory.probed(report, "cloudy-all-mcp")!!
+        val why = McpDirectory.vias(report)
+        fun of(via: String) = dir.state(McpEntry("x", "", via = via), up, why)
+        assertEquals(LinkState.NEEDS_LOGIN, of("public-tools/slack"))
+        assertEquals(LinkState.NO_ENDPOINT, of("public-tools/zoho-crm"))
+        assertEquals(LinkState.CONNECTED, of("public-kgs/wikidata"))
+        assertEquals(LinkState.NOT_CONNECTED, of("agents-memory"))
+        assertEquals(1, dir.totals(listOf(McpEntry("x", "", via = "public-tools/slack")), up, why).needsLogin)
+        assertEquals("HTTP 401", McpDirectory.failure("!HTTP 401"))
+        assertEquals("", McpDirectory.failure(report))
+        assertTrue("every entry names its router backend", dir.areas.flatMap { dir.entries(it.page, listOf("math")) }.all { it.via.isNotEmpty() })
+    }
+
     @Test fun theDirectoryIsTheOwnersListWithoutTheExcludedCategory() {
         assertEquals(9, dir.categories.size)
         assertEquals(110, dir.categories.sumOf { it.companies.size })
