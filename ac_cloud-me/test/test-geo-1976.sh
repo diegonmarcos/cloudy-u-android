@@ -23,12 +23,12 @@ def flat(ps):
     for p in ps or []:
         yield p; yield from flat(p.get("pages"))
 # N: nav order, two rows, rename
-PROFILES0 = ["personal-hub", "pers-profiles", "social", "astro", "prakriti", "heritage"]; PROFILES = PROFILES0;   # #2022 DMs moved to the Connect group; #2050 DD moved to Buro > ID & DD
+PROFILES0 = ["personal-hub", "pers-cards"]; PROFILES = PROFILES0; SOCIALS = ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms", "social"]; SCANNERS = ["biomed", "prakriti", "astro", "heritage"]   # #2538 Media dissolved into Socials; #2022 DMs moved to the Connect group; #2050 DD moved to Buro > ID & DD
 ACH = ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]; REFS = ["shelf", "vinyl", "bar", "menu", "theater", "articles"]
-if [p["id"] for p in pers["pages"]] != PROFILES0 + ACH + ["trk-nav", "trk-health", "trk-money", "trk-media"] + REFS + ["pers-vcard-personal", "pers-id-es", "pers-id-br"]: E("N1", "Pers pages are %r" % [p["id"] for p in pers["pages"]])
+if [p["id"] for p in pers["pages"]] != PROFILES0 + SOCIALS + SCANNERS + ACH + ["trk-nav", "trk-health", "trk-money", "trk-media"] + REFS + ["pers-vcard-personal", "pers-id-es", "pers-id-br"]: E("N1", "Pers pages are %r" % [p["id"] for p in pers["pages"]])
 if pers.get("nav_mode") != "horizontal_two_rows": E("N2", "Pers is not a two-row nav (nav_mode %r)" % pers.get("nav_mode"))
-if [(g["label"], g["pages"]) for g in pers.get("groups", [])] != [("Profiles", PROFILES), ("Achieves", ACH), ("Trackers", ["trk-nav", "trk-health", "trk-money", "trk-media"]), ("Refs", REFS), ("Connect", ["pers-vcard-personal", "pers-id-es", "pers-id-br"])]: E("N3", "rows are %r" % [(g["label"], g["pages"]) for g in pers.get("groups", [])])
-if [byid[i]["label"] for i in PROFILES0 + ACH + ["trk-nav", "trk-health", "trk-money", "trk-media"] + REFS if i in byid] != ["Personal", "Media", "Social", "Astro", "Prakriti", "Heritage", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Nav", "Health", "Money", "Media", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles"]: E("N4", "tab labels differ")
+if [(g["label"], g["pages"]) for g in pers.get("groups", [])] != [("Profiles", PROFILES), ("Socials", SOCIALS), ("Scanners", SCANNERS), ("Achieves", ACH), ("Trackers", ["trk-nav", "trk-health", "trk-money", "trk-media"]), ("Refs", REFS), ("Connect", ["pers-vcard-personal", "pers-id-es", "pers-id-br"])]: E("N3", "rows are %r" % [(g["label"], g["pages"]) for g in pers.get("groups", [])])
+if [byid[i]["label"] for i in PROFILES0 + SOCIALS + SCANNERS + ACH + ["trk-nav", "trk-health", "trk-money", "trk-media"] + REFS if i in byid] != ["Personal", "Personal Cards", "MySocials", "Story", "ig0", "ig1", "ig2", "face0", "Pinterest", "YouTube", "Tidal", "LinkedIn", "Orkut", "ICQ", "DMs", "Social", "BioMed", "Prakriti", "Astro", "Heritage", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Nav", "Health", "Money", "Media", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles"]: E("N4", "tab labels differ")
 if any("Personal Archives" in json.dumps(g) for g in pers.get("groups", [])) or "Personal Archives" in json.dumps(pers["pages"]): E("N5", "Personal Archives is not renamed to Achieves")
 ren = ui["renamed"]["pages"]
 for old, to in (("pers/pers-instagram", "pers/ig0"), ("pers/pers-social", "pers/face0"), ("pers/achieves", "pers/geo"), ("experiences/achieves", "pers/geo")):
@@ -37,15 +37,15 @@ live = {s["id"]: {p["id"] for p in flat(s.get("pages"))} | {d["id"] for d in s.g
 for old, to in ren.items():
     s, _, p = to.partition("/")
     if s not in live or (p and p not in live[s]): E("R2", "ui.renamed.pages[%s] names %s, which is not a live page" % (old, to))
-# M: Media holds the three social pages, every old profile page kept with its file
-media = byid.get("pers-profiles", {}); mp = [p["id"] for p in media.get("pages", [])]
-if mp != ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"]: E("M1", "Media tabs are %r, want ONE flat strip every mySocials page (test-media-1976.sh pins the order)" % mp)
-if any(p.get("pages") for p in media.get("pages", [])): E("M2", "a Media page is nested again (Instagram / Social grouping)")
-for pid in ("personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"):
-    f = "data/ui/pers/pers-profiles/%s.json" % pid
+# M: #2538 Socials holds every former Media page as a page of its own, each with its file; Media is gone and its old paths forward
+for pid in SOCIALS:
+    f = "data/ui/pers/%s.json" % pid
     try: b = J(f)
     except Exception: E("M4", "page %s has no file %s" % (pid, f)); continue
     if not b or b[0].get("id") != "web" or not str(b[0].get("url", "")).startswith(("https://", "mysocials/")): E("M5", "%s does not embed its page" % pid)
+if "pers-profiles" in byid: E("M1", "the Media container is back")
+if any(byid.get(p, {}).get("pages") for p in SOCIALS): E("M2", "a Socials page is nested")
+if ren.get("pers/pers-profiles") != "pers/personal" or any(ren.get("pers/pers-profiles/%s" % p) != "pers/%s" % p for p in SOCIALS[:-1]): E("M3", "a former Media path does not forward")
 # F: field parity of Geo minus the owner-named removals
 old = J("test/fixtures/geo-before-1976.json"); GP = lambda n: J("data/ui/pers/geo/%s.json" % n); new = GP("geo-summary")
 removed = {0, 2, 3, 4, 6}   # the Places ledger, @brief, the Brief note, the quote, Languages
@@ -209,18 +209,18 @@ WB='json.dump(d,open(p,"w",encoding="utf-8"),ensure_ascii=False)'
 GJ='import json,sys;p=sys.argv[1]+"/data/ui/pers/geo/geo-summary.json";g=json.load(open(p,encoding="utf-8"));'
 WG='json.dump(g,open(p,"w",encoding="utf-8"),ensure_ascii=False)'
 SUB() { echo "import sys;p=sys.argv[1]+\"/$1\";s=open(p,encoding='utf-8').read();assert '''$2''' in s;open(p,'w',encoding='utf-8').write(s.replace('''$2''','''$3''',1))"; }
-mut "Media is not first in row 1" "${BJ}P['groups'][0]['pages'].append(P['groups'][0]['pages'].pop(0));$WB"
-mut "the Achieves row is called Personal Archives again" "${BJ}P['groups'][1]['label']='Personal Archives';$WB"
+mut "Personal is not first in row 1" "${BJ}P['groups'][0]['pages'].append(P['groups'][0]['pages'].pop(0));$WB"
+mut "the Achieves row is called Personal Archives again" "${BJ}P['groups'][3]['label']='Personal Archives';$WB"
 mut "Pers is one row again" "${BJ}P['nav_mode']='horizontal_one_row';$WB"
-mut "By 50 left the Achieves row" "${BJ}P['groups'][1]['pages'].pop();$WB"
+mut "By 50 left the Achieves row" "${BJ}P['groups'][3]['pages'].pop();$WB"
 mut "the old Achieves id no longer resolves" "${BJ}U['renamed']['pages'].pop('pers/achieves');$WB"
 mut "the old Profiles id resolves to a page that does not exist" "${BJ}U['renamed']['pages']['pers/pers-profiles']='pers/pers-gone';$WB"
-mut "Media loses its last page (Orkut)" "${BJ}P['pages'][1]['pages'].pop();$WB"
-mut "Media is re-nested: ig1 and ig2 sit under ig0" "${BJ}m=P['pages'][1]['pages'];m[1].setdefault('pages',[]).extend([m.pop(2),m.pop(2)]);$WB"
-mut "Media order changed: Personal is not first" "${BJ}m=P['pages'][1]['pages'];m.append(m.pop(0));$WB"
-mut "the SuperApp target pers-profiles is no longer a declared page" "${BJ}P['pages'][0]['id']='pers-media';P['groups'][0]['pages'][0]='pers-media';$WB"
+mut "Socials loses Orkut" "${BJ}P['groups'][1]['pages'].remove('orkut');$WB"
+mut "a social page is nested: ig1 and ig2 sit under ig0" "${BJ}x={t['id']:t for t in P['pages']};x['ig0']['pages']=[x['ig1'],x['ig2']];$WB"
+mut "the Socials order changed: MySocials is not first" "${BJ}m=P['groups'][1]['pages'];m.append(m.pop(0));$WB"
+mut "the SuperApp target pers-profiles no longer forwards" "${BJ}U['renamed']['pages'].pop('pers/pers-profiles');$WB"
 mut "the Instagram alias is dropped" "${BJ}U['renamed']['pages'].pop('pers/pers-instagram');$WB"
-mut "a Media page file is gone (Pinterest)" 'import os,sys;os.remove(sys.argv[1]+"/data/ui/pers/pers-profiles/pinterest.json")'
+mut "a Socials page file is gone (Pinterest)" 'import os,sys;os.remove(sys.argv[1]+"/data/ui/pers/pinterest.json")'
 mut "the Places ledger view is back" "${GJ}g.insert(0,{'kind':'ledger','title':'Places'});$WG"
 mut "the Languages block is back" "${GJ}g.append({'kind':'bullets','title':'Languages','items':[]});$WG"
 mut "a kept block (Short Stays) is altered" "$(SUB data/ui/pers/geo/geo-summary.json 'On short stays traveled over 180+ cities' 'On short stays traveled over 18 cities')"

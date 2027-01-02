@@ -1,9 +1,17 @@
 [
   {
     "kind": "fragment",
-    "id": "web",
-    "_doc": "#2020 Pers > Profiles > Personal: the personal portfolio page of mySocials (portfolio.html, an orrery of every Pers page drawn with three.js from the published data), embedded by its https URL. It replaces the four-tile link_grid of #2005; the four pages those tiles opened (Media, Social, Health, Astro) and every other Pers page are entries of the portfolio (data/web/personal-portfolio.json is the snapshot of them, test/test-personal-2020.sh fails when a Pers page is not represented). An entry opens its app page through window.CloudMeNav.open('page:pers/<id>') (WebNav in WebPage.kt). The id stays personal-hub. The embed parameter is added by the declared rule (ui.lnktree_cache.embed_query), not typed here.",
+    "id": "pers_hub",
+    "_doc": "#2538 Pers > Profiles > Personal (PersHubScreen.kt): one tile per Pers category with its count, its line and its pages (read from the section's rows, never listed here). `url` is the mySocials portfolio page (the three.js orrery, #2020), reached from the hub's Orrery button, cached like the other web pages and drawn by the web build. An entry of it opens its app page through window.CloudMeNav.open (WebNav in WebPage.kt).",
     "url": "https://diegonmarcos.github.io/mySocials/portfolio.html",
-    "link": "https://diegonmarcos.github.io/mySocials/portfolio.html"
+    "link": "https://diegonmarcos.github.io/mySocials/portfolio.html",
+    "categories": [
+      {"group": "socials", "line": "Every social profile, a page of its own.", "hue": "#b9a2ff"},
+      {"group": "scanners", "line": "The scanners of one person: body, constitution, sky, family.", "hue": "#ff8fb1"},
+      {"group": "achieves", "line": "What is done, and what is next.", "hue": "#79e2c0"},
+      {"group": "trackers", "line": "What I measure, day by day.", "hue": "#7fd1ff"},
+      {"group": "refs", "line": "What I keep coming back to.", "hue": "#f3b765"},
+      {"group": "connect", "line": "How to reach me.", "hue": "#ff9fb4"}
+    ]
   }
 ]

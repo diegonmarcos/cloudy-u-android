@@ -101,6 +101,12 @@ def check(n, T):
             # #2514 DMs, Websites and QR Codes (Pers) and Websites (Prof) are on the two VCards
             # #2515 EU Spain ID and Brasil ID follow VCard Personal (Pers > Connect)
             ids = [x for x in ids if x not in ('dms-top', 'pers-websites', 'pers-qrcode', 'contact-websites')]
+            # #2538 the Profiles row became Personal | Personal Cards, Socials (every former Media page, then Social) and Scanners (BioMed new, then the three)
+            if i == 'pers' and 'pers-profiles' in ids:
+                was = ['personal-hub', 'pers-profiles', 'social', 'astro', 'prakriti', 'heritage']
+                if sorted(x for x in ids if x in was) != sorted(was): f.append('the fixture Profiles row is not the one #2538 rearranged')
+                ids = ['personal-hub', 'pers-cards', 'personal', 'story', 'ig0', 'ig1', 'ig2', 'face0', 'pinterest', 'youtube', 'tidal', 'linkedin', 'orkut', 'icq', 'dms',
+                       'social', 'biomed', 'prakriti', 'astro', 'heritage'] + [x for x in ids if x not in was]
             if not s or [p['id'] for p in s['pages'] if p['id'] not in ('vault-repo', 'buro-repo', 'data-repo', 'terrariumsai', 'kombuchaspirits', 'wellness-retreats', 'creativelab-sauna', 'education-sustainability', 'pers-id-es', 'pers-id-br')] != ids: f.append('section %s changed' % i)
     elif n == 'M5':
         ren = ui['renamed']['pages']

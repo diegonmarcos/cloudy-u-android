@@ -205,6 +205,9 @@ internal fun StackBody(stack: org.json.JSONArray, key: String, page: Page, modif
             "health" -> HostedFragment(key, modifier) { healthFragment(single) }
             // #2467 Pers > Profiles > Heritage: the family tree (commonMain HeritageScreen), values read from the public file the block declares
             "heritage" -> HeritagePage(single.optString("url"), modifier)
+            // #2538 Pers > Profiles: the category hub and the A4 track record
+            "pers_hub" -> PersHubScreen(single, page.id, modifier)
+            "pers_cards" -> PersCardsScreen(single, modifier)
             "healthpage" -> com.diegonmarcos.cloudme.health.HealthPage(single.optString("page"), modifier)
             // #2403 Trackers > Health: every former subpage as a section of one page. #2409 Trackers > Money: its details are the three words of the page's hero
             "health_full" -> com.diegonmarcos.cloudme.health.HealthFullPage(page.id, modifier)

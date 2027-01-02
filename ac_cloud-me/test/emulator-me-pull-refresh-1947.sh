@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# emulator-me-pull-refresh-1947 — #1947: Pers > Profiles > Media > Personal (page:pers/personal, its URL read from data/ui/pers/pers-profiles/personal.json) from a Ship APK on an emulator.
+# emulator-me-pull-refresh-1947 — #1947: Pers > Profiles > Media > Personal (page:pers/personal, its URL read from data/ui/pers/personal.json) from a Ship APK on an emulator.
 # Where the page is served from follows the DECLARED ui.lnktree_cache.strategy (#1957 made cache_ttl the default): a first open with no copy loads from the network and the pull-down
 # fetches it from the network again under both; offline, network_first serves the offline copy with its note, cache_ttl serves the stored copy as source=cache, with no note.
 #  a. the page draws styled, and its main frame came from the NETWORK (CloudMeWeb MAINFRAME_SOURCE source=network);
@@ -28,7 +28,7 @@ APPDIR="$HERE/.."
 read -r STRATEGY URL_RE <<<"$(python3 -I - "$APPDIR" <<'PY'
 import json, os, re, sys
 app = sys.argv[1]
-url = json.load(open(os.path.join(app, "data/ui/pers/pers-profiles/personal.json")))[0]["url"]
+url = json.load(open(os.path.join(app, "data/ui/pers/personal.json")))[0]["url"]
 print(json.load(open(os.path.join(app, "build.json")))["ui"]["lnktree_cache"]["strategy"], re.escape(url.split("://", 1)[1].rstrip("/")))
 PY
 )"

@@ -34,7 +34,7 @@ tabs = [p["id"] for p in flat(secs.get("prof", {})) if p["id"].startswith("prof-
 if tabs != ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"]: print("R2\tProf > Profiles tabs are %r" % tabs)
 want = {"prof/prof-professional": "https://diegonmarcos.com/", "prof/prof-linkedin": "https://diegonmarcos.github.io/mySocials/linkedin.html",
         "prof/prof-portfolio": "https://diegonmarcos.github.io/cv_web/", "prof/prof-developer": "https://github.com/diegonmarcos", "prof/prof-cv": "https://diegonmarcos.github.io/cv_pdf/",
-        "pers/pers-profiles/personal": "https://diegonmarcos.github.io/mySocials/"}
+        "pers/personal": "https://diegonmarcos.github.io/mySocials/"}
 table = {}
 for e in json.load(open(os.path.join(app, "data/web/me-links.json"), encoding="utf-8"))["entries"]:
     if "path" in e: table["%s/%s" % (e["section"], "/".join(e["path"]))] = e["url"]

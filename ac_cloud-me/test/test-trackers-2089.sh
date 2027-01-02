@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tester (#2089): Cloud Me > Pers > Trackers (Nav | Health | Money | Media), after Achieves and before Refs. Health and Geo > Timeline MOVED (not copied).
-#   K1 order    Pers' rows are Profiles, Achieves, Trackers, Refs, Connect; the Trackers row is Nav | Health | Money | Media (#2403: pages of the row, no page above them)
+#   K1 order    Pers' rows are Profiles, Socials, Scanners (#2538), Achieves, Trackers, Refs, Connect; the Trackers row is Nav | Health | Money | Media (#2403: pages of the row, no page above them)
 #   K2 children #2403 Health and Money are ONE page each (no strip below): Health's page declares health_full and holds every former subpage as a section (details: Trackers,
 #               then Plan, then Performance), Money's declares the money page and holds Analytics, Statements and Portfolio (details, #2409: the three words of its hero, no tab strip); SectionScreen dispatches both and the two composables exist
 #   K3 parity   field parity against test/fixtures/trackers-before-2089.json (origin/main 37b6ada61c): every page of Health (id, label, icon, group, order) is a section with its
@@ -42,9 +42,9 @@ def ids(ps):
 def node(p): return {k: v for k, v in p.items() if k != "pages"} | ({"pages": [node(c) for c in p["pages"]]} if "pages" in p else {})
 strip = [p["id"] for p in pers["pages"]]; groups = [(g["id"], g["pages"]) for g in pers["groups"]]
 # K1
-if [g[0] for g in groups] != ["profiles", "achieves", "trackers", "refs", "connect"]: bad("order", f"Pers rows are {[g[0] for g in groups]}, wanted Profiles, Achieves, Trackers, Refs, Connect")
+if [g[0] for g in groups] != ["profiles", "socials", "scanners", "achieves", "trackers", "refs", "connect"]: bad("order", f"Pers rows are {[g[0] for g in groups]}, wanted Profiles, Socials, Scanners, Achieves, Trackers, Refs, Connect")
 ROW = ["trk-nav", "trk-health", "trk-money", "trk-media"]
-if dict(groups).get("trackers") != ROW or [g["label"] for g in pers["groups"]][:4] != ["Profiles", "Achieves", "Trackers", "Refs"]: bad("order", f"the Trackers row is {dict(groups).get('trackers')}, wanted the pages Nav, Health, Money, Media")
+if dict(groups).get("trackers") != ROW or [g["label"] for g in pers["groups"]][:6] != ["Profiles", "Socials", "Scanners", "Achieves", "Trackers", "Refs"]: bad("order", f"the Trackers row is {dict(groups).get('trackers')}, wanted the pages Nav, Health, Money, Media")
 if not set(["by50", "shelf"] + ROW) <= set(strip) or not (strip.index("by50") < strip.index(ROW[0]) and [p for p in strip if p in ROW] == ROW and strip.index(ROW[-1]) < strip.index("shelf")): bad("order", f"the page strip is not ... By 50, Nav, Health, Money, Media, Shelf: {strip}")
 if "health" in strip or "health" in dict(groups).get("profiles", []): bad("order", "Health is still a Profiles page (it moved to Trackers)")
 # K2
@@ -216,12 +216,12 @@ mutant() { # id description command-run-in-the-ac_cloud-me-copy
   if check_tree "$d" | cut -f1 | grep -qx "$id"; then ok "red: $desc"; else bad "NOT red: $desc"; fi
 }
 J='python3 -c'
-BJ="import json;d=json.load(open('build.json'));U=d['ui'];S={s['id']:s for s in U['sections']};P=S['pers'];T=[p for p in P['pages'] if p['id'].startswith('trk-')];D=P['details'];G=P['groups'][2]"
+BJ="import json;d=json.load(open('build.json'));U=d['ui'];S={s['id']:s for s in U['sections']};P=S['pers'];T=[p for p in P['pages'] if p['id'].startswith('trk-')];D=P['details'];G=P['groups'][4]"
 W_="json.dump(d,open('build.json','w'),indent=1)"
 MK="data/web/trackers/money-mock.json"
 # K1 order
-mutant order "Trackers is placed before Achieves" "$J \"$BJ;g=P['groups'];g.insert(1,g.pop(2));$W_\""
-mutant order "Trackers is placed after Refs" "$J \"$BJ;g=P['groups'];g.insert(3,g.pop(2));$W_\""
+mutant order "Trackers is placed before Achieves" "$J \"$BJ;g=P['groups'];g.insert(3,g.pop(4));$W_\""
+mutant order "Trackers is placed after Refs" "$J \"$BJ;g=P['groups'];g.insert(5,g.pop(4));$W_\""
 mutant order "the Trackers pages sit before By 50 in the strip" "$J \"$BJ;p=P['pages'];[p.remove(x) for x in T];p[6:6]=T;$W_\""
 mutant order "the Trackers row holds one page again" "$J \"$BJ;G['pages']=['trk-nav'];$W_\""
 mutant order "Money and Health swap in the Trackers row" "$J \"$BJ;G['pages']=['trk-nav','trk-money','trk-health','trk-media'];$W_\""

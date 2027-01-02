@@ -45,34 +45,35 @@ class NavReorgTest {
     @Test fun `Pers is Profiles Media Astro over Achieves Geo to By 50 over Trackers Nav Health Money Media, with Health holding the whole former Health section`() {
         val pers = Sections.byId("pers")!!
         // #1976 one flat strip of pages, drawn as the two declared rows (nav_mode horizontal_two_rows, groups)
-        assertEquals(listOf("Personal", "Media", "Social", "Astro", "Prakriti", "Heritage", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Nav", "Health", "Money", "Media", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles", "VCard Personal", "EU Spain ID", "Brasil ID")   /* #2048 the Connect pages */, pers.pages.map { it.label })
-        assertEquals(listOf(listOf("Profiles", "personal-hub", "pers-profiles", "social", "astro", "prakriti", "heritage"), listOf("Achieves", "geo", "endurance", "growth", "community", "by30", "by40", "by50"), listOf("Trackers", "trk-nav", "trk-health", "trk-money", "trk-media"), listOf("Refs", "shelf", "vinyl", "bar", "menu", "theater", "articles"), listOf("Connect", "pers-vcard-personal", "pers-id-es", "pers-id-br")),   // #2022 DMs moved to the Connect row; #2048 VCard Personal | DMs | Websites | QR Codes
+        assertEquals(listOf("Personal", "Personal Cards", "MySocials", "Story", "ig0", "ig1", "ig2", "face0", "Pinterest", "YouTube", "Tidal", "LinkedIn", "Orkut", "ICQ", "DMs", "Social", "BioMed", "Prakriti", "Astro", "Heritage", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Nav", "Health", "Money", "Media", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles", "VCard Personal", "EU Spain ID", "Brasil ID")   /* #2048 the Connect pages */, pers.pages.map { it.label })
+        assertEquals(listOf(listOf("Profiles", "personal-hub", "pers-cards"), listOf("Socials", "personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms", "social"), listOf("Scanners", "biomed", "prakriti", "astro", "heritage"), listOf("Achieves", "geo", "endurance", "growth", "community", "by30", "by40", "by50"), listOf("Trackers", "trk-nav", "trk-health", "trk-money", "trk-media"), listOf("Refs", "shelf", "vinyl", "bar", "menu", "theater", "articles"), listOf("Connect", "pers-vcard-personal", "pers-id-es", "pers-id-br")),   // #2022 DMs moved to the Connect row; #2048 VCard Personal | DMs | Websites | QR Codes
             pers.nav.rowGroups().map { g -> listOf(g.label) + g.pages.map { it.id } })
-        // Media is ONE flat strip, Personal (the mySocials home of the others) first, no Instagram / Social grouping level
-        assertEquals(listOf("personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"), ids(pers.page("pers-profiles")!!.pages))
-        assertTrue(pers.page("pers-profiles")!!.pages.all { it.pages.isEmpty() })
+        // #2538 Media is dissolved: its pages are pages of the Socials row, each still a leaf, MySocials (the home of the others) first
+        assertEquals(null, pers.page("pers-profiles"))
+        assertTrue(pers.nav.rowGroups()[1].pages.all { it.pages.isEmpty() })
+        for (p in ids(pers.nav.rowGroups()[1].pages).dropLast(1)) assertEquals("pers" to p, LegacyRoutes.resolve("pers", "pers-profiles/$p"))
         // #2013 Refs is the third row (after Achieves): the five moved Media pages + Articles; Media lists none of the five; the old Media paths resolve through ui.renamed
         val refs = listOf("shelf", "vinyl", "bar", "menu", "theater", "articles")
-        assertEquals(refs, pers.nav.rowGroups()[3].pages.map { it.id })
-        assertTrue(pers.page("pers-profiles")!!.pages.none { it.id in refs })
+        assertEquals(refs, pers.nav.rowGroups()[5].pages.map { it.id })
+        assertTrue(pers.nav.rowGroups()[1].pages.none { it.id in refs })
         for (r in refs) assertEquals(listOf(r), pers.path(r).map { it.id })
         for (r in refs.dropLast(1)) assertEquals("pers" to r, LegacyRoutes.resolve("pers", "pers-profiles/$r"))
         // #2403 the Trackers row is the four pages themselves; Health is ONE page whose sections are the section's details
-        assertEquals(listOf("trk-nav", "trk-health", "trk-money", "trk-media"), pers.nav.rowGroups()[2].pages.map { it.id })
-        assertTrue(pers.nav.rowGroups()[2].pages.all { it.pages.isEmpty() })
+        assertEquals(listOf("trk-nav", "trk-health", "trk-money", "trk-media"), pers.nav.rowGroups()[4].pages.map { it.id })
+        assertTrue(pers.nav.rowGroups()[4].pages.all { it.pages.isEmpty() })
         val app = org.robolectric.RuntimeEnvironment.getApplication()
         val health = Sections.details(app, "pers").filter { it.tab == "trk-health" }
         assertEquals(listOf("tracked", "activities", "bodycomp", "hr", "sleep"), health.filter { it.group == "Trackers" }.map { it.id })
         assertEquals(14, health.count { it.group == "Plan" })
         assertEquals(listOf("gym", "health-profile"), health.filter { it.group == "Performance" }.map { it.id })   // #2471 Record is now Performance
         assertEquals(listOf("geo"), pers.path("geo").map { it.id })
-        assertEquals(listOf("pers-profiles", "ig0"), pers.path("ig0").map { it.id })
+        assertEquals(listOf("ig0"), pers.path("ig0").map { it.id })
         // each container opens its first leaf; Pers opens on DMs (#1999, first of the Profiles row), Health on Tracked
         assertEquals("personal-hub", leafOf("pers", null))
         assertEquals("trk-health", leafOf("pers", "trk-health"))
         assertEquals("pers" to "trk-health", LegacyRoutes.resolve("pers", "health")); assertEquals("pers" to "trk-nav", LegacyRoutes.resolve("pers", "geo-timeline"))
         // the retired container ids resolve through ui.renamed
-        assertEquals("pers" to "pers-profiles", LegacyRoutes.resolve("pers", "pers-profiles"))   // the SuperApp Me-Pers tile target stays a declared page
+        assertEquals("pers" to "personal", LegacyRoutes.resolve("pers", "pers-profiles"))   // the SuperApp Me-Pers tile target forwards to MySocials
         assertEquals("pers" to "ig0", LegacyRoutes.resolve("pers", "pers-instagram")); assertEquals("pers" to "face0", LegacyRoutes.resolve("pers", "pers-social"))
         assertEquals("pers" to "geo", LegacyRoutes.resolve("pers", "achieves"))
     }

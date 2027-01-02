@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""#1976 Pers > Profiles > Media: the strip is DERIVED from the mySocials site's own nav declaration, never typed here.
+"""#2538 Pers > Socials (the row that holds what was Pers > Profiles > Media, #1976): its pages are DERIVED from the mySocials site's own nav declaration, never typed here.
 
 Source of truth: b_Profiles/mySocials of cloud-me-pub-profiles-prf-prs (src/typescript/main.ts: THEME_SWITCH_ROW_SOCIALS and THEME_SWITCH_ROW_ACCOUNTS, in the site's order,
 plus the icq and dms pages that sit outside those rows, and the page files src/*.html). data/media/mysocials-nav.json is the committed snapshot of it (--sync re-reads the clone).
-Outputs: the pages of the pers-profiles container in build.json (id, label), one fragment page file per tab (data/ui/pers/pers-profiles/<id>.json embedding
+Outputs: the first pages of the Pers row Socials in build.json (id, label), one fragment page file per tab (data/ui/pers/<id>.json embedding
 https://diegonmarcos.github.io/mySocials/<page>.html, as Personal embeds the home page) and the matching entries of data/web/me-links.json.
   regen-media-1976.py           rewrite the outputs from the snapshot
   regen-media-1976.py --check   exit 1 when an output differs; with the clone beside this repo (or --sot DIR) also when the snapshot differs from the site
@@ -11,8 +11,10 @@ https://diegonmarcos.github.io/mySocials/<page>.html, as Personal embeds the hom
 """
 import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); SNAP = os.path.join(HERE, "media", "mysocials-nav.json")
-PAGES = os.path.join(HERE, "ui", "pers", "pers-profiles"); BUILD = os.path.join(HERE, "..", "build.json"); LINKS = os.path.join(HERE, "web", "me-links.json")
+GONE = os.path.join(HERE, "ui", "pers", "pers-profiles"); BUILD = os.path.join(HERE, "..", "build.json"); LINKS = os.path.join(HERE, "web", "me-links.json")
 ICON = "ic_p_identities"
+# the site's home page is the Media Aggregator; in the Socials row it is named for what it is
+NAMES = {"personal": "MySocials"}
 # #2013 Pers > Refs: Shelf | Vinyl | Bar | Menu | Theater moved OUT of the Media strip into the Refs group (top-level pers pages, data/ui/pers/<id>.json, group listed by hand in
 # build.json ui.sections pers.groups), plus Articles (the owner's GONZO archive, mySocials src/articles.html, not a nav tab of the site).
 REFS = ("shelf", "vinyl", "bar", "menu", "theater"); ARTICLES = {"id": "articles", "label": "Articles", "page": "articles.html"}
@@ -43,41 +45,47 @@ def outputs(snap):
     pages, files = [], {}
     for t in tabs + [dict(ARTICLES)]:
         tid = t["id"]; url = base + t["page"]; ref = tid in REFS or tid == ARTICLES["id"]
-        if not ref: pages.append({"id": tid, "label": t["label"], "icon": ICON})
-        files[os.path.join(TOP if ref else PAGES, tid + ".json")] = json.dumps([{"kind": "fragment", "id": "web", "_doc": "#1976 Pers > %s > %s: the mySocials page %s, embedded by its https URL from the declared strip (data/media/mysocials-nav.json, data/regen-media-1976.py); the inner mySocials tab bar is not a second navigation, this tab is the page." % ("Refs" if ref else "Media", t["label"], t["page"] or "home (index.html)"), "url": url, "link": url}], ensure_ascii=False, indent=2) + "\n"
+        if not ref: pages.append({"id": tid, "label": NAMES.get(tid, t["label"]), "icon": ICON})
+        files[os.path.join(TOP, tid + ".json")] = json.dumps([{"kind": "fragment", "id": "web", "_doc": "#1976 Pers > %s > %s: the mySocials page %s, embedded by its https URL from the declared strip (data/media/mysocials-nav.json, data/regen-media-1976.py); the inner mySocials tab bar is not a second navigation, this tab is the page." % ("Refs" if ref else "Socials", t["label"], t["page"] or "home (index.html)"), "url": url, "link": url}], ensure_ascii=False, indent=2) + "\n"
     return pages, files
 
 
 def apply(snap, write):
     pages, files = outputs(snap); bad = []
     s = open(BUILD, encoding="utf-8").read(); L = s.split("\n")
-    i = [k for k, l in enumerate(L) if l.strip() == '"id": "pers-profiles",'][0]; st = i - 1
-    while L[st].strip() != "{": st -= 1
-    ind = len(L[st]) - len(L[st].lstrip()); en = i
-    while not (L[en].startswith(" " * ind + "}") and len(L[en]) - len(L[en].lstrip()) == ind): en += 1
-    cur = json.loads("\n".join(L[st:en + 1]).strip().rstrip(","))
-    new = dict(cur); new["pages"] = pages
-    blk = [(" " * ind + l) for l in json.dumps(new, ensure_ascii=False, indent=2).split("\n")]; blk[-1] += ","
-    if L[st:en + 1] != blk:
-        bad.append("build.json pers-profiles"); L[st:en + 1] = blk
-    if write: open(BUILD, "w", encoding="utf-8").write("\n".join(L))
+    pers = [x for x in json.loads(s)["ui"]["sections"] if x["id"] == "pers"][0]
+    ids = [p["id"] for p in pages]; row = [g["pages"] for g in pers["groups"] if g["id"] == "socials"]
+    have = [p for p in pers["pages"] if p["id"] in ids]
+    at = [p["id"] for p in pers["pages"]]
+    if have != pages or at[at.index(ids[0]) if ids[0] in at else 0:][:len(ids)] != ids or not row or row[0][:len(ids)] != ids:
+        bad.append("build.json Socials row")
+        if write:
+            def span(tid):   # the first and last line of a page object
+                i = [k for k, l in enumerate(L) if l.strip() == '"id": "%s",' % tid and L[k - 1].strip() == "{"][0]; st = i - 1; en = i
+                while not L[en].strip().startswith("}"): en += 1
+                return st, en
+            a = span(have[0]["id"])[0]; b = span(have[-1]["id"])[1]
+            ind = len(L[a]) - len(L[a].lstrip())
+            blk = []
+            for p in pages: blk += [(" " * ind + l) for l in (json.dumps(p, ensure_ascii=False, indent=2) + ",").split("\n")]
+            L[a:b + 1] = blk
+            open(BUILD, "w", encoding="utf-8").write("\n".join(L))
     for p, c in files.items():
         have = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else None   # an existing page keeps its own text (docs, #1980 edits): only its url must be the declared one
         if have is None or len(have) != 1 or have[0].get("kind") != "fragment" or have[0].get("id") != "web" or have[0].get("url") != json.loads(c)[0]["url"]:
             bad.append(os.path.relpath(p, HERE)); 
             if write: open(p, "w", encoding="utf-8").write(c)
-    keep = set(os.path.basename(p) for p in files)
-    for f in os.listdir(PAGES):
-        if f not in keep:
-            bad.append("stale " + f)
-            if write: os.remove(os.path.join(PAGES, f))
+    for f in (os.listdir(GONE) if os.path.isdir(GONE) else []):
+        bad.append("stale " + f)
+        if write: os.remove(os.path.join(GONE, f))
     refids = set("pers-" + r for r in REFS + (ARTICLES["id"],))
-    mine_of = lambda e: e.get("section") == "pers" and (e.get("path", [""])[0] == "pers-profiles" or e.get("id") in refids)
+    tabids = set("pers-" + t["id"] for t in [snap["home"]] + snap["tabs"])
+    mine_of = lambda e: e.get("section") == "pers" and (e.get("id") in tabids or e.get("id") in refids)
     d = rd(LINKS); ents = [e for e in d["entries"] if not mine_of(e)]
     mine = []
     for t in [snap["home"]] + snap["tabs"] + [dict(ARTICLES)]:
         u = snap["base"] + t["page"]
-        mine.append({"id": "pers-" + t["id"], "section": "pers", "kind": "page", "label": "Personal (mySocials home)" if t["id"] == "personal" else t["label"], "source": {"literal": u}, "path": [t["id"]] if t["id"] in REFS + (ARTICLES["id"],) else ["pers-profiles", t["id"]], "url": u, "sot_url": u})
+        mine.append({"id": "pers-" + t["id"], "section": "pers", "kind": "page", "label": "Personal (mySocials home)" if t["id"] == "personal" else t["label"], "source": {"literal": u}, "path": [t["id"]], "url": u, "sot_url": u})
     old = [e for e in d["entries"] if mine_of(e)]
     if old != mine:
         bad.append("data/web/me-links.json")

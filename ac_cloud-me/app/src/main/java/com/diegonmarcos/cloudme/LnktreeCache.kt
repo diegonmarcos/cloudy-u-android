@@ -639,7 +639,7 @@ object LnktreePages {
         if (stack.length() != 1 || !cfg.caches(id)) return null
         val b = stack.optJSONObject(0) ?: return null
         val url = b.optString("url")
-        return if (b.optString("kind") == "fragment" && b.optString("id") in setOf("web", "heritage") && b.optString("inject").isEmpty() &&
+        return if (b.optString("kind") == "fragment" && b.optString("id") in setOf("web", "heritage", "pers_hub") && b.optString("inject").isEmpty() &&
             url.startsWith("https://")) LnktreePage(id, EmbedUrl.apply(url, cfg.embedQuery)) else null   // #2023 the same URL the page WebView loads
     }
 }

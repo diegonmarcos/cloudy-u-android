@@ -115,5 +115,10 @@ for r in id/id-scroll id/ids id/id-vcards id/id-tickets id/id-bookings id/id-pas
     n="2536-${r//\//-}"; open_route "page:$r"; shot "$n"
     if dumped "$n" && has "$n" "package=\"$ME\""; then ok "page:$r is drawn"; else fail "page:$r: the app is not on screen"; fi
 done
+# #2538 Pers: the hub, Personal Cards, a page of the Socials row and the Scanners placeholder, a screenshot each; the old Media path forwards
+for r in "personal-hub|Scanners" "pers-cards|Fit width" "story|Socials ▾" "biomed|Scanners ▾" "pers-profiles|MySocials"; do
+    id="${r%%|*}"; n="2538-$id"; open_route "page:pers/$id"; sleep 6; shot "$n"
+    if dumped "$n" && has "$n" "${r#*|}"; then ok "page:pers/$id shows '${r#*|}'"; else fail "page:pers/$id does not show '${r#*|}'"; fi
+done
 echo "rc=$rc" | tee -a "$OUT/verdict.txt"
 exit $rc

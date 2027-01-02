@@ -77,7 +77,7 @@ def declared_pages(app=APP):
                 s = json.load(open(f, encoding="utf-8"))
             except ValueError:
                 continue
-            if isinstance(s, list) and len(s) == 1 and isinstance(s[0], dict) and s[0].get("kind") == "fragment" and s[0].get("id") == "web" \
+            if isinstance(s, list) and len(s) == 1 and isinstance(s[0], dict) and s[0].get("kind") == "fragment" and s[0].get("id") in ("web", "pers_hub") \
                     and not s[0].get("inject") and str(s[0].get("url", "")).startswith("https://"):
                 out.append((p["id"], rel, embed(s[0]["url"])))
 

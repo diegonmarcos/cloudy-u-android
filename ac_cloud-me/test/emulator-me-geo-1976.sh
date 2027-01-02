@@ -41,7 +41,7 @@ unwant() { if has "$1" "$2"; then echo "FAIL $3: '$1' must not be on screen" | t
 swipe_up() { $T adb shell input swipe 70 1750 70 750 600; sleep 2; }   # x=70: clear of the system back-gesture edge
 open_page "page:configs/general"; sleep 12
 . "$(dirname "$0")/walk-lib.sh"
-nav_rows() {  # every declared Pers group is one row, holding exactly its declared pages, the rows stacked in the declared order; then the Media strip
+nav_rows() {  # every declared Pers group is one row, holding exactly its declared pages, the rows stacked in the declared order; the Socials and Scanners rows among them
     local line label prev=0 i=0
     while IFS= read -r line <&3; do
         label="${line%%$'\t'*}"; i=$((i+1))
@@ -49,12 +49,10 @@ nav_rows() {  # every declared Pers group is one row, holding exactly its declar
         if [ "$ROW_Y" -gt "$prev" ]; then verdict "PASS nav row $i '$label' below the row above (y=$ROW_Y)"; else verdict "FAIL nav row $i '$label' not below the row above (y=$ROW_Y after $prev)"; fi
         prev=$ROW_Y
     done 3<<<"$(decl groups pers)"
-    local kids; kids=$(decl pages pers pers-profiles)
-    row_is "$1-media" "${kids%%$'\t'*}" "$kids" "media tab (one flat strip)" "$((prev + 100))"
 }
-open_page "page:pers/pers-profiles"; sleep 12
+open_page "page:pers/pers-profiles"; sleep 12   # #2538 the dissolved Media container forwards to MySocials
 shot pers-1976-nav 6
-titled "$(decl label pers pers-profiles) / Personal" pers-1976-nav "pers/pers-profiles opens Media"
+titled "$(decl label pers personal)" pers-1976-nav "pers/pers-profiles opens MySocials"
 unwant "Personal Archives" pers-1976-nav "nav"; unwant Instagram pers-1976-nav "media: no Instagram grouping"
 cp "$OUT/pers-1976-nav.png" "$OUT/pers-1976-media.png"
 nav_rows pers-1976-nav
@@ -65,7 +63,7 @@ open_page "page:pers/health"; sleep 10; shot pers-1976-health 6
 for t in Nav Health Money Media Tracked Activities "Body comp"; do want "$t" pers-1976-health "#2403 the Trackers row and the Health page index"; done
 open_page "page:pers/dd"; sleep 10; shot pers-1976-dd 6
 IFS=$'\t' read -r -a kids <<<"$(decl pages id due-diligence)"; for t in "${kids[@]}"; do want "$t" pers-1976-dd "DD under ID (old id pers/dd)"; done
-open_page "page:pers/pers-profiles"; sleep 10; shot pers-1976-legacy-profiles 4; titled "Media / Personal" pers-1976-legacy-profiles "legacy id pers/pers-profiles resolves to Media"
+open_page "page:pers/pers-profiles"; sleep 10; shot pers-1976-legacy-profiles 4; titled "MySocials" pers-1976-legacy-profiles "legacy id pers/pers-profiles resolves to MySocials"
 $T adb logcat -d > "$OUT/logcat.txt"
 grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" && { echo "FAIL crash in logcat" | tee -a "$OUT/verdict.txt"; rc=1; }
 echo "rc=$rc" | tee -a "$OUT/verdict.txt"

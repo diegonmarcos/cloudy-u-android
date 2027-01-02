@@ -200,6 +200,12 @@ private fun PageBody(platform: AppPlatform, nav: NavDecl, path: String, title: S
             EmbedPage(platform, remember { Embed.of(single, rules) }, refused)
         }
         "heritage" -> WebHeritage(platform)
+        // #2538 the browser draws the hub's portfolio page (its `url`), as Personal did before it became a hub
+        "pers_hub" -> {
+            val rules = remember { embedRules(platform.docs.require("lnktree_cache.json")) }
+            val refused = remember { (parseJson(platform.docs.require("frame_refused.json")) as JsonArray).map { it.text } }
+            EmbedPage(platform, remember { Embed.of(single, rules) }, refused)
+        }
         "money" -> WebMoney(platform, path.substringBefore('/'), path.substringAfterLast('/'))
         "health_full" -> WebHealth(platform, webFiles, path.substringAfterLast('/'))
         "repo_tree" -> WebRepoTree(platform, single.str("area"))

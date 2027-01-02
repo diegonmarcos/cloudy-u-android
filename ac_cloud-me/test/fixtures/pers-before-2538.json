@@ -1,0 +1,1814 @@
+{
+ "_doc": "The Pers declaration before #2538 (pages, their labels and file content, rows, details): test-pers-cards-2538.sh holds the field parity of the move against it.",
+ "pages": {
+  "personal-hub": {
+   "label": "Personal",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "_doc": "#2020 Pers > Profiles > Personal: the personal portfolio page of mySocials (portfolio.html, an orrery of every Pers page drawn with three.js from the published data), embedded by its https URL. It replaces the four-tile link_grid of #2005; the four pages those tiles opened (Media, Social, Health, Astro) and every other Pers page are entries of the portfolio (data/web/personal-portfolio.json is the snapshot of them, test/test-personal-2020.sh fails when a Pers page is not represented). An entry opens its app page through window.CloudMeNav.open('page:pers/<id>') (WebNav in WebPage.kt). The id stays personal-hub. The embed parameter is added by the declared rule (ui.lnktree_cache.embed_query), not typed here.",
+     "url": "https://diegonmarcos.github.io/mySocials/portfolio.html",
+     "link": "https://diegonmarcos.github.io/mySocials/portfolio.html"
+    }
+   ]
+  },
+  "pers-profiles/personal": {
+   "label": "Personal",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "url": "https://diegonmarcos.github.io/mySocials/",
+     "_doc": "#1948 Pers > Profiles > Personal: the mySocials home page (My Socials, Media Aggregator), embedded by its https URL. The diegonmarcos.com landpage that was here moved to Prof > Profiles > Professional. The Instagram page that used to be called Personal is the next tab, Instagram.",
+     "link": "https://diegonmarcos.github.io/mySocials/"
+    }
+   ]
+  },
+  "pers-profiles/story": {
+   "label": "Story",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "_doc": "#1976 Pers > Media > Story: the mySocials page social.html, embedded by its https URL from the declared strip (data/media/mysocials-nav.json, data/regen-media-1976.py); the inner mySocials tab bar is not a second navigation, this tab is the page.",
+     "url": "https://diegonmarcos.github.io/mySocials/social.html",
+     "link": "https://diegonmarcos.github.io/mySocials/social.html"
+    }
+   ]
+  },
+  "pers-profiles/ig0": {
+   "label": "ig0",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "url": "https://diegonmarcos.github.io/mySocials/instagram-diegocnmarcos_.html",
+     "_doc": "#1913 the mySocials page instagram-diegocnmarcos_.html, embedded by its https URL from the declared table (me-links.json); the inner mySocials tab bar is not a second navigation, this tab is the page.",
+     "link": "https://diegonmarcos.github.io/mySocials/instagram-diegocnmarcos_.html"
+    }
+   ]
+  },
+  "pers-profiles/ig1": {
+   "label": "ig1",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "url": "https://diegonmarcos.github.io/mySocials/instagram-diegocmarcos_.html",
+     "_doc": "#1913 the mySocials page instagram-diegocmarcos_.html, embedded by its https URL from the declared table (me-links.json); the inner mySocials tab bar is not a second navigation, this tab is the page.",
+     "link": "https://diegonmarcos.github.io/mySocials/instagram-diegocmarcos_.html"
+    }
+   ]
+  },
+  "pers-profiles/ig2": {
+   "label": "ig2",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "url": "https://diegonmarcos.github.io/mySocials/instagram-diegonmarcos.html",
+     "_doc": "#1913 the mySocials page instagram-diegonmarcos.html, embedded by its https URL from the declared table (me-links.json); the inner mySocials tab bar is not a second navigation, this tab is the page.",
+     "link": "https://diegonmarcos.github.io/mySocials/instagram-diegonmarcos.html"
+    }
+   ]
+  },
+  "pers-profiles/face0": {
+   "label": "face0",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "url": "https://diegonmarcos.github.io/mySocials/facebook-diegonmarcos.html",
+     "_doc": "#1913 the mySocials page facebook-diegonmarcos.html, embedded by its https URL from the declared table (me-links.json); the inner mySocials tab bar is not a second navigation, this tab is the page.",
+     "link": "https://diegonmarcos.github.io/mySocials/facebook-diegonmarcos.html"
+    }
+   ]
+  },
+  "pers-profiles/pinterest": {
+   "label": "Pinterest",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "url": "https://diegonmarcos.github.io/mySocials/pinterest.html",
+     "_doc": "#1913 the mySocials page pinterest.html, embedded by its https URL from the declared table (me-links.json); the inner mySocials tab bar is not a second navigation, this tab is the page.",
+     "link": "https://diegonmarcos.github.io/mySocials/pinterest.html"
+    }
+   ]
+  },
+  "pers-profiles/youtube": {
+   "label": "YouTube",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "url": "https://diegonmarcos.github.io/mySocials/youtube.html",
+     "_doc": "#1913 the mySocials page youtube.html, embedded by its https URL from the declared table (me-links.json); the inner mySocials tab bar is not a second navigation, this tab is the page.",
+     "link": "https://diegonmarcos.github.io/mySocials/youtube.html"
+    }
+   ]
+  },
+  "pers-profiles/tidal": {
+   "label": "Tidal",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "url": "https://diegonmarcos.github.io/mySocials/tidal.html",
+     "_doc": "#1913 the mySocials page tidal.html, embedded by its https URL from the declared table (me-links.json); the inner mySocials tab bar is not a second navigation, this tab is the page.",
+     "link": "https://diegonmarcos.github.io/mySocials/tidal.html"
+    }
+   ]
+  },
+  "pers-profiles/linkedin": {
+   "label": "LinkedIn",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "url": "https://diegonmarcos.github.io/mySocials/linkedin.html",
+     "_doc": "#1913 the mySocials page linkedin.html, embedded by its https URL from the declared table (me-links.json); the inner mySocials tab bar is not a second navigation, this tab is the page.",
+     "link": "https://diegonmarcos.github.io/mySocials/linkedin.html"
+    }
+   ]
+  },
+  "pers-profiles/orkut": {
+   "label": "Orkut",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "url": "https://diegonmarcos.github.io/mySocials/orkut.html",
+     "_doc": "#1913 the mySocials page orkut.html, embedded by its https URL from the declared table (me-links.json); the inner mySocials tab bar is not a second navigation, this tab is the page.",
+     "link": "https://diegonmarcos.github.io/mySocials/orkut.html"
+    }
+   ]
+  },
+  "pers-profiles/icq": {
+   "label": "ICQ",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "_doc": "#1976 Pers > Media > ICQ: the mySocials page icq.html, embedded by its https URL from the declared strip (data/media/mysocials-nav.json, data/regen-media-1976.py); the inner mySocials tab bar is not a second navigation, this tab is the page.",
+     "url": "https://diegonmarcos.github.io/mySocials/icq.html",
+     "link": "https://diegonmarcos.github.io/mySocials/icq.html"
+    }
+   ]
+  },
+  "pers-profiles/dms": {
+   "label": "DMs",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "_doc": "#1976 Pers > Media > DMs: the mySocials page dms.html, embedded by its https URL from the declared strip (data/media/mysocials-nav.json, data/regen-media-1976.py); the inner mySocials tab bar is not a second navigation, this tab is the page.",
+     "url": "https://diegonmarcos.github.io/mySocials/dms.html",
+     "link": "https://diegonmarcos.github.io/mySocials/dms.html"
+    }
+   ]
+  },
+  "social": {
+   "label": "Social",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "_doc": "#2005 Pers > Profiles > Social: the mySocials Social page (always the View, no Edit tab), embedded by its https URL like Personal (pers-profiles/personal.json); the same page is also the Media > Story tab, so the ?nav=profiles query keeps the two embeds distinct (a test forbids two tabs embedding one URL, same as DMs) and the static page ignores it.",
+     "url": "https://diegonmarcos.github.io/mySocials/social.html?nav=profiles",
+     "link": "https://diegonmarcos.github.io/mySocials/social.html?nav=profiles"
+    }
+   ]
+  },
+  "astro": {
+   "label": "Astro",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "url": "https://diegonmarcos.github.io/myAstro/",
+     "_doc": "Astro (sources: CG-circus c_Circus/myAstro) : the published site, embedded by its https URL (same page the browser opens).",
+     "link": "https://diegonmarcos.github.io/myAstro/"
+    }
+   ]
+  },
+  "prakriti": {
+   "label": "Prakriti",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "url": "https://diegonmarcos.github.io/pakriti/",
+     "_doc": "#2262 Prakriti (Rogi Pariksha Patrika; sources: cloud-me-pub-profiles-prf-prs c_Circus/pakriti) : the published site, embedded by its https URL like Astro.",
+     "link": "https://diegonmarcos.github.io/pakriti/"
+    }
+   ]
+  },
+  "heritage": {
+   "label": "Heritage",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "heritage",
+     "url": "https://diegonmarcos.github.io/myheritage/heritage.data.json",
+     "_doc": "#2467 Pers > Profiles > Heritage (HeritageScreen.kt): the family tree as Tree, Fan and JSON. The values are public and are never packed into the build: heritage.data.json is read at start from the published file `url` (same site, publish job and page cache as Astro and Prakriti; source cloud-me-pub-shared b_MyData/myheritage) with no credential (APK and web), with Import as an extra."
+    }
+   ]
+  },
+  "geo/geo-summary": {
+   "label": "Summary",
+   "blocks": [
+    {
+     "kind": "section_title",
+     "title": "B3) International Experience (Dec 2020 – Present)"
+    },
+    {
+     "kind": "section_title",
+     "title": "@projects"
+    },
+    {
+     "kind": "section_title",
+     "title": "Long Stay"
+    },
+    {
+     "kind": "bullets",
+     "title": "Long Stays",
+     "items": [
+      {
+       "text": "Born and raised in São Paulo/BR, the 5th biggest city in the world."
+      },
+      {
+       "text": "On long stays lived (studying and working remotely) in 5 European cities: Berlin/DE and Barcelona/ES; London/UK, Valencia/ES and Paris/FR."
+      },
+      {
+       "text": "Also took long stays in: Tiranë/AL, Rio de Janeiro/BR, Chiang Mai/TH; Taghazout/MA and Ahangama/SL."
+      }
+     ]
+    },
+    {
+     "kind": "table",
+     "id": "geo-long-stay-cities",
+     "title": "Cities and the time spent in each",
+     "columns": [
+      "City",
+      "Country",
+      "Time"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "São Paulo",
+        "Brazil",
+        "More than 1 y"
+       ]
+      },
+      {
+       "cells": [
+        "Berlin",
+        "Germany",
+        "More than 1 y"
+       ]
+      },
+      {
+       "cells": [
+        "Barcelona",
+        "Spain",
+        "Up to 1 y"
+       ]
+      },
+      {
+       "cells": [
+        "London",
+        "United Kingdom",
+        "Up to 3 m"
+       ]
+      },
+      {
+       "cells": [
+        "Valencia",
+        "Spain",
+        "Up to 3 m"
+       ]
+      },
+      {
+       "cells": [
+        "Rio de Janeiro",
+        "Brazil",
+        "Up to 3 m"
+       ]
+      },
+      {
+       "cells": [
+        "Chiang Mai",
+        "Thailand",
+        "Up to 3 m"
+       ]
+      },
+      {
+       "cells": [
+        "Taghazout",
+        "Morocco",
+        "Up to 3 m"
+       ]
+      },
+      {
+       "cells": [
+        "Tiranë",
+        "Albania",
+        "Up to 3 m"
+       ]
+      },
+      {
+       "cells": [
+        "Paris",
+        "France",
+        "Up to 1 m"
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "section_title",
+     "title": "Short Stay"
+    },
+    {
+     "kind": "bullets",
+     "title": "Short Stays",
+     "items": [
+      {
+       "text": "On short stays traveled over 180+ cities, 110+ NomadMania Regions, 45+ countries across 5 continents"
+      },
+      {
+       "text": "Visited: World Heritage Sites (60+), New Seven Wonder+Pyramids (3/8) and The Seven Natural WW (1/7)"
+      }
+     ]
+    },
+    {
+     "kind": "table",
+     "title": "Places {175 Cities (108 NM) | 43 Countries}",
+     "columns": [
+      "Continent / Region",
+      "Cities",
+      "NM",
+      "Countries",
+      "Days"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "EU",
+        "102",
+        "70",
+        "32",
+        "1067"
+       ],
+       "group": true
+      },
+      {
+       "cells": [
+        " ⚙️ Germanic",
+        "43",
+        "—",
+        "11",
+        "—"
+       ]
+      },
+      {
+       "cells": [
+        " 🪆 Slavic",
+        "15",
+        "—",
+        "11",
+        "—"
+       ]
+      },
+      {
+       "cells": [
+        " 🏛️ Romanic-Greek",
+        "44",
+        "—",
+        "10",
+        "—"
+       ]
+      },
+      {
+       "cells": [
+        " 🏔️ Non-Euro",
+        "0",
+        "—",
+        "0",
+        "—"
+       ]
+      },
+      {
+       "cells": [
+        "NORTH/SOUTH AMERICA",
+        "51",
+        "22",
+        "4",
+        "3478"
+       ],
+       "group": true
+      },
+      {
+       "cells": [
+        " 🗽 Anglo-Franco",
+        "5",
+        "—",
+        "1",
+        "—"
+       ]
+      },
+      {
+       "cells": [
+        " 🪭 Spanish-Aztec/Inca",
+        "2",
+        "—",
+        "2",
+        "—"
+       ]
+      },
+      {
+       "cells": [
+        " 🎉 Romance-African",
+        "44",
+        "—",
+        "1",
+        "—"
+       ]
+      },
+      {
+       "cells": [
+        "OCEANIA",
+        "0",
+        "0",
+        "0",
+        "0"
+       ],
+       "group": true
+      },
+      {
+       "cells": [
+        " 🦘 Anglo-Aborigenal",
+        "0",
+        "—",
+        "0",
+        "—"
+       ]
+      },
+      {
+       "cells": [
+        " 🪶 Anglo-Maori",
+        "0",
+        "—",
+        "0",
+        "—"
+       ]
+      },
+      {
+       "cells": [
+        " 🗿 Poly-Micronesia",
+        "0",
+        "—",
+        "0",
+        "—"
+       ]
+      },
+      {
+       "cells": [
+        "ASIA",
+        "13",
+        "9",
+        "4",
+        "132"
+       ],
+       "group": true
+      },
+      {
+       "cells": [
+        " 🕯️ Abrahamic",
+        "5",
+        "—",
+        "3",
+        "—"
+       ]
+      },
+      {
+       "cells": [
+        " 🧘🏻‍♂️ Hindu;Buddhist;Tao/Conf",
+        "8",
+        "—",
+        "1",
+        "—"
+       ]
+      },
+      {
+       "cells": [
+        "AFRICA",
+        "9",
+        "4",
+        "1",
+        "96"
+       ],
+       "group": true
+      },
+      {
+       "cells": [
+        " 🫖 North-Maghreb",
+        "9",
+        "—",
+        "1",
+        "—"
+       ]
+      },
+      {
+       "cells": [
+        " 🥁 Francosphere",
+        "0",
+        "—",
+        "0",
+        "—"
+       ]
+      },
+      {
+       "cells": [
+        " 💎 Lusosphere",
+        "0",
+        "—",
+        "0",
+        "—"
+       ]
+      },
+      {
+       "cells": [
+        " 🪨 Anglosphere",
+        "0",
+        "—",
+        "0",
+        "—"
+       ]
+      },
+      {
+       "cells": [
+        "TOTAL",
+        "175",
+        "108",
+        "43",
+        "4773"
+       ],
+       "group": true
+      }
+     ],
+     "link": {
+      "label": "NomadMania profile",
+      "url": "https://nomadmania.com/profile/73889"
+     },
+     "id": "geo-places"
+    }
+   ]
+  },
+  "geo/geo-globe": {
+   "label": "Globe",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "_doc": "#1981 Geo > Globe: MyTrips Home, the trips on a globe you turn with a finger (data/regen-geo-1976.py).",
+     "url": "geo-globe.html"
+    }
+   ]
+  },
+  "geo/geo-atlas": {
+   "label": "Atlas",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "_doc": "#1981 Geo > Atlas: visited countries (visited vs not visited, legend with counts and %), visited cities (points) and visited NomadMania regions (points), per continent, no global view (data/regen-geo-1976.py).",
+     "url": "geo-atlas.html"
+    }
+   ]
+  },
+  "geo/geo-collections": {
+   "label": "Collections",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "_doc": "#1981 Geo > Collections: the MyTrips Curated Collections cards with images and the theme overlay (data/regen-geo-1976.py).",
+     "url": "geo-collections.html"
+    }
+   ]
+  },
+  "geo/geo-stats": {
+   "label": "Stats",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "_doc": "#1981 Geo > Stats: the MyTrips Stats view (data/regen-geo-1976.py).",
+     "url": "geo-stats.html"
+    }
+   ]
+  },
+  "endurance": {
+   "label": "Endurance",
+   "blocks": [
+    {
+     "kind": "ledger",
+     "view": "done_plan",
+     "store": "experiences_user",
+     "currency": "",
+     "reports": [],
+     "title": "🌐 Travel & Adventure",
+     "emoji": "🧗",
+     "ledgers": [
+      {
+       "collection": "endurance_done",
+       "title": "✅ Done",
+       "empty": "No experience recorded yet. Add each one with its date and place.",
+       "fields": [
+        {
+         "id": "title",
+         "label": "Experience",
+         "type": "text",
+         "required": true
+        },
+        {
+         "id": "category",
+         "label": "Travel & Adventure",
+         "type": "choice",
+         "options": [
+          "🎸 Live concert",
+          "🎪 Festival",
+          "🏁 Track / place",
+          "🥾 Hike",
+          "🏕️ Camping",
+          "⚓ Diving",
+          "🪂 Skydiving / air",
+          "🌊 Water / sea",
+          "🏔️ Mountain / snow"
+         ],
+         "required": true
+        },
+        {
+         "id": "date",
+         "label": "Date",
+         "type": "date"
+        },
+        {
+         "id": "place",
+         "label": "Place",
+         "type": "text"
+        },
+        {
+         "id": "note",
+         "label": "Note",
+         "type": "text"
+        },
+        {
+         "id": "link",
+         "label": "Link / evidence",
+         "type": "text"
+        }
+       ],
+       "move_to": "endurance_todo",
+       "move_label": "Mark undone",
+       "builtin": [
+        {
+         "title": "🪂 Skydiving",
+         "category": "🪂 Skydiving / air",
+         "note": "Endurance sports (Personal Pursuits)"
+        },
+        {
+         "title": "🪂 Bungee jump",
+         "category": "🪂 Skydiving / air",
+         "note": "Endurance sports (Personal Pursuits)"
+        },
+        {
+         "title": "🥾 Hiking",
+         "category": "🥾 Hike",
+         "note": "Endurance sports (Personal Pursuits)"
+        },
+        {
+         "title": "🧗🏻‍♂️ Rock climbing",
+         "category": "🏔️ Mountain / snow",
+         "note": "Endurance sports (Personal Pursuits)"
+        },
+        {
+         "title": "🏕️ Camping",
+         "category": "🏕️ Camping",
+         "note": "Nature sports (Personal Pursuits)"
+        },
+        {
+         "title": "⚓ Scuba diving",
+         "category": "⚓ Diving",
+         "note": "Nature sports (Personal Pursuits)"
+        },
+        {
+         "title": "🏄🏻‍♂️ Surfing",
+         "category": "🌊 Water / sea",
+         "note": "Nature sports (Personal Pursuits)"
+        },
+        {
+         "title": "⛵ Sailing",
+         "category": "🌊 Water / sea",
+         "note": "Nature sports (Personal Pursuits)"
+        },
+        {
+         "title": "🏂🏻 Snowboarding",
+         "category": "🏔️ Mountain / snow",
+         "note": "High adrenaline (Personal Pursuits)"
+        },
+        {
+         "title": "🚵🏻‍♂️ Trail moto",
+         "category": "🏁 Track / place",
+         "note": "High adrenaline (Personal Pursuits)"
+        }
+       ]
+      },
+      {
+       "collection": "endurance_todo",
+       "title": "🎯 To do",
+       "empty": "Nothing planned yet. Accept a suggestion or add your own.",
+       "fields": [
+        {
+         "id": "title",
+         "label": "Experience",
+         "type": "text",
+         "required": true
+        },
+        {
+         "id": "category",
+         "label": "Travel & Adventure",
+         "type": "choice",
+         "options": [
+          "🎸 Live concert",
+          "🎪 Festival",
+          "🏁 Track / place",
+          "🥾 Hike",
+          "🏕️ Camping",
+          "⚓ Diving",
+          "🪂 Skydiving / air",
+          "🌊 Water / sea",
+          "🏔️ Mountain / snow"
+         ],
+         "required": true
+        },
+        {
+         "id": "status",
+         "label": "Status",
+         "type": "choice",
+         "options": [
+          "Planned",
+          "In progress"
+         ]
+        },
+        {
+         "id": "date",
+         "label": "Target date",
+         "type": "date"
+        },
+        {
+         "id": "place",
+         "label": "Place",
+         "type": "text"
+        },
+        {
+         "id": "note",
+         "label": "Note",
+         "type": "text"
+        },
+        {
+         "id": "link",
+         "label": "Link / evidence",
+         "type": "text"
+        }
+       ],
+       "move_to": "endurance_done",
+       "move_label": "Mark done",
+       "move_stamp": "date",
+       "suggestions": [
+        {
+         "title": "🌊 Oceans Seven endurance swims",
+         "category": "🌊 Water / sea",
+         "note": "Pursuing (Personal Pursuits)"
+        },
+        {
+         "title": "🏔️ Seven Summits hike",
+         "category": "🥾 Hike",
+         "note": "Pursuing (Personal Pursuits)"
+        },
+        {
+         "title": "🚴🏻‍♂️ Pre-Tour de France cycling",
+         "category": "🏁 Track / place",
+         "note": "Pursuing (Personal Pursuits)"
+        },
+        {
+         "title": "🎷 Jazz festival",
+         "category": "🎪 Festival",
+         "note": "Suggestion, jazzy music is an interest"
+        },
+        {
+         "title": "🎸 Live concert of a favourite band",
+         "category": "🎸 Live concert",
+         "note": "Suggestion"
+        },
+        {
+         "title": "🏁 Ride a famous circuit or track day",
+         "category": "🏁 Track / place",
+         "note": "Suggestion"
+        },
+        {
+         "title": "🥾 Multi-day backpacking trail",
+         "category": "🥾 Hike",
+         "note": "Suggestion, backpacking is an interest"
+        },
+        {
+         "title": "🏕️ Wild camping under the stars",
+         "category": "🏕️ Camping",
+         "note": "Suggestion"
+        },
+        {
+         "title": "⚓ Dive a wreck or a coral reef",
+         "category": "⚓ Diving",
+         "note": "Suggestion"
+        },
+        {
+         "title": "🪂 Skydive in a new country",
+         "category": "🪂 Skydiving / air",
+         "note": "Suggestion"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "section_title",
+     "title": "B2) Personal Pursuits"
+    },
+    {
+     "kind": "section_title",
+     "title": "@brief"
+    },
+    {
+     "kind": "bullets",
+     "title": "",
+     "items": [
+      {
+       "label": "Interests",
+       "text": "Modern Physics (Quantum and Particle), Global Macro, Mediterranean and Vegetarian Cooking, Backpacking, Jazzy Music."
+      },
+      {
+       "label": "Endurance Sports",
+       "text": "Hiking, Rock Climbing, Cycling, Skydiving and Bungee Jump."
+      },
+      {
+       "label": "Competition Sports",
+       "text": "Tennis (5y), Handball (3y), Rugby (1y) and Waterpolo (1y)."
+      },
+      {
+       "label": "Mindfulness",
+       "text": "Aikido, Yoga and Meditation."
+      },
+      {
+       "label": "Pursuing",
+       "text": "Oceans Seven Endurance, pre-Tour de France cycling and Seven Summits hike."
+      }
+     ]
+    },
+    {
+     "kind": "quote",
+     "text": "It is not death that a man should fear, but he should fear never beginning to live.",
+     "by": "Epictetus"
+    },
+    {
+     "kind": "section_title",
+     "title": "@projects"
+    },
+    {
+     "kind": "bullets",
+     "title": "Endurance",
+     "items": [
+      {
+       "text": "🪂 High Adrenaline Sports"
+      },
+      {
+       "text": "🏂 Adrenaline Sports"
+      },
+      {
+       "text": "🏔️ Nature Sports and Activities"
+      },
+      {
+       "text": "🥋 Martial Arts"
+      },
+      {
+       "text": "⚽️ Collective Sports"
+      },
+      {
+       "text": "🏃 Individual Sports"
+      }
+     ]
+    },
+    {
+     "kind": "bullets",
+     "title": "My Bucket 50 (things before 50)",
+     "items": [
+      {
+       "label": "Topics",
+       "text": "🌿 Personal Growth, 🌐 Travel & Adventure, 🌍 Health & Wellness, 💼 Career and Finance, ❤️ Relationship & Community, ✨ Creativity & Fun"
+      },
+      {
+       "label": "Age",
+       "text": "🌱 (By 30) Foundational goals, 🌳 (By 40) Mastery & long-term planning, 🍁 (By 50) Legacy goals"
+      }
+     ]
+    },
+    {
+     "kind": "bullets",
+     "title": "Endurance",
+     "items": [
+      {
+       "label": "High Adrenaline",
+       "text": "🚵🏻‍♂️ Trail Moto | 🪂 Skydiving | 🧗🏻‍♂️ Rock Climbing | 🏂🏻 Snowboarding"
+      },
+      {
+       "label": "Adrenaline",
+       "text": "🥾 Hiking | 🏄🏻‍♂️ Wakeboard | 🛹 Skating"
+      },
+      {
+       "label": "Nature Sports",
+       "text": "🏕️ Camping | 🏄🏻‍♂️ Surfing | ⚓ Scuba Diving | ⛵ Sailing"
+      },
+      {
+       "label": "Martial Arts",
+       "text": "🥋 Aikido"
+      },
+      {
+       "label": "Collective Sports (Competitions)",
+       "text": "🤾🏻‍♂️ Handball | 🏐 Volleyball | 🏉 Rugby | 🤽🏻‍♂️ Waterpolo"
+      },
+      {
+       "label": "Collective Sports (Hobby)",
+       "text": "⚽ Futebol"
+      },
+      {
+       "label": "Individual Sports (Competition)",
+       "text": "🎾 Tennis | 🏊🏻‍♂️ Swimming | 🚲 Cycling | 🏃🏻‍♂️ Running | 🚴🏻‍♂️🏊🏻‍♂️ Biathlon"
+      },
+      {
+       "label": "Individual Sports (Hobby)",
+       "text": "⛳ Golf | ⛸️ Ice Lake Skying"
+      }
+     ]
+    }
+   ]
+  },
+  "growth": {
+   "label": "Personal Growth",
+   "blocks": [
+    {
+     "kind": "ledger",
+     "view": "done_plan",
+     "store": "experiences_user",
+     "currency": "",
+     "reports": [],
+     "title": "🌿 Personal Growth · 🌍 Health & Wellness · ✨ Creativity & Fun · 💼 Career and Finance",
+     "emoji": "🌿",
+     "ledgers": [
+      {
+       "collection": "growth_done",
+       "title": "✅ Done",
+       "empty": "Nothing done recorded yet.",
+       "fields": [
+        {
+         "id": "title",
+         "label": "Item",
+         "type": "text",
+         "required": true
+        },
+        {
+         "id": "category",
+         "label": "Category",
+         "type": "choice",
+         "options": [
+          "🌿 Personal Growth",
+          "🌍 Health & Wellness",
+          "✨ Creativity & Fun",
+          "💼 Career and Finance"
+         ],
+         "required": true
+        },
+        {
+         "id": "date",
+         "label": "Date",
+         "type": "date"
+        },
+        {
+         "id": "note",
+         "label": "Note",
+         "type": "text"
+        },
+        {
+         "id": "link",
+         "label": "Link / evidence",
+         "type": "text"
+        }
+       ],
+       "move_to": "growth_todo",
+       "move_label": "Mark undone"
+      },
+      {
+       "collection": "growth_todo",
+       "title": "🎯 To do",
+       "empty": "Nothing planned yet. Add a goal.",
+       "fields": [
+        {
+         "id": "title",
+         "label": "Item",
+         "type": "text",
+         "required": true
+        },
+        {
+         "id": "category",
+         "label": "Category",
+         "type": "choice",
+         "options": [
+          "🌿 Personal Growth",
+          "🌍 Health & Wellness",
+          "✨ Creativity & Fun",
+          "💼 Career and Finance"
+         ],
+         "required": true
+        },
+        {
+         "id": "status",
+         "label": "Status",
+         "type": "choice",
+         "options": [
+          "Planned",
+          "In progress"
+         ]
+        },
+        {
+         "id": "date",
+         "label": "Target date",
+         "type": "date"
+        },
+        {
+         "id": "note",
+         "label": "Note",
+         "type": "text"
+        },
+        {
+         "id": "link",
+         "label": "Link / evidence",
+         "type": "text"
+        }
+       ],
+       "move_to": "growth_done",
+       "move_label": "Mark done",
+       "move_stamp": "date"
+      }
+     ]
+    },
+    {
+     "kind": "section_title",
+     "title": "B1) Personal"
+    },
+    {
+     "kind": "bullets",
+     "title": "",
+     "items": [
+      {
+       "label": "INTERESTS",
+       "text": "Modern Physics (Quantum and Particle), Global Macro, Mediterranean and Vegetarian Cooking, Backpacking, Jazzy Music."
+      },
+      {
+       "label": "ENDURANCE",
+       "text": "Hiking, Rock Climbing, Cycling, Skydiving and Bungee Jump."
+      },
+      {
+       "label": "COMPETING",
+       "text": "Tennis (5y), Handball (3y), Rugby (1y) and Waterpolo (1y)."
+      },
+      {
+       "label": "MINDFULNESS",
+       "text": "Aikido, Yoga and Meditation."
+      },
+      {
+       "label": "PURSUITS",
+       "text": "Oceans Seven Endurance, pre-Tour de France cycling and Seven Summits hike."
+      }
+     ]
+    }
+   ]
+  },
+  "community": {
+   "label": "Community",
+   "blocks": [
+    {
+     "kind": "ledger",
+     "view": "done_plan",
+     "store": "experiences_user",
+     "currency": "",
+     "reports": [],
+     "title": "❤️ Relationship & Community",
+     "emoji": "❤️",
+     "ledgers": [
+      {
+       "collection": "community_done",
+       "title": "✅ Done",
+       "empty": "Nothing done recorded yet.",
+       "fields": [
+        {
+         "id": "title",
+         "label": "Item",
+         "type": "text",
+         "required": true
+        },
+        {
+         "id": "category",
+         "label": "Category",
+         "type": "choice",
+         "options": [
+          "❤️ Relationship & Community"
+         ],
+         "required": true
+        },
+        {
+         "id": "date",
+         "label": "Date",
+         "type": "date"
+        },
+        {
+         "id": "note",
+         "label": "Note",
+         "type": "text"
+        },
+        {
+         "id": "link",
+         "label": "Link / evidence",
+         "type": "text"
+        }
+       ],
+       "move_to": "community_todo",
+       "move_label": "Mark undone"
+      },
+      {
+       "collection": "community_todo",
+       "title": "🎯 To do",
+       "empty": "Nothing planned yet. Add a goal.",
+       "fields": [
+        {
+         "id": "title",
+         "label": "Item",
+         "type": "text",
+         "required": true
+        },
+        {
+         "id": "category",
+         "label": "Category",
+         "type": "choice",
+         "options": [
+          "❤️ Relationship & Community"
+         ],
+         "required": true
+        },
+        {
+         "id": "status",
+         "label": "Status",
+         "type": "choice",
+         "options": [
+          "Planned",
+          "In progress"
+         ]
+        },
+        {
+         "id": "date",
+         "label": "Target date",
+         "type": "date"
+        },
+        {
+         "id": "note",
+         "label": "Note",
+         "type": "text"
+        },
+        {
+         "id": "link",
+         "label": "Link / evidence",
+         "type": "text"
+        }
+       ],
+       "move_to": "community_done",
+       "move_label": "Mark done",
+       "move_stamp": "date"
+      }
+     ]
+    }
+   ]
+  },
+  "by30": {
+   "label": "By 30",
+   "blocks": [
+    {
+     "kind": "ledger",
+     "view": "done_plan",
+     "store": "experiences_user",
+     "currency": "",
+     "reports": [],
+     "title": "🌱 (By 30) Foundational goals",
+     "emoji": "🌱",
+     "ledgers": [
+      {
+       "collection": "by30_done",
+       "title": "✅ Done",
+       "empty": "Nothing done recorded yet.",
+       "fields": [
+        {
+         "id": "title",
+         "label": "Item",
+         "type": "text",
+         "required": true
+        },
+        {
+         "id": "category",
+         "label": "Topic",
+         "type": "choice",
+         "options": [
+          "🌿 Personal Growth",
+          "🌐 Travel & Adventure",
+          "🌍 Health & Wellness",
+          "💼 Career and Finance",
+          "❤️ Relationship & Community",
+          "✨ Creativity & Fun"
+         ],
+         "required": true
+        },
+        {
+         "id": "date",
+         "label": "Date",
+         "type": "date"
+        },
+        {
+         "id": "note",
+         "label": "Note",
+         "type": "text"
+        },
+        {
+         "id": "link",
+         "label": "Link / evidence",
+         "type": "text"
+        }
+       ],
+       "move_to": "by30_todo",
+       "move_label": "Mark undone"
+      },
+      {
+       "collection": "by30_todo",
+       "title": "🎯 To do",
+       "empty": "Nothing planned yet. Add a goal.",
+       "fields": [
+        {
+         "id": "title",
+         "label": "Item",
+         "type": "text",
+         "required": true
+        },
+        {
+         "id": "category",
+         "label": "Topic",
+         "type": "choice",
+         "options": [
+          "🌿 Personal Growth",
+          "🌐 Travel & Adventure",
+          "🌍 Health & Wellness",
+          "💼 Career and Finance",
+          "❤️ Relationship & Community",
+          "✨ Creativity & Fun"
+         ],
+         "required": true
+        },
+        {
+         "id": "status",
+         "label": "Status",
+         "type": "choice",
+         "options": [
+          "Planned",
+          "In progress"
+         ]
+        },
+        {
+         "id": "date",
+         "label": "Target date",
+         "type": "date"
+        },
+        {
+         "id": "note",
+         "label": "Note",
+         "type": "text"
+        },
+        {
+         "id": "link",
+         "label": "Link / evidence",
+         "type": "text"
+        }
+       ],
+       "move_to": "by30_done",
+       "move_label": "Mark done",
+       "move_stamp": "date"
+      }
+     ],
+     "milestones": {
+      "born": 1988,
+      "ages": [
+       30,
+       40,
+       50
+      ],
+      "current": 30,
+      "note": "Ages are counted from 1988 (the CV states 38 in 2026). A dated item counts for the first age not yet reached in its year; an undated one counts for the tab it is filed under."
+     }
+    }
+   ]
+  },
+  "by40": {
+   "label": "By 40",
+   "blocks": [
+    {
+     "kind": "ledger",
+     "view": "done_plan",
+     "store": "experiences_user",
+     "currency": "",
+     "reports": [],
+     "title": "🌳 (By 40) Mastery & long-term planning",
+     "emoji": "🌳",
+     "ledgers": [
+      {
+       "collection": "by40_done",
+       "title": "✅ Done",
+       "empty": "Nothing done recorded yet.",
+       "fields": [
+        {
+         "id": "title",
+         "label": "Item",
+         "type": "text",
+         "required": true
+        },
+        {
+         "id": "category",
+         "label": "Topic",
+         "type": "choice",
+         "options": [
+          "🌿 Personal Growth",
+          "🌐 Travel & Adventure",
+          "🌍 Health & Wellness",
+          "💼 Career and Finance",
+          "❤️ Relationship & Community",
+          "✨ Creativity & Fun"
+         ],
+         "required": true
+        },
+        {
+         "id": "date",
+         "label": "Date",
+         "type": "date"
+        },
+        {
+         "id": "note",
+         "label": "Note",
+         "type": "text"
+        },
+        {
+         "id": "link",
+         "label": "Link / evidence",
+         "type": "text"
+        }
+       ],
+       "move_to": "by40_todo",
+       "move_label": "Mark undone"
+      },
+      {
+       "collection": "by40_todo",
+       "title": "🎯 To do",
+       "empty": "Nothing planned yet. Add a goal.",
+       "fields": [
+        {
+         "id": "title",
+         "label": "Item",
+         "type": "text",
+         "required": true
+        },
+        {
+         "id": "category",
+         "label": "Topic",
+         "type": "choice",
+         "options": [
+          "🌿 Personal Growth",
+          "🌐 Travel & Adventure",
+          "🌍 Health & Wellness",
+          "💼 Career and Finance",
+          "❤️ Relationship & Community",
+          "✨ Creativity & Fun"
+         ],
+         "required": true
+        },
+        {
+         "id": "status",
+         "label": "Status",
+         "type": "choice",
+         "options": [
+          "Planned",
+          "In progress"
+         ]
+        },
+        {
+         "id": "date",
+         "label": "Target date",
+         "type": "date"
+        },
+        {
+         "id": "note",
+         "label": "Note",
+         "type": "text"
+        },
+        {
+         "id": "link",
+         "label": "Link / evidence",
+         "type": "text"
+        }
+       ],
+       "move_to": "by40_done",
+       "move_label": "Mark done",
+       "move_stamp": "date"
+      }
+     ],
+     "milestones": {
+      "born": 1988,
+      "ages": [
+       30,
+       40,
+       50
+      ],
+      "current": 40,
+      "note": "Ages are counted from 1988 (the CV states 38 in 2026). A dated item counts for the first age not yet reached in its year; an undated one counts for the tab it is filed under."
+     }
+    }
+   ]
+  },
+  "by50": {
+   "label": "By 50",
+   "blocks": [
+    {
+     "kind": "ledger",
+     "view": "done_plan",
+     "store": "experiences_user",
+     "currency": "",
+     "reports": [],
+     "title": "🍁 (By 50) Legacy goals",
+     "emoji": "🍁",
+     "ledgers": [
+      {
+       "collection": "by50_done",
+       "title": "✅ Done",
+       "empty": "Nothing done recorded yet.",
+       "fields": [
+        {
+         "id": "title",
+         "label": "Item",
+         "type": "text",
+         "required": true
+        },
+        {
+         "id": "category",
+         "label": "Topic",
+         "type": "choice",
+         "options": [
+          "🌿 Personal Growth",
+          "🌐 Travel & Adventure",
+          "🌍 Health & Wellness",
+          "💼 Career and Finance",
+          "❤️ Relationship & Community",
+          "✨ Creativity & Fun"
+         ],
+         "required": true
+        },
+        {
+         "id": "date",
+         "label": "Date",
+         "type": "date"
+        },
+        {
+         "id": "note",
+         "label": "Note",
+         "type": "text"
+        },
+        {
+         "id": "link",
+         "label": "Link / evidence",
+         "type": "text"
+        }
+       ],
+       "move_to": "by50_todo",
+       "move_label": "Mark undone"
+      },
+      {
+       "collection": "by50_todo",
+       "title": "🎯 To do",
+       "empty": "Nothing planned yet. Add a goal.",
+       "fields": [
+        {
+         "id": "title",
+         "label": "Item",
+         "type": "text",
+         "required": true
+        },
+        {
+         "id": "category",
+         "label": "Topic",
+         "type": "choice",
+         "options": [
+          "🌿 Personal Growth",
+          "🌐 Travel & Adventure",
+          "🌍 Health & Wellness",
+          "💼 Career and Finance",
+          "❤️ Relationship & Community",
+          "✨ Creativity & Fun"
+         ],
+         "required": true
+        },
+        {
+         "id": "status",
+         "label": "Status",
+         "type": "choice",
+         "options": [
+          "Planned",
+          "In progress"
+         ]
+        },
+        {
+         "id": "date",
+         "label": "Target date",
+         "type": "date"
+        },
+        {
+         "id": "note",
+         "label": "Note",
+         "type": "text"
+        },
+        {
+         "id": "link",
+         "label": "Link / evidence",
+         "type": "text"
+        }
+       ],
+       "move_to": "by50_done",
+       "move_label": "Mark done",
+       "move_stamp": "date"
+      }
+     ],
+     "milestones": {
+      "born": 1988,
+      "ages": [
+       30,
+       40,
+       50
+      ],
+      "current": 50,
+      "note": "Ages are counted from 1988 (the CV states 38 in 2026). A dated item counts for the first age not yet reached in its year; an undated one counts for the tab it is filed under."
+     }
+    }
+   ]
+  },
+  "trk-nav": {
+   "label": "Nav",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "_doc": "#1981 Geo > Timeline: the MyTrips Timeline view (data/regen-geo-1976.py).",
+     "url": "geo-timeline.html"
+    }
+   ]
+  },
+  "trk-health": {
+   "label": "Health",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "health_full",
+     "_doc": "#2403 Trackers > Health: one page holding every former subpage as a section (ui.sections[pers].details of the tab trk-health), with an index on top."
+    }
+   ]
+  },
+  "trk-money": {
+   "label": "Money",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "money",
+     "_doc": "#2409 Trackers > Money: MoneyPage (money/MoneyPage.kt). The details of the tab trk-money are the three words of the page's hero."
+    }
+   ]
+  },
+  "trk-media": {
+   "label": "Media",
+   "blocks": [
+    {
+     "kind": "link_grid",
+     "title": "Media",
+     "subtitle": "#2089 Trackers > Media opens Cloud Gallery.",
+     "links": [
+      {
+       "label": "Cloud Gallery",
+       "icon": "ic_p_pursuits",
+       "target": "extapp:cloud-gallery"
+      }
+     ]
+    }
+   ]
+  },
+  "shelf": {
+   "label": "Shelf",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "_doc": "#1976 Pers > Refs > Shelf: the mySocials page shelf.html, embedded by its https URL from the declared strip (data/media/mysocials-nav.json, data/regen-media-1976.py); the inner mySocials tab bar is not a second navigation, this tab is the page.",
+     "url": "https://diegonmarcos.github.io/mySocials/shelf.html",
+     "link": "https://diegonmarcos.github.io/mySocials/shelf.html"
+    }
+   ]
+  },
+  "vinyl": {
+   "label": "Vinyl",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "_doc": "#1976 Pers > Refs > Vinyl: the mySocials page vinyl.html, embedded by its https URL from the declared strip (data/media/mysocials-nav.json, data/regen-media-1976.py); the inner mySocials tab bar is not a second navigation, this tab is the page.",
+     "url": "https://diegonmarcos.github.io/mySocials/vinyl.html",
+     "link": "https://diegonmarcos.github.io/mySocials/vinyl.html"
+    }
+   ]
+  },
+  "bar": {
+   "label": "Bar",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "_doc": "#1976 Pers > Refs > Bar: the mySocials page bar-cellar.html, embedded by its https URL from the declared strip (data/media/mysocials-nav.json, data/regen-media-1976.py); the inner mySocials tab bar is not a second navigation, this tab is the page.",
+     "url": "https://diegonmarcos.github.io/mySocials/bar-cellar.html",
+     "link": "https://diegonmarcos.github.io/mySocials/bar-cellar.html"
+    }
+   ]
+  },
+  "menu": {
+   "label": "Menu",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "_doc": "#1976 Pers > Refs > Menu: the mySocials page menu.html, embedded by its https URL from the declared strip (data/media/mysocials-nav.json, data/regen-media-1976.py); the inner mySocials tab bar is not a second navigation, this tab is the page.",
+     "url": "https://diegonmarcos.github.io/mySocials/menu.html",
+     "link": "https://diegonmarcos.github.io/mySocials/menu.html"
+    }
+   ]
+  },
+  "theater": {
+   "label": "Theater",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "_doc": "#1976 Pers > Refs > Theater: the mySocials page theater.html, embedded by its https URL from the declared strip (data/media/mysocials-nav.json, data/regen-media-1976.py); the inner mySocials tab bar is not a second navigation, this tab is the page.",
+     "url": "https://diegonmarcos.github.io/mySocials/theater.html",
+     "link": "https://diegonmarcos.github.io/mySocials/theater.html"
+    }
+   ]
+  },
+  "articles": {
+   "label": "Articles",
+   "blocks": [
+    {
+     "kind": "fragment",
+     "id": "web",
+     "_doc": "#2013 Pers > Refs > Articles: the owner's GONZO gonzo-journalism archive, the static mySocials page articles.html (src/articles.html of cloud-me-pub-profiles-prf-prs), embedded by its https URL as the other mySocials pages are; the inner page is the content, this tab is the page.",
+     "url": "https://diegonmarcos.github.io/mySocials/articles.html",
+     "link": "https://diegonmarcos.github.io/mySocials/articles.html"
+    }
+   ]
+  },
+  "pers-vcard-personal": {
+   "label": "VCard Personal",
+   "blocks": [
+    {
+     "kind": "vcard",
+     "id": "personal",
+     "_doc": "#2514 Pers > Connect > VCard Personal: the two-sided card of libs:vcard; every channel, website and code of the former DMs, Websites and QR Codes pages is on it."
+    }
+   ]
+  },
+  "pers-id-es": {
+   "label": "EU Spain ID",
+   "blocks": [
+    {
+     "kind": "vcard",
+     "id": "id-es",
+     "_doc": "#2515 Pers > Connect > EU Spain ID: the public universal ID card of libs:vcard (`ids` of vcards.json)."
+    }
+   ]
+  },
+  "pers-id-br": {
+   "label": "Brasil ID",
+   "blocks": [
+    {
+     "kind": "vcard",
+     "id": "id-br",
+     "_doc": "#2515 Pers > Connect > Brasil ID: the public universal ID card of libs:vcard (`ids` of vcards.json)."
+    }
+   ]
+  }
+ },
+ "groups": [
+  {
+   "id": "profiles",
+   "pages": [
+    "personal-hub",
+    "pers-profiles",
+    "social",
+    "astro",
+    "prakriti",
+    "heritage"
+   ]
+  },
+  {
+   "id": "achieves",
+   "pages": [
+    "geo",
+    "endurance",
+    "growth",
+    "community",
+    "by30",
+    "by40",
+    "by50"
+   ]
+  },
+  {
+   "id": "trackers",
+   "pages": [
+    "trk-nav",
+    "trk-health",
+    "trk-money",
+    "trk-media"
+   ]
+  },
+  {
+   "id": "refs",
+   "pages": [
+    "shelf",
+    "vinyl",
+    "bar",
+    "menu",
+    "theater",
+    "articles"
+   ]
+  },
+  {
+   "id": "connect",
+   "pages": [
+    "pers-vcard-personal",
+    "pers-id-es",
+    "pers-id-br"
+   ]
+  }
+ ],
+ "details": [
+  "tracked",
+  "activities",
+  "bodycomp",
+  "hr",
+  "sleep",
+  "home",
+  "bio",
+  "circadian",
+  "biomarkers",
+  "timeline",
+  "objectives",
+  "matrix",
+  "culinary",
+  "clash",
+  "thermal",
+  "hemo",
+  "shop",
+  "dossier",
+  "workout",
+  "gym",
+  "health-profile",
+  "trk-money-analytics",
+  "trk-money-statements",
+  "trk-money-portfolio"
+ ]
+}

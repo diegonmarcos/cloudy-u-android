@@ -94,12 +94,12 @@ if ui.get("default_section") != "lnktree": bad("tree", "the app does not open on
 for gone in ("health", "experiences", "socials"):
     if gone in secs: bad("tree", f"{gone} is a section again: it moved (ui.renamed keeps its ids working)")
 def labels(ps): return [(p["id"], p["label"]) for p in ps]
-if labels(secs.get("pers", {}).get("pages", [])) != [("personal-hub", "Personal"), ("pers-profiles", "Media"), ("social", "Social"), ("astro", "Astro"), ("prakriti", "Prakriti"), ("heritage", "Heritage"), ("geo", "Geo"), ("endurance", "Endurance"), ("growth", "Personal Growth"), ("community", "Community"), ("by30", "By 30"), ("by40", "By 40"), ("by50", "By 50"), ("trk-nav", "Nav"), ("trk-health", "Health"), ("trk-money", "Money"), ("trk-media", "Media"), ("shelf", "Shelf"), ("vinyl", "Vinyl"), ("bar", "Bar"), ("menu", "Menu"), ("theater", "Theater"), ("articles", "Articles"), ("pers-vcard-personal", "VCard Personal"), ("pers-id-es", "EU Spain ID"), ("pers-id-br", "Brasil ID")]:   # #2048 the Connect pages
+if labels(secs.get("pers", {}).get("pages", [])) != [("personal-hub", "Personal"), ("pers-cards", "Personal Cards"), ("personal", "MySocials"), ("story", "Story"), ("ig0", "ig0"), ("ig1", "ig1"), ("ig2", "ig2"), ("face0", "face0"), ("pinterest", "Pinterest"), ("youtube", "YouTube"), ("tidal", "Tidal"), ("linkedin", "LinkedIn"), ("orkut", "Orkut"), ("icq", "ICQ"), ("dms", "DMs"), ("social", "Social"), ("biomed", "BioMed"), ("prakriti", "Prakriti"), ("astro", "Astro"), ("heritage", "Heritage"), ("geo", "Geo"), ("endurance", "Endurance"), ("growth", "Personal Growth"), ("community", "Community"), ("by30", "By 30"), ("by40", "By 40"), ("by50", "By 50"), ("trk-nav", "Nav"), ("trk-health", "Health"), ("trk-money", "Money"), ("trk-media", "Media"), ("shelf", "Shelf"), ("vinyl", "Vinyl"), ("bar", "Bar"), ("menu", "Menu"), ("theater", "Theater"), ("articles", "Articles"), ("pers-vcard-personal", "VCard Personal"), ("pers-id-es", "EU Spain ID"), ("pers-id-br", "Brasil ID")]:   # #2048 the Connect pages
     bad("tree", "Pers is not Media, Astro, Geo (#2050: DD moved to Buro > ID & DD), Endurance, Personal Growth, Community, By 30, By 40, By 50, Trackers (#2089: Health moved into it), Refs (#1976)")
-if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["personal-hub", "pers-profiles", "social", "astro", "prakriti", "heritage"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]), ("Trackers", ["trk-nav", "trk-health", "trk-money", "trk-media"]), ("Refs", ["shelf", "vinyl", "bar", "menu", "theater", "articles"]), ("Connect", ["pers-vcard-personal", "pers-id-es", "pers-id-br"])]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes   # #2022
+if secs.get("pers", {}).get("nav_mode") != "horizontal_two_rows" or [(g["label"], g["pages"]) for g in secs.get("pers", {}).get("groups", [])] != [("Profiles", ["personal-hub", "pers-cards"]), ("Socials", ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms", "social"]), ("Scanners", ["biomed", "prakriti", "astro", "heritage"]), ("Achieves", ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]), ("Trackers", ["trk-nav", "trk-health", "trk-money", "trk-media"]), ("Refs", ["shelf", "vinyl", "bar", "menu", "theater", "articles"]), ("Connect", ["pers-vcard-personal", "pers-id-es", "pers-id-br"])]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes   # #2022
     bad("tree", "Pers is not Profiles | Media Astro (#2050 DD moved, #2089 Health moved) over Achieves | Geo Endurance Personal Growth Community By 30 By 40 By 50 (#1976), Trackers (#2089), Refs, Connect")
-if [p["id"] for p in sub("pers", "pers-profiles").get("pages", [])] != ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"] or any(p.get("pages") for p in sub("pers", "pers-profiles").get("pages", [])):
-    bad("tree", "Pers > Media is not ONE flat strip every mySocials page in the site order (#1976) (#1976)")
+if sub("pers", "pers-profiles") or any(sub("pers", i).get("pages") for i in ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms", "social"]):
+    bad("tree", "#2538 Media is not dissolved: every former Media page is a page of the Socials row")
 # #2089 Health moved to Pers > Trackers > Health (the whole subtree, every page); Geo > Timeline became Trackers > Nav
 if [(p["id"], p["label"]) for p in secs.get("pers", {}).get("pages", []) if p["id"].startswith("trk-")] != [("trk-nav", "Nav"), ("trk-health", "Health"), ("trk-money", "Money"), ("trk-media", "Media")]:
     bad("tree", "#2089 Pers > Trackers is not Nav, Health, Money, Media in that order")
@@ -162,6 +162,7 @@ def norm(leaf):
     return f'{m.group(1)}="{m.group(2)}:{s}' + (f"/{p}" if p else "") + '"'
 
 RELABELED = {  # the owner's renames of #1901, and the page whose name the move gave to another page
+    "pers/personal": "MySocials",   # #2538 the mySocials home is named for what it is in the Socials row
     "socials/socials-personal": "ig0",
     # #2048 OWNER_MOVED_2048: the pages of the removed Lnktree rows are named by their own section now (the same page)
     "lnktree/professional": "LinkedIn", "lnktree/personal": "ig0", "lnktree/health": "Record",
@@ -300,7 +301,8 @@ OWNER_OFF_BAR_2050B = {"configs"}
 # owner-ordered content change (2026-12, Geo > Summary long stays: cities table and Long Stays text; test-geo-1976.sh declares it): the before-snapshot stays as it was, the page
 # file may be EITHER the snapshot bytes OR exactly these bytes (sha1 pinned, so any other edit is still red)
 # #2264 the avatar page draws the default shared Profile (app_profile); what it held is in ID, Secrets and Configs (test-profile-moved-2264.sh)
-OWNER_CONTENT = {"pers/geo-summary": "046dab90e1a2d55c92fca4762bb525bf8cccaa38", "profile/profile": "77c5940c93c64224d2b0ef33fae6f74385373a05",
+# #2538 Pers > Personal became the category hub (its portfolio page is still its `url`, checked below)
+OWNER_CONTENT = {"pers/personal-hub": "e46fbe67b934be8a7f7998c7797de497f2308b66", "pers/geo-summary": "046dab90e1a2d55c92fca4762bb525bf8cccaa38", "profile/profile": "77c5940c93c64224d2b0ef33fae6f74385373a05",
                  # #2305 the Unix page files are generated (data/regen-proj-row.py); their urls are held by proj-repo-urls-1932.json
                  "lnktree/pj-unix-superapp": "b4fc761e5e0b201505c43586c3d797dd4d4bf9f1", "lnktree/pj-unix-cloudy": "947dce14ac403ba549df15e9024230106a231c6b",
                  "lnktree/pj-unix-cloudme": "26f16e858d4a3a0f30a8f3d8f0e5ccf022a7bb2e",
@@ -345,28 +347,26 @@ _oldbar = ["pers", "prof", "lnktree", "inventory", "buro", "llc", "id", "pay", "
 if sorted(ui.get("bottom_nav", [])) != sorted(_oldbar): bad("parity", f"the bar entries changed, not only their order: {ui.get('bottom_nav')}")
 if resolve("proj", "pj-home") != ("lnktree", "pj-home") or "pj-home" not in ids(secs.get("lnktree", {}).get("pages")): bad("parity", "#2048 page:proj/pj-home does not land on Lnktree > Projects > Home")
 _pp = [p["id"] for p in secs["pers"]["pages"]]
-_old5 = ["pers-profiles", "astro"]   # #2089 health moved to Trackers (parity below)
-_old5_unused = 0   # #2050 owner order: DD moved to Buro > ID & DD (proven below and by the #2050 parity)
-if [i for i in _pp if i in _old5] != _old5: bad("parity", f"a prior Pers Profiles page is gone or reordered: {_pp}")
-if [i for i in _pp[:_pp.index("prakriti") + 1 if "prakriti" in _pp else 6] if i not in _old5] != ["personal-hub", "social", "prakriti"]: bad("parity", f"the Profiles row gained something other than personal-hub + social + prakriti: {_pp}")
-if _pp[:6] != ["personal-hub", "pers-profiles", "social", "astro", "prakriti", "heritage"]: bad("parity", f"Profiles order is {_pp[:5]}")
-_grp = [g for g in secs["pers"]["groups"] if g["id"] == "profiles"][0]["pages"]
-if _grp != _pp[:6]: bad("parity", f"the Profiles group {_grp} differs from the page strip")
-if [p["label"] for p in secs["pers"]["pages"][:5]] != ["Personal", "Media", "Social", "Astro", "Prakriti"]: bad("parity", "Profiles labels are not Personal | Media | Social | Astro | Prakriti")
+# #2538 every former Profiles row page and every former Media page lives on, under Socials or Scanners; Media alone is gone (its path forwards to MySocials)
+if _pp[:20] != ["personal-hub", "pers-cards", "personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms", "social", "biomed", "prakriti", "astro", "heritage"]: bad("parity", f"the Profiles, Socials and Scanners pages are {_pp[:20]}")
+for _i in ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"]:
+    if resolve("pers", "pers-profiles/" + _i) != ("pers", _i): bad("parity", f"#2538 the old Media path of {_i} does not forward")
+if resolve("pers", "pers-profiles") != ("pers", "personal"): bad("parity", "#2538 page:pers/pers-profiles does not forward to MySocials")
+if [g["pages"] for g in secs["pers"]["groups"][:3]] != [_pp[:2], _pp[2:16], _pp[16:20]]: bad("parity", "the three first Pers rows differ from the page strip")
 _dd = resolve("pers", "dd")
 if "dd" in _pp or _leaf_chain(_dd[0], _path(*_dd) or [])[-1:] != ["dd-shareholder"]: bad("parity", f"#2050 page:pers/dd does not land on the DD dossier (dd-shareholder): it resolves to {_dd}")
 _hub = json.load(open(os.path.join(app, "data/ui/pers/personal-hub.json"), encoding="utf-8"))
 # #2020 the hub is the embedded portfolio page now; the four pages its tiles opened are entries of that page (the snapshot), with the same targets
 _pf = [e["target"] for e in json.load(open(os.path.join(app, "data/web/personal-portfolio.json"), encoding="utf-8"))["entries"]]
-_tg = [t for t in ["page:pers/pers-profiles", "page:pers/social", "page:pers/trk-health", "page:pers/astro"] if t in _pf]
-if _tg != ["page:pers/pers-profiles", "page:pers/social", "page:pers/trk-health", "page:pers/astro"]: bad("parity", f"personal-hub links {_tg}")
+_tg = [t for t in ["page:pers/personal", "page:pers/social", "page:pers/trk-health", "page:pers/astro"] if t in _pf]
+if _tg != ["page:pers/personal", "page:pers/social", "page:pers/trk-health", "page:pers/astro"]: bad("parity", f"personal-hub links {_tg}")
 if _hub[0].get("url") != "https://diegonmarcos.github.io/mySocials/portfolio.html": bad("parity", "personal-hub does not embed the mySocials portfolio page")
 _so = json.load(open(os.path.join(app, "data/ui/pers/social.json"), encoding="utf-8"))[0]
 if _so.get("url") != "https://diegonmarcos.github.io/mySocials/social.html?nav=profiles": bad("parity", "social does not embed the mySocials social.html https URL")
 # #2013 Refs: Shelf | Vinyl | Bar | Menu | Theater MOVED out of Media into the third Pers group (after Achieves), plus Articles (the GONZO archive); nothing dropped
 _refs = ["shelf", "vinyl", "bar", "menu", "theater", "articles"]
-if [g["id"] for g in secs["pers"]["groups"]] != ["profiles", "achieves", "trackers", "refs", "connect"] or [g["pages"] for g in secs["pers"]["groups"]][3] != _refs: bad("parity", "Pers has no group Refs (shelf vinyl bar menu theater articles) after Achieves and Trackers")
-if [i for i in _refs[:5] if i in [p["id"] for p in secs["pers"]["pages"][1].get("pages", [])]] or any(not os.path.exists(os.path.join(app, "data/ui/pers", i + ".json")) for i in _refs) or any(os.path.exists(os.path.join(app, "data/ui/pers/pers-profiles", i + ".json")) for i in _refs[:5]): bad("parity", "a Refs page is still listed in Media or its file is missing (moved, not copied or dropped)")
+if [g["id"] for g in secs["pers"]["groups"]] != ["profiles", "socials", "scanners", "achieves", "trackers", "refs", "connect"] or [g["pages"] for g in secs["pers"]["groups"]][5] != _refs: bad("parity", "Pers has no group Refs (shelf vinyl bar menu theater articles) after Achieves and Trackers")
+if any(i in secs["pers"]["groups"][1]["pages"] for i in _refs) or any(not os.path.exists(os.path.join(app, "data/ui/pers", i + ".json")) for i in _refs) or os.path.isdir(os.path.join(app, "data/ui/pers/pers-profiles")): bad("parity", "a Refs page is listed in Socials or its file is missing, or the Media folder is back (moved, not copied or dropped)")
 for _i in _refs[:5]:
     if resolve("pers", "pers-profiles/" + _i) != ("pers", _i): bad("parity", f"the old Media path of {_i} does not resolve through ui.renamed")
 _ar = json.load(open(os.path.join(app, "data/ui/pers/articles.json"), encoding="utf-8"))[0]
@@ -407,20 +407,20 @@ SITES = {  # tile -> (page file, the url it embeds)
     "Prof > Leaf.y": ("data/ui/prof/leafy.json", "https://diegonmarcos.github.io/leafy/"),
     "Prof > Nexus.z": ("data/ui/prof/nexus.json", "https://diegonmarcos.github.io/nexus/"),
     "Prof > Stark.x": ("data/ui/prof/stark.json", "https://diegonmarcos.github.io/stark/"),
-    "Pers > Media > Personal": ("data/ui/pers/pers-profiles/personal.json", "https://diegonmarcos.github.io/mySocials/"),
+    "Pers > Media > Personal": ("data/ui/pers/personal.json", "https://diegonmarcos.github.io/mySocials/"),
     "Prof > Profiles > Professional": ("data/ui/prof/prof-professional.json", "https://diegonmarcos.com/"),
     "Prof > Profiles > Portfolio": ("data/ui/prof/prof-portfolio.json", "https://diegonmarcos.github.io/cv_web/"),
     "Prof > Profiles > Developer": ("data/ui/prof/prof-developer.json", "https://github.com/diegonmarcos"),
     "Prof > Profiles > CV": ("data/ui/prof/prof-cv.json", "https://diegonmarcos.github.io/cv_pdf/"),
-    "Pers > Media > ig0": ("data/ui/pers/pers-profiles/ig0.json", "https://diegonmarcos.github.io/mySocials/instagram-diegocnmarcos_.html"),
-    "Pers > Media > ig1": ("data/ui/pers/pers-profiles/ig1.json", "https://diegonmarcos.github.io/mySocials/instagram-diegocmarcos_.html"),
-    "Pers > Media > ig2": ("data/ui/pers/pers-profiles/ig2.json", "https://diegonmarcos.github.io/mySocials/instagram-diegonmarcos.html"),
-    "Pers > Media > face0": ("data/ui/pers/pers-profiles/face0.json", "https://diegonmarcos.github.io/mySocials/facebook-diegonmarcos.html"),
-    "Pers > Media > Pinterest": ("data/ui/pers/pers-profiles/pinterest.json", "https://diegonmarcos.github.io/mySocials/pinterest.html"),
-    "Pers > Media > YouTube": ("data/ui/pers/pers-profiles/youtube.json", "https://diegonmarcos.github.io/mySocials/youtube.html"),
-    "Pers > Media > Tidal": ("data/ui/pers/pers-profiles/tidal.json", "https://diegonmarcos.github.io/mySocials/tidal.html"),
-    "Pers > Media > LinkedIn": ("data/ui/pers/pers-profiles/linkedin.json", "https://diegonmarcos.github.io/mySocials/linkedin.html"),
-    "Pers > Media > Orkut": ("data/ui/pers/pers-profiles/orkut.json", "https://diegonmarcos.github.io/mySocials/orkut.html"),
+    "Pers > Media > ig0": ("data/ui/pers/ig0.json", "https://diegonmarcos.github.io/mySocials/instagram-diegocnmarcos_.html"),
+    "Pers > Media > ig1": ("data/ui/pers/ig1.json", "https://diegonmarcos.github.io/mySocials/instagram-diegocmarcos_.html"),
+    "Pers > Media > ig2": ("data/ui/pers/ig2.json", "https://diegonmarcos.github.io/mySocials/instagram-diegonmarcos.html"),
+    "Pers > Media > face0": ("data/ui/pers/face0.json", "https://diegonmarcos.github.io/mySocials/facebook-diegonmarcos.html"),
+    "Pers > Media > Pinterest": ("data/ui/pers/pinterest.json", "https://diegonmarcos.github.io/mySocials/pinterest.html"),
+    "Pers > Media > YouTube": ("data/ui/pers/youtube.json", "https://diegonmarcos.github.io/mySocials/youtube.html"),
+    "Pers > Media > Tidal": ("data/ui/pers/tidal.json", "https://diegonmarcos.github.io/mySocials/tidal.html"),
+    "Pers > Media > LinkedIn": ("data/ui/pers/linkedin.json", "https://diegonmarcos.github.io/mySocials/linkedin.html"),
+    "Pers > Media > Orkut": ("data/ui/pers/orkut.json", "https://diegonmarcos.github.io/mySocials/orkut.html"),
     "Pers > Astro": ("data/ui/pers/astro.json", "https://diegonmarcos.github.io/myAstro/"),
     "Pers > Prakriti": ("data/ui/pers/prakriti.json", "https://diegonmarcos.github.io/pakriti/"),
         "Lnktree (bottom nav) > Lnktree": ("data/ui/lnktree/lt-lnktree-site.json", "https://linktree.diegonmarcos.com/"),
@@ -549,19 +549,22 @@ mutant parity "a page is dropped from Pers (Astro)" "rm data/ui/pers/astro.json;
 mutant parity "a tile target inside a page changes" "sed -i 's#\"extapp:cloud-account\"#\"extapp:cloud-mail\"#' data/ui/configs/apps.json"
 mutant parity "the Health metric taxonomy loses a metric" "$J \"$BJ;S['pers']['metrics'].pop(0);$W_\""
 mutant parity "the Achieves migration is dropped" "$J \"$BJ;S['pers'].pop('migration');$W_\""
-mutant parity "the ig0 page (the old Instagram content) is dropped" "rm data/ui/pers/pers-profiles/ig0.json; $J \"$BJ;S['pers']['pages'][1]['pages'].pop(1);$W_\""
+mutant parity "the ig0 page (the old Instagram content) is dropped" "rm data/ui/pers/ig0.json; $J \"$BJ;S['pers']['pages']=[p for p in S['pers']['pages'] if p['id']!='ig0'];$W_\""
 mutant parity "a moved page is left behind as a copy in the old folder" "mkdir -p data/ui/health && cp data/ui/pers/trackers-top/trk-health/trackers/tracked.json data/ui/health/tracked.json"
 mutant parity "a page is silently relabelled" "$J \"$BJ;[d.update(label='Moods') for d in S['pers']['details'] if d['id']=='hr'];$W_\""
 mutant parity "the removed Prof > More folder is back (#1937)" "mkdir -p data/ui/prof/prof-profiles && echo '[]' > data/ui/prof/prof-profiles/work.json"
+mutant parity "#2538 the scanners row loses BioMed" "$J \"$BJ;S['pers']['groups'][2]['pages'].remove('biomed');$W_\""
+mutant parity "#2538 a former Media path no longer forwards" "$J \"$BJ;U['renamed']['pages'].pop('pers/pers-profiles/dms');$W_\""
+mutant parity "#2538 the SuperApp Me-Pers target no longer forwards" "$J \"$BJ;U['renamed']['pages'].pop('pers/pers-profiles');$W_\""
 # renamed
 mutant renamed "an old page has no rename entry" "$J \"$BJ;U['renamed']['pages'].pop('health/home');$W_\""
 mutant renamed "a rename names a page that does not exist" "$J \"$BJ;U['renamed']['pages']['health/home']='pers/nope';$W_\""
 mutant renamed "the old Instagram tab id no longer resolves" "$J \"$BJ;U['renamed']['pages'].pop('pers/instagram');$W_\""
 mutant renamed "the old Instagram tab id no longer resolves" "$J \"$BJ;U['renamed']['pages'].pop('pers/instagram');$W_\""
-mutant tree "a Pers Media tab (Orkut) is dropped" "rm data/ui/pers/pers-profiles/orkut.json; $J \"$BJ;S['pers']['pages'][1]['pages'].pop();$W_\""
-mutant parity "the Refs group is dropped" "$J \"$BJ;S['pers']['groups'].pop(2);$W_\""
-mutant parity "Articles is dropped from Refs" "$J \"$BJ;S['pers']['groups'][3]['pages'].pop();$W_\""
-mutant parity "a moved page (Shelf) is copied back into the old Media folder" "cp data/ui/pers/shelf.json data/ui/pers/pers-profiles/shelf.json"
+mutant tree "a Pers Media tab (Orkut) is dropped" "rm data/ui/pers/orkut.json; $J \"$BJ;S['pers']['pages']=[p for p in S['pers']['pages'] if p['id']!='orkut'];$W_\""
+mutant parity "the Refs group is dropped" "$J \"$BJ;S['pers']['groups'].pop(5);$W_\""
+mutant parity "Articles is dropped from Refs" "$J \"$BJ;S['pers']['groups'][5]['pages'].pop();$W_\""
+mutant parity "a moved page (Shelf) is copied back into the old Media folder" "mkdir -p data/ui/pers/pers-profiles && cp data/ui/pers/shelf.json data/ui/pers/pers-profiles/shelf.json"
 mutant parity "Articles embeds another page" "sed -i 's#mySocials/articles.html#mySocials/shelf.html#' data/ui/pers/articles.json"
 mutant parity "the old Media path of Theater no longer resolves" "$J \"$BJ;U['renamed']['pages'].pop('pers/pers-profiles/theater');$W_\""
 mutant renamed "the section alias is gone" "$J \"$BJ;U['renamed']['sections'].pop('health');$W_\""
@@ -589,7 +592,7 @@ mutant urls "the Lnktree bottom-nav page loses its default URL" "sed -i 's#https
 mutant parity "a Lnktree bottom-nav page file is emptied (an area tree)" "echo '[]' > data/ui/lnktree/lt-area-cg.json"
 mutant tree "the page cache covers only Lnktree" "$J \"$BJ;U['lnktree_cache']['sections']=['lnktree'];$W_\""
 # urls
-mutant urls "Pers > Personal opens another site" "sed -i 's#https://diegonmarcos.github.io/mySocials/#https://example.com/#' data/ui/pers/pers-profiles/personal.json"
+mutant urls "Pers > Personal opens another site" "sed -i 's#https://diegonmarcos.github.io/mySocials/#https://example.com/#' data/ui/pers/personal.json"
 mutant urls "a Proj leaf embeds another site" "sed -i 's#https://diegonmarcos.github.io/galaxy/#https://example.com/#' data/ui/lnktree/pj-cg/pj-cg-omniverse.json"
 mutant tree "a Proj leaf is dropped (42 Dev)" "rm data/ui/lnktree/pj-lecole42/pj-lecole42-dev.json; $J \"$BJ;[g['pages'].pop() for p in [x for x in S['lnktree']['pages'] if x['id']=='pj-lecole42'] for g in [p]];$W_\""
 mutant tree "Lnktree opens on Home, not the site" "$J \"$BJ;p=S['lnktree']['pages'];p.append(p.pop(0));$W_\""

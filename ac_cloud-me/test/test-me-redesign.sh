@@ -117,10 +117,10 @@ ACH_TABS = ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]
 # #1976 Pers is two rows (groups): Profiles = Media, Health, Astro, DD; Achieves (was Personal Archives) = the Achieves tabs; Study and Work stay under Prof > Profiles
 _exp = secs.get("pers", {})
 _sub = {p["id"]: p for p in _exp.get("pages", [])}
-if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "pers-profiles", "social", "astro", "prakriti", "heritage"] + ACH_TABS + ["trk-nav", "trk-health", "trk-money", "trk-media", "shelf", "vinyl", "bar", "menu", "theater", "articles"] + ["pers-vcard-personal", "pers-id-es", "pers-id-br"] or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Achieves", "Trackers", "Refs", "Connect"] or \
-   [g["pages"] for g in _exp.get("groups", []) if g["id"] in ("profiles", "connect")] != [["personal-hub", "pers-profiles", "social", "astro", "prakriti", "heritage"], ["pers-vcard-personal", "pers-id-es", "pers-id-br"]]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes
+if [p["id"] for p in _exp.get("pages", [])] != ["personal-hub", "pers-cards", "personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms", "social", "biomed", "prakriti", "astro", "heritage"] + ACH_TABS + ["trk-nav", "trk-health", "trk-money", "trk-media", "shelf", "vinyl", "bar", "menu", "theater", "articles"] + ["pers-vcard-personal", "pers-id-es", "pers-id-br"] or [g["label"] for g in _exp.get("groups", [])] != ["Profiles", "Socials", "Scanners", "Achieves", "Trackers", "Refs", "Connect"] or \
+   [g["pages"] for g in _exp.get("groups", []) if g["id"] in ("profiles", "connect")] != [["personal-hub", "pers-cards"], ["pers-vcard-personal", "pers-id-es", "pers-id-br"]]:   # #2048 Connect = VCard Personal | DMs | Websites | QR Codes
     # #2022 a fourth row Connect after Refs holds DMs (moved out of Profiles, page id kept)
-    bad("achieves", "Pers is not the rows Profiles (Personal, Media, Social, Astro, Prakriti; #2050 DD moved to Buro, #2089 Health moved to Trackers), Achieves (the seven tabs), Trackers, Refs and Connect (DMs) (#2022)")
+    bad("achieves", "Pers is not the rows Profiles (Personal, Personal Cards), Socials, Scanners (#2538; #2050 DD moved to Buro, #2089 Health moved to Trackers), Achieves (the seven tabs), Trackers, Refs and Connect (DMs) (#2022)")
 if "study" in secs or "achieves" in secs or "experiences" in secs:
     bad("achieves", "Study, Achieves or Experiences is still a section of its own")
 _ach = [g for g in _exp.get("groups", []) if g["id"] == "achieves"]
@@ -232,13 +232,13 @@ if "proj" in secs or [p["id"] for p in _pj.get("pages", [])] != _PJ:
     bad("pages", "Proj pages are not Home, Unix, CG, Capital, Hardtech, Wiki, Projects, 42 (#1914)")
 if ui.get("default_section") != "lnktree" or (_lt.get("pages") or [{}])[0].get("id") != "lt-lnktree-site" or (_pj.get("pages") or [{}])[0].get("id") != "pj-home":
     bad("pages", "the app does not open on Lnktree, the Lnktree entry on its Lnktree site, or Proj on its Home (#1914)")
-_pr = {p["id"]: p for p in _sub.get("pers-profiles", {}).get("pages", [])}
-if list(_pr) != ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"] or any(p.get("pages") for p in _pr.values()):
-    bad("pages", "Pers > Media is not ONE flat strip every mySocials page in the site order (#1913, #1976)")
+_pr = [g["pages"] for g in _exp.get("groups", []) if g["id"] == "socials"]
+if _pr != [["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms", "social"]] or "pers-profiles" in _sub or any(_sub.get(i, {}).get("pages") for i in (_pr or [[]])[0]):
+    bad("pages", "Pers > Socials is not every mySocials page in the site order, then Social, with Media dissolved (#1913, #1976, #2538)")
 _hl = [d for d in _exp.get("details", []) if d["tab"] == "trk-health"]   # #2403 Health is ONE page, Pers > Trackers > Health; its former subpages are its sections
 if "trk-health" not in _sub or list(dict.fromkeys(d["group"] for d in _hl)) != ["Trackers", "Plan", "Performance"] or len(_hl) != 21:
     bad("pages", "Pers > Trackers > Health is not Trackers, Plan, Performance with every former page as a section")
-for _pid, _u, _rel in (("leafy", "https://diegonmarcos.github.io/leafy/", "prof/leafy"), ("nexus", "https://diegonmarcos.github.io/nexus/", "prof/nexus"), ("stark", "https://diegonmarcos.github.io/stark/", "prof/stark"), ("astro", "https://diegonmarcos.github.io/myAstro/", "pers/astro"), ("prakriti", "https://diegonmarcos.github.io/pakriti/", "pers/prakriti"), ("personal", "https://diegonmarcos.github.io/mySocials/", "pers/pers-profiles/personal"), ("lt-lnktree-site", "https://linktree.diegonmarcos.com/", "lnktree/lt-lnktree-site")):
+for _pid, _u, _rel in (("leafy", "https://diegonmarcos.github.io/leafy/", "prof/leafy"), ("nexus", "https://diegonmarcos.github.io/nexus/", "prof/nexus"), ("stark", "https://diegonmarcos.github.io/stark/", "prof/stark"), ("astro", "https://diegonmarcos.github.io/myAstro/", "pers/astro"), ("prakriti", "https://diegonmarcos.github.io/pakriti/", "pers/prakriti"), ("personal", "https://diegonmarcos.github.io/mySocials/", "pers/personal"), ("lt-lnktree-site", "https://linktree.diegonmarcos.com/", "lnktree/lt-lnktree-site")):
     _f = os.path.join(app, f"data/ui/{_rel}.json")
     _b = json.load(open(_f, encoding="utf-8")) if os.path.exists(_f) else []
     if len(_b) != 1 or _b[0].get("id") != "web" or _b[0].get("url") != _u:
@@ -269,7 +269,7 @@ if [p["id"] for p in secs.get("tasks", {}).get("pages", [])] != ["roadmaps", "ba
 # both drawing the mysocials web pages; Tasks stays declared off the bar with every page, so nothing is dropped.
 if "socials" in secs or "socials" in ui.get("bottom_nav", []) or os.path.isdir(os.path.join(app, "data/ui/socials")):
     bad("pages", "the Socials section is declared again (it is Proj; its two tabs live in Prof and Pers)")
-for _pg, _url, _rel in (("ig0", "https://diegonmarcos.github.io/mySocials/instagram-diegocnmarcos_.html", "pers/pers-profiles/ig0"),):
+for _pg, _url, _rel in (("ig0", "https://diegonmarcos.github.io/mySocials/instagram-diegocnmarcos_.html", "pers/ig0"),):
     _sf = os.path.join(app, f"data/ui/{_rel}.json")
     _sj = json.load(open(_sf, encoding="utf-8")) if os.path.exists(_sf) else [{}]
     if _sj[0].get("kind") != "fragment" or _sj[0].get("id") != "web" or _sj[0].get("url") != _url:
@@ -544,7 +544,7 @@ mutant settings "the top bar loses its inline actions" "sed -i 's/inlineActions 
 mutant account "the Account launch tab comes back (#2536)" "python3 -c \"import json;d=json.load(open('build.json'));[s['pages'].append({'id':'account','label':'Account','action':'extapp:cloud-account'}) for s in d['ui']['sections'] if s['id']=='id'];json.dump(d,open('build.json','w'))\""
 mutant pages "the Home section is back" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['sections'].append({'id':'home','label':'Home','pages':[]});json.dump(d,open('build.json','w'))\""
 mutant pages "Backlogs dropped from Tasks" "python3 -c \"import json;d=json.load(open('build.json'));[s['pages'].pop() for s in d['ui']['sections'] if s['id']=='tasks'];json.dump(d,open('build.json','w'))\""
-mutant pages "Instagram dropped from Pers Profiles" "python3 -c \"import json;d=json.load(open('build.json'));[s['pages'][1]['pages'].pop(1) for s in d['ui']['sections'] if s['id']=='pers'];json.dump(d,open('build.json','w'))\""
+mutant pages "Instagram dropped from Pers Socials" "python3 -c \"import json;d=json.load(open('build.json'));[g['pages'].remove('ig0') for s in d['ui']['sections'] if s['id']=='pers' for g in s['groups'] if g['id']=='socials'];json.dump(d,open('build.json','w'))\""
 
 mutant pages "Tasks section dropped with the bar slot" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['sections']=[s for s in d['ui']['sections'] if s['id']!='tasks'];json.dump(d,open('build.json','w'))\""
 mutant pages "the Duties section comes back" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['sections'].append({'id':'duties','label':'Duties','pages':[]});json.dump(d,open('build.json','w'))\""

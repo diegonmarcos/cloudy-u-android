@@ -1,0 +1,52 @@
+[
+  {
+    "kind": "fragment",
+    "id": "pers_cards",
+    "_doc": "#2538 Pers > Profiles > Personal Cards (PersCardsScreen.kt): dark A4 pages of personal track records, and the same pages as one standalone HTML file. Values come from data/web/personal-portfolio.json (the published mySocials data) and the phone's own ledgers; a private ledger with no record shows its `mock` text. This block declares the layout's words: which page is which row, never a private value. A row's `seen` is public, web, device or new.",
+    "name": "Diego",
+    "subtitle": "Personal track record",
+    "meta": ["Cloud Me · Pers", "Personal Cards"],
+    "footer": "Diego · Personal Cards",
+    "source": "Source: the mySocials portfolio data and the private datasets on the phone · mock values marked",
+    "socials": {"title": "Socials", "hue": "#b9a2ff", "head": ["Page", "Handle", "Count", ""], "rows": [
+      {"id": "personal", "name": "MySocials", "handle": "home · every era"},
+      {"id": "story", "name": "Story", "handle": "social.html"},
+      {"id": "ig0", "small": "ig0"},
+      {"id": "ig1", "small": "ig1"},
+      {"id": "ig2", "small": "ig2"},
+      {"id": "face0", "small": "face0"},
+      {"id": "pinterest", "small": "pinterest"},
+      {"id": "youtube", "small": "youtube"},
+      {"id": "tidal", "small": "tidal"},
+      {"id": "linkedin", "small": "linkedin"},
+      {"id": "orkut", "name": "Orkut", "handle": "archive"},
+      {"id": "icq", "name": "ICQ", "handle": "archive"},
+      {"id": "dms", "name": "DMs", "handle": "every channel · QR"},
+      {"id": "social", "name": "Social", "handle": "photos · prompts"}
+    ]},
+    "scanners": {"title": "Scanners", "hue": "#ff8fb1", "head": ["Scanner", "What it reads", "Source", ""], "rows": [
+      {"id": "biomed", "name": "BioMed", "reads": "biomedical profile scan", "source": "new page", "seen": "new"},
+      {"id": "prakriti", "name": "Prakriti", "reads": "Rogi Pariksha Patrika · Ayurvedic clinical profile", "source": "pakriti", "seen": "web"},
+      {"id": "astro", "name": "Astro", "reads": "the sky, as it was and as it is", "source": "myAstro", "seen": "web"},
+      {"id": "heritage", "name": "Heritage", "reads": "family tree · Tree · Fan · JSON", "source": "myheritage", "seen": "public"}
+    ]},
+    "achieves": {"title": "Achieves", "hue": "#79e2c0", "head": ["Ledger", "Line", "Record", ""], "note": "Private ledgers show a mock record until the phone syncs the real one.", "rows": [
+      {"id": "geo"},
+      {"id": "endurance", "mock": "N done · N to do", "real": "{done} done · {todo} to do"},
+      {"id": "growth", "mock": "N goals · N met", "real": "{total} goals · {done} met"},
+      {"id": "community", "mock": "N circles · N events", "real": "{done} done · {todo} to do"},
+      {"id": "by30", "mock": "N of N goals", "real": "{done} of {total} goals"},
+      {"id": "by40", "mock": "N of N goals", "real": "{done} of {total} goals"},
+      {"id": "by50", "mock": "N of N goals", "real": "{done} of {total} goals"}
+    ]},
+    "trackers": {"title": "Trackers", "hue": "#7fd1ff", "head": ["Tracker", "Line", "Record", ""], "rows": [
+      {"id": "trk-nav", "mock": "N trips · N places"},
+      {"id": "trk-health", "mock": "plan · N records"},
+      {"id": "trk-money", "mock": "N months · N statements"},
+      {"id": "trk-media", "mock": "N photos · N videos"}
+    ]},
+    "refs": {"title": "Refs", "hue": "#f3b765", "rows": ["shelf", "vinyl", "bar", "menu", "theater", "articles"]},
+    "connect": {"title": "Connect", "rows": ["pers-vcard-personal", "pers-id-es", "pers-id-br", "dms-top", "pers-websites", "pers-qrcode"]},
+    "not_listed": ["personal-hub", "pers-cards", "dd"]
+  }
+]

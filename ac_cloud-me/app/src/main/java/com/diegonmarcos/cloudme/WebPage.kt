@@ -431,7 +431,9 @@ object WebNav {
     /** [target] itself when it is `page:<section>/<page>` and [exists] says the declared nav holds that page; null for everything else. */
     fun resolve(target: String?, exists: (section: String, page: String) -> Boolean): String? {
         val m = TARGET.matchEntire(target ?: return null) ?: return null
-        return if (exists(m.groupValues[1], m.groupValues[2])) target else null
+        // #2538 a page that moved (an older cached portfolio page still asks for it) is forwarded to where it is now
+        val (section, page) = LegacyRoutes.resolve(m.groupValues[1], m.groupValues[2])
+        return if (page != null && exists(section, page)) "page:$section/$page" else null
     }
 }
 

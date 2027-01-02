@@ -17,6 +17,8 @@ class WebNav2020Test {
     private val exists = { s: String, p: String -> "$s/$p" in nav }
     private val sites = listOf("https://site.example/mySocials/", "https://tree.example/")
 
+    @org.junit.Before fun `no renames left over from another test`() = LegacyRoutes.install(LegacyRoutes.Renamed.EMPTY)
+
     @Test fun `the declared site origins may ask`() {
         assertTrue(WebNav.allowedOrigin("https://site.example/mySocials/portfolio.html?embed=1", sites))
         assertTrue(WebNav.allowedOrigin("https://tree.example/vcard-personal.html", sites))
@@ -47,6 +49,11 @@ class WebNav2020Test {
     @Test fun `a declared page target is forwarded as it is`() {
         assertEquals("page:pers/health", WebNav.resolve("page:pers/health", exists))
         assertEquals("page:pers/by30", WebNav.resolve("page:pers/by30", exists))
+    }
+
+    @Test fun `a target that moved is forwarded to where it is now`() {
+        LegacyRoutes.install(LegacyRoutes.Renamed(emptyMap(), mapOf("pers/pers-profiles" to "pers/health")))
+        try { assertEquals("page:pers/health", WebNav.resolve("page:pers/pers-profiles", exists)) } finally { LegacyRoutes.install(LegacyRoutes.Renamed.EMPTY) }
     }
 
     @Test fun `a target the declared nav does not hold is dropped`() {

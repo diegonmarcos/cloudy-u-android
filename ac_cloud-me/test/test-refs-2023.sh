@@ -125,7 +125,7 @@ mut R2 "Menu's page file is an empty stack" "${PG}d=[];$WP"
 mut R2 "Menu's page file is gone (left under the old Media folder)" 'import os,sys;os.remove(sys.argv[1]+"/data/ui/pers/menu.json")'
 mut R2 "Theater's fragment is not the web page" 'import json,sys;p=sys.argv[1]+"/data/ui/pers/theater.json";d=json.load(open(p));d[0]["id"]="list";json.dump(d,open(p,"w"))'
 mut R1 "Menu is dropped from the Refs row" "${BJ}[g for g in P['groups'] if g['label']=='Refs'][0]['pages'].remove('menu');$WP"
-mut R1 "Menu moves back under Media" "${BJ}m=[x for x in P['pages'] if x['id']=='menu'][0];P['pages'].remove(m);[x for x in P['pages'] if x['id']=='pers-profiles'][0]['pages'].append(m);$WP"
+mut R1 "Menu moves back under a social page" "${BJ}m=[x for x in P['pages'] if x['id']=='menu'][0];P['pages'].remove(m);[x for x in P['pages'] if x['id']=='personal'][0].setdefault('pages',[]).append(m);$WP"
 mut R3 "Articles is opted out of the page cache" "${BJ}C['exclude_pages'].append('articles');$WP"
 mut R3 "Bar loses its me-links entry" 'import json,sys;p=sys.argv[1]+"/data/web/me-links.json";d=json.load(open(p,encoding="utf-8"));d["entries"]=[e for e in d["entries"] if e.get("path")!=["bar"]];json.dump(d,open(p,"w",encoding="utf-8"))'
 mut R4 "the embed rule is removed" "${BJ}C.pop('embed_query');$WP"

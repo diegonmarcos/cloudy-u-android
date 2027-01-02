@@ -31,7 +31,7 @@
    "unmeasurable": []
   },
   "personal": {
-   "path": "data/ui/pers/pers-profiles/personal.json",
+   "path": "data/ui/pers/personal.json",
    "url": "https://diegonmarcos.github.io/mySocials/?embed=1",
    "files": 1940,
    "bytes": 1297443955,
@@ -59,7 +59,7 @@
    ]
   },
   "story": {
-   "path": "data/ui/pers/pers-profiles/story.json",
+   "path": "data/ui/pers/story.json",
    "url": "https://diegonmarcos.github.io/mySocials/social.html?embed=1",
    "files": 2,
    "bytes": 7461,
@@ -78,7 +78,7 @@
    "unmeasurable": []
   },
   "ig0": {
-   "path": "data/ui/pers/pers-profiles/ig0.json",
+   "path": "data/ui/pers/ig0.json",
    "url": "https://diegonmarcos.github.io/mySocials/instagram-diegocnmarcos_.html?embed=1",
    "files": 1730,
    "bytes": 1233364873,
@@ -97,7 +97,7 @@
    "unmeasurable": []
   },
   "ig1": {
-   "path": "data/ui/pers/pers-profiles/ig1.json",
+   "path": "data/ui/pers/ig1.json",
    "url": "https://diegonmarcos.github.io/mySocials/instagram-diegocmarcos_.html?embed=1",
    "files": 1730,
    "bytes": 1233364873,
@@ -116,7 +116,7 @@
    "unmeasurable": []
   },
   "ig2": {
-   "path": "data/ui/pers/pers-profiles/ig2.json",
+   "path": "data/ui/pers/ig2.json",
    "url": "https://diegonmarcos.github.io/mySocials/instagram-diegonmarcos.html?embed=1",
    "files": 1730,
    "bytes": 1233364873,
@@ -135,7 +135,7 @@
    "unmeasurable": []
   },
   "face0": {
-   "path": "data/ui/pers/pers-profiles/face0.json",
+   "path": "data/ui/pers/face0.json",
    "url": "https://diegonmarcos.github.io/mySocials/facebook-diegonmarcos.html?embed=1",
    "files": 1939,
    "bytes": 1297417266,
@@ -163,7 +163,7 @@
    ]
   },
   "pinterest": {
-   "path": "data/ui/pers/pers-profiles/pinterest.json",
+   "path": "data/ui/pers/pinterest.json",
    "url": "https://diegonmarcos.github.io/mySocials/pinterest.html?embed=1",
    "files": 1730,
    "bytes": 1233353662,
@@ -182,7 +182,7 @@
    "unmeasurable": []
   },
   "youtube": {
-   "path": "data/ui/pers/pers-profiles/youtube.json",
+   "path": "data/ui/pers/youtube.json",
    "url": "https://diegonmarcos.github.io/mySocials/youtube.html?embed=1",
    "files": 1730,
    "bytes": 1233353272,
@@ -201,7 +201,7 @@
    "unmeasurable": []
   },
   "tidal": {
-   "path": "data/ui/pers/pers-profiles/tidal.json",
+   "path": "data/ui/pers/tidal.json",
    "url": "https://diegonmarcos.github.io/mySocials/tidal.html?embed=1",
    "files": 1730,
    "bytes": 1233358928,
@@ -220,7 +220,7 @@
    "unmeasurable": []
   },
   "linkedin": {
-   "path": "data/ui/pers/pers-profiles/linkedin.json",
+   "path": "data/ui/pers/linkedin.json",
    "url": "https://diegonmarcos.github.io/mySocials/linkedin.html?embed=1",
    "files": 1730,
    "bytes": 1233360969,
@@ -239,7 +239,7 @@
    "unmeasurable": []
   },
   "orkut": {
-   "path": "data/ui/pers/pers-profiles/orkut.json",
+   "path": "data/ui/pers/orkut.json",
    "url": "https://diegonmarcos.github.io/mySocials/orkut.html?embed=1",
    "files": 1730,
    "bytes": 1233358373,
@@ -258,7 +258,7 @@
    "unmeasurable": []
   },
   "icq": {
-   "path": "data/ui/pers/pers-profiles/icq.json",
+   "path": "data/ui/pers/icq.json",
    "url": "https://diegonmarcos.github.io/mySocials/icq.html?embed=1",
    "files": 1730,
    "bytes": 1233355546,
@@ -277,7 +277,7 @@
    "unmeasurable": []
   },
   "dms": {
-   "path": "data/ui/pers/pers-profiles/dms.json",
+   "path": "data/ui/pers/dms.json",
    "url": "https://diegonmarcos.github.io/mySocials/dms.html?embed=1",
    "files": 9,
    "bytes": 1502580,
