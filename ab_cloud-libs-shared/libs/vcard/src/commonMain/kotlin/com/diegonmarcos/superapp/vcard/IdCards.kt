@@ -206,7 +206,7 @@ private fun DrawScope.guilloche(color: Color) {
     }
 }
 
-/** eu, es, de, br and sp (the city of São Paulo, without its arms: no coat of arms is drawn on these cards). */
+/** eu, es, de, br and sp (the State of São Paulo, as the approved v4 mock draws it; no coat of arms is drawn on these cards). */
 @Composable
 private fun Flag(code: String, small: Boolean) {
     Box(Modifier.size(if (small) DpSize(18.dp, 10.8.dp) else DpSize(27.dp, 18.dp)).clip(RoundedCornerShape(2.dp)).semantics { contentDescription = "Flag $code" }.testTag("idcard:flag:$code"), contentAlignment = Alignment.Center) {
@@ -230,11 +230,15 @@ private fun Flag(code: String, small: Boolean) {
                     drawCircle(Color(0xFF002776), h * 0.22f)
                 }
                 "sp" -> {
-                    band(0xFFFFFFFF, 0f, 1f)
-                    band(0xFFC8102E, 0.4f, 0.2f)
-                    drawRect(Color(0xFFC8102E), Offset(w / 2 - h * 0.1f, 0f), Size(h * 0.2f, h))
-                    drawCircle(Color.White, h * 0.28f)
-                    drawCircle(Color(0xFFC8102E), h * 0.28f, style = Stroke(h * 0.06f))
+                    // the approved v4 mock's flag of the State of São Paulo: thirteen stripes from black, the red canton, its white disc ringed blue
+                    for (i in 0 until 13) band(if (i % 2 == 0) 0xFF000000 else 0xFFFFFFFF, i / 13f, 1f / 13)
+                    val cw = w * 0.46f
+                    val ch = h * 0.538f
+                    drawRect(Color(0xFFE01E2B), Offset.Zero, Size(cw, ch))
+                    val r = cw * 0.28f
+                    val centre = Offset(cw * 0.5f, ch * 0.14f + r)
+                    drawCircle(Color.White, r, centre)
+                    drawCircle(Color(0xFF002776), r - w * 0.02f, centre, style = Stroke(w * 0.04f))
                 }
             }
         }

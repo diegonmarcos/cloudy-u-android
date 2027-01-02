@@ -6,8 +6,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -329,6 +331,20 @@ class IdCard2515Test {
                 card(id).identity!!.back.single { it.title.startsWith("VIS") }.fields.map { it.label to it.value },
             )
         }
+    }
+
+    @Config(qualifiers = "+xxxhdpi")   // four pixels a dp: each of the thirteen stripes is several pixels tall
+    @Test fun `the Sao Paulo flag is the state flag of the approved mock - stripes from black, a red canton with a white disc`() {
+        val card = card("id-br")
+        compose.setContent { Column(Modifier.verticalScroll(rememberScrollState())) { VCardView(card) } }
+        val px = compose.onNodeWithTag("idcard:flag:sp", useUnmergedTree = true).captureToImage().toPixelMap()
+        fun at(x: Float, y: Float) = px[(x * (px.width - 1)).toInt(), (y * (px.height - 1)).toInt()]
+        fun near(c: androidx.compose.ui.graphics.Color, r: Float, g: Float, b: Float) = kotlin.math.abs(c.red - r) + kotlin.math.abs(c.green - g) + kotlin.math.abs(c.blue - b) < 0.25f
+        assertTrue("canton corner is red", near(at(0.03f, 0.03f), 0xE0 / 255f, 0x1E / 255f, 0x2B / 255f))
+        assertTrue("disc centre is white", near(at(0.23f, 0.27f), 1f, 1f, 1f))
+        assertTrue("first stripe is black", near(at(0.97f, 1.5f / 26), 0f, 0f, 0f))
+        assertTrue("second stripe is white", near(at(0.97f, 3f / 26), 1f, 1f, 1f))
+        assertTrue("last stripe is black", near(at(0.5f, 0.985f), 0f, 0f, 0f))
     }
 
     @Test fun `the residence flag shows only when it differs from the citizenship`() {
