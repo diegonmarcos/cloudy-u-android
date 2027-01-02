@@ -47,6 +47,8 @@ private class PageDoor(private val platform: AppPlatform) : BrowserDoor {
     override fun setSecret(name: String, value: String) { if (value.isBlank()) secrets.remove(name) else secrets.putString(name, value) }
     override fun doc(name: String): String = platform.docs.require(name)
     override fun open(url: String) { if (platform.actions.openUrl(url) is ActionResult.Unavailable) return }
+    override fun share(title: String, url: String) { platform.actions.share(url, title) }
+    override fun copy(text: String) { platform.actions.copy("link", text) }
     override fun now(): Long = FleetClock.nowMs()
 
     @OptIn(ExperimentalEncodingApi::class)

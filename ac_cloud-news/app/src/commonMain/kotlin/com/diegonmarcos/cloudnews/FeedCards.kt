@@ -80,8 +80,9 @@ private fun stampOf(s: Swipe): String = when (s) {
 class CalendarRequest(val article: GdeltArticle, val then: () -> Unit)
 
 @Composable
-fun CardsView(state: FeedState, actions: FeedActions, images: Boolean, colors: NewsColors, onCalendar: (CalendarRequest) -> Unit) {
-    val total = state.items.size
+fun CardsView(state: FeedState, actions: FeedActions, images: Boolean, colors: NewsColors, onOpen: (GdeltArticle) -> Unit, onCalendar: (CalendarRequest) -> Unit) {
+    val items = state.shown(actions.host.now())
+    val total = items.size
     if (total == 0) {
         Quiet(if (state.busy) FeedText.LOADING else FeedText.EMPTY_SETTLED, colors)
         return
@@ -95,18 +96,20 @@ fun CardsView(state: FeedState, actions: FeedActions, images: Boolean, colors: N
         }
         return
     }
-    val a = state.items[state.cardIndex]
+    val a = items[state.cardIndex]
     Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
         Text(
             "${state.cardIndex + 1} of $total", Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp),
             color = colors.textMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
         )
-        key(a.url) { Card(a, state, actions, images, colors, onCalendar) }
+        key(a.url) { Card(a, state, actions, images, colors, onOpen, onCalendar) }
     }
 }
 
 @Composable
-private fun Card(a: GdeltArticle, state: FeedState, actions: FeedActions, images: Boolean, colors: NewsColors, onCalendar: (CalendarRequest) -> Unit) {
+private fun Card(
+    a: GdeltArticle, state: FeedState, actions: FeedActions, images: Boolean, colors: NewsColors, onOpen: (GdeltArticle) -> Unit, onCalendar: (CalendarRequest) -> Unit,
+) {
     val scope = rememberCoroutineScope()
     val offset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     var pull by remember { mutableStateOf<Swipe?>(null) }
@@ -179,7 +182,7 @@ private fun Card(a: GdeltArticle, state: FeedState, actions: FeedActions, images
                 }
             },
     ) {
-        CardBody(a, state, actions, images, colors, ::decide)
+        CardBody(a, state, actions, images, colors, { onOpen(a) }, ::decide)
         pull?.let {
             Text(
                 stampOf(it).uppercase(),
@@ -193,10 +196,10 @@ private fun Card(a: GdeltArticle, state: FeedState, actions: FeedActions, images
 
 /** The card's picture, source, headline, tone and age, and one button per gesture. */
 @Composable
-private fun CardBody(a: GdeltArticle, state: FeedState, actions: FeedActions, images: Boolean, colors: NewsColors, decide: (Swipe) -> Unit) {
+private fun CardBody(a: GdeltArticle, state: FeedState, actions: FeedActions, images: Boolean, colors: NewsColors, onOpen: () -> Unit, decide: (Swipe) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         if (images && a.socialimage.isNotEmpty()) ArticlePicture(a, actions.host, Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(colors.surfaceStrong))
-        Column(Modifier.weight(1f).fillMaxWidth().clickable { actions.openArticle(a.url) }.padding(22.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().clickable(onClick = onOpen).padding(22.dp)) {
             Text(a.domain.uppercase(), color = colors.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text(a.title, Modifier.padding(top = 10.dp), color = colors.text, fontSize = 21.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold)
             Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

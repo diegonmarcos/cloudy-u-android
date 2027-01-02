@@ -229,26 +229,34 @@
   },
   "ui": {
     "_doc": "#1164 THE navigation declaration (libs:bottomnav NavDecl) of the shell (NewsShell): ui.bottom_nav is the shared bottom nav, each section is one Compose tab. The first row (Profile top-right opens Cloud Account) and the scroll-collapse are the shared libs'.",
-    "bottom_nav": [
-      "media",
-      "events",
-      "feed",
-      "saved",
-      "configs"
-    ],
+    "bottom_nav": ["feed", "media", "topics", "events", "research", "digest", "saved"],
     "default_section": "feed",
     "configs_ui": ["nav_ui"],
     "sections": [
+      {
+        "id": "feed",
+        "label": "News",
+        "icon": "rss_feed",
+        "pages": [
+          {"id": "papers", "label": "Papers", "icon": "feed"},
+          {"id": "gdelt", "label": "GDELT", "icon": "public"},
+          {"id": "sentiment", "label": "Sentiment", "icon": "insights"}
+        ]
+      },
       {
         "id": "media",
         "label": "Media",
         "icon": "play_circle",
         "pages": [
-          {
-            "id": "media",
-            "label": "Media",
-            "icon": "play_circle"
-          }
+          {"id": "media", "label": "Media", "icon": "play_circle"}
+        ]
+      },
+      {
+        "id": "topics",
+        "label": "Topics",
+        "icon": "label",
+        "pages": [
+          {"id": "topics", "label": "Topics", "icon": "label"}
         ]
       },
       {
@@ -256,23 +264,23 @@
         "label": "Events",
         "icon": "event",
         "pages": [
-          {
-            "id": "events",
-            "label": "Events",
-            "icon": "event"
-          }
+          {"id": "events", "label": "Events", "icon": "event"}
         ]
       },
       {
-        "id": "feed",
-        "label": "News",
-        "icon": "rss_feed",
+        "id": "research",
+        "label": "Research",
+        "icon": "trending_up",
         "pages": [
-          {
-            "id": "feed",
-            "label": "News",
-            "icon": "rss_feed"
-          }
+          {"id": "research", "label": "Research", "icon": "trending_up"}
+        ]
+      },
+      {
+        "id": "digest",
+        "label": "Digest",
+        "icon": "mail",
+        "pages": [
+          {"id": "digest", "label": "Digest", "icon": "mail"}
         ]
       },
       {
@@ -280,11 +288,7 @@
         "label": "Saved",
         "icon": "bookmark",
         "pages": [
-          {
-            "id": "saved",
-            "label": "Saved",
-            "icon": "bookmark"
-          }
+          {"id": "saved", "label": "Saved", "icon": "bookmark"}
         ]
       },
       {
@@ -374,26 +378,14 @@
         "Rolling topic summaries"
       ],
       "screens": [
-        {
-          "name": "Media",
-          "what": "Articles by outlet."
-        },
-        {
-          "name": "Events",
-          "what": "Events by topic."
-        },
-        {
-          "name": "News",
-          "what": "The topic feeds."
-        },
-        {
-          "name": "Saved",
-          "what": "Saved articles."
-        },
-        {
-          "name": "Configs",
-          "what": "Topics and sources."
-        }
+        {"name": "News", "what": "Papers (direct RSS sources), GDELT (the wire with its scores) and Sentiment."},
+        {"name": "Media", "what": "Articles by outlet."},
+        {"name": "Topics", "what": "Declared, filled in a later phase."},
+        {"name": "Events", "what": "Events by topic."},
+        {"name": "Research", "what": "Declared, filled in a later phase."},
+        {"name": "Digest", "what": "Declared, filled in a later phase."},
+        {"name": "Saved", "what": "Saved articles."},
+        {"name": "Configs", "what": "Topics and sources."}
       ],
       "guide": [
         "Pick topics in Configs.",

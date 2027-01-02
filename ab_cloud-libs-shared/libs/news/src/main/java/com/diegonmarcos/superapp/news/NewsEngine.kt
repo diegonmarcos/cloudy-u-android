@@ -294,6 +294,7 @@ class NewsEngine(context: Context) {
             language = o.optString("language"),
             sourcecountry = o.optString("sourcecountry"),
             tone = if (o.has("tone") && !o.isNull("tone")) o.optDouble("tone") else null,
+            gkg = GdeltArticle.fromJson(o).gkg,
         )
         return JSONObject().put("saved", SavedStore.toggle(ctx, a)).toString()
     }

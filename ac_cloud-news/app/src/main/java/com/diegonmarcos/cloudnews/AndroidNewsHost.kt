@@ -12,7 +12,7 @@ import java.net.URL
 
 /** #2490 the phone's [NewsHost]: the engine calls go through [NewsBridge], its choices are [ChoiceStore]'s. */
 class AndroidNewsHost(
-    context: Context,
+    private val context: Context,
     private val bridge: NewsBridge,
     private val media: MediaBridge,
     private val player: () -> MediaPlayerOverlay?,
@@ -56,6 +56,17 @@ class AndroidNewsHost(
     }
 
     override fun openExternal(url: String) { bridge.openExternal(url) }
+
+    override fun share(title: String, url: String) {
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(android.content.Intent.EXTRA_SUBJECT, title).putExtra(android.content.Intent.EXTRA_TEXT, url)
+        context.startActivity(android.content.Intent.createChooser(send, title).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    override fun copy(text: String) {
+        val board = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        board.setPrimaryClip(android.content.ClipData.newPlainText("link", text))
+    }
 
     override fun now(): Long = System.currentTimeMillis()
 

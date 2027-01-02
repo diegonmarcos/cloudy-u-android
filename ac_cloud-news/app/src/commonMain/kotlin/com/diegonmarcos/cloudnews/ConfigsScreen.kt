@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ConfigsScreen(host: DemoHost, page: String, dark: Boolean, onLook: () -> Unit, modifier: Modifier = Modifier) {
     val colors = remember(dark) { NewsColors(dark) }
-    Column(modifier.fillMaxSize().background(colors.bg).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 96.dp).testTag("news:configs:$page")) {
+    Column(modifier.fillMaxSize().background(colors.page).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 96.dp).testTag("news:configs:$page")) {
         Text(ConfigText.TITLE, Modifier.padding(top = 18.dp, bottom = 12.dp), color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Medium)
         when (page) {
             "events" -> EventsConfigs(host, colors)

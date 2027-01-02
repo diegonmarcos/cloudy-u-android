@@ -72,7 +72,7 @@ fun SavedScreen(host: NewsHost, dark: Boolean, images: Boolean, modifier: Modifi
     val byDay = remember(events) { events.groupBy { dayOf(it.startUtcMillis, zone) } }
     val now = host.now()
 
-    LazyColumn(modifier.fillMaxSize().background(colors.bg), contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 96.dp)) {
+    LazyColumn(modifier.fillMaxSize().background(colors.page), contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 96.dp)) {
         item {
             Text(SavedText.TITLE, Modifier.padding(top = 18.dp, bottom = 12.dp), color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Medium)
             error?.let { Text(it, Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(colors.errorBg).padding(12.dp), color = colors.errorText, fontSize = 13.sp) }
@@ -110,7 +110,7 @@ fun SavedScreen(host: NewsHost, dark: Boolean, images: Boolean, modifier: Modifi
             if (articles?.isEmpty() == true) Empty(SavedText.NO_ARTICLES, colors)
         }
         items(articles.orEmpty()) { a ->
-            ArticleRow(a, saved = true, showTone = tone, images = images, now = now, colors = colors, host = host) {
+            ArticleRow(a, saved = true, showTone = tone || a.tone != null, images = images, now = now, colors = colors, host = host) {
                 scope.launch {
                     runCatching {
                         val answer = bridgeAnswer(host.call("toggleSaved", a.toJsonElement().toString())) as? JsonObject

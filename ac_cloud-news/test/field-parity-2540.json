@@ -1,0 +1,1860 @@
+{
+ "_doc": "#2540 every user-visible word, control and page of Cloud News before the redesign (tabs Media, Events, News, Saved, Configs). Held by FieldParity2540Test.kt and test-field-parity-2540.sh: an item may move within its tab's files, never vanish. `moved` names an approved rename and where the words are now.",
+ "files": {
+  "media": [
+   "MediaScreen",
+   "MediaData"
+  ],
+  "events": [
+   "EventsScreen",
+   "EventsData",
+   "EventsRun"
+  ],
+  "news": [
+   "FeedScreen",
+   "FeedCards",
+   "FeedTrends",
+   "FeedState",
+   "FeedData",
+   "ArticleRow",
+   "DemoHost",
+   "FeedPictures",
+   "Gdelt",
+   "GdeltScreen",
+   "DetailSheet"
+  ],
+  "saved": [
+   "SavedScreen",
+   "SavedData",
+   "ArticleRow"
+  ],
+  "configs": [
+   "ConfigsScreen",
+   "ConfigsData",
+   "SourcesData"
+  ]
+ },
+ "moved": {
+  "FeedText.TITLE": {
+   "to": "\"label\": \"News\"",
+   "why": "the News page is headed by its section and sub-page names"
+  }
+ },
+ "consts": [
+  {
+   "object": "ConfigText",
+   "name": "TITLE",
+   "value": "Configs",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "MEDIA_INTRO",
+   "value": "Every media source and how it is fetched (data/source-decl.json). Apify sources run on the backend chosen in Apify; Direct sources are read straight from the handset.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "APIFY_INTRO",
+   "value": "Where Apify-method sources run, and the secret that pays for them. Apify Cloud is the default; the self-hosted Cloudy Crawlee is opt-in. Secrets are stored encrypted on this device and never shown again.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "EVENTS_INTRO",
+   "value": "Where the Events tab looks (data/source-decl.json). Ticketers run as Apify actors on the backend chosen in Apify (token needed) and are off until you switch them on; the public calendars are read on the phone. Tap a source to change its actor. Check each site's terms before enabling it.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "APPEARANCE",
+   "value": "Appearance",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "APPEARANCE_NOTE",
+   "value": "Dark is the default. System follows your device's light/dark setting and updates live.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "SOURCE",
+   "value": "Source",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "SOURCE_NOTE",
+   "value": "Pick where articles come from. Only the self-hosted GDELT source provides tone/sentiment and timeline data — public RSS feeds carry headlines only.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "PRIVACY",
+   "value": "Reading from a publisher's own feed (Google, BBC, etc.) means that publisher sees your device's IP address and the fact that you're interested in that feed — the self-hosted GDELT source does not have this effect.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "NO_SOURCES",
+   "value": "No sources available.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "MESH",
+   "value": "mesh required",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "TOPICS",
+   "value": "Topics",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "TOPICS_NOTE",
+   "value": "The GDELT queries this app tracks. Only query-driven sources (GDELT, Google News search) use these — a fixed feed like BBC or Al Jazeera ignores this list.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "LABEL",
+   "value": "Label",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "LABEL_HINT",
+   "value": "e.g. Space",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "QUERY",
+   "value": "GDELT query",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "QUERY_HINT",
+   "value": "e.g. space exploration",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "ADD_TOPIC",
+   "value": "Add topic",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "ENTER_QUERY",
+   "value": "Enter a GDELT query",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "ADD_FAILED",
+   "value": "Could not add topic",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "UPDATE_FAILED",
+   "value": "Could not update topic",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "REMOVE_FAILED",
+   "value": "Could not remove topic",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "REMOVE",
+   "value": "Remove topic",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "NO_TOPICS",
+   "value": "No topics yet. Add one above.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "ARTICLES",
+   "value": " articles",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "DEMO",
+   "value": "Demo data",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "DEMO_NOTE",
+   "value": "Auto shows demo data only while your real topics/articles are empty, and switches itself to real data the moment any land. On always shows demo; Off never does (even if that means empty lists). Demo headlines are fabricated and deliberately generic — never real reporting.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "DEMO_ON",
+   "value": "On — demo data is always shown, even once the bridge has real topics and articles.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "DEMO_IS_OFF",
+   "value": "Off — your real data is always shown, including genuine empty states.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "API",
+   "value": "API",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "BASE_URL",
+   "value": "Base URL",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "REFRESH_SECONDS",
+   "value": "Refresh interval (s)",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "MAX_ARTICLES",
+   "value": "Max articles / topic",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "SAVE",
+   "value": "Save",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "SAVED",
+   "value": "Saved.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "SAVE_FAILED",
+   "value": "Could not save.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "REFRESH",
+   "value": "Refresh",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "REFRESH_NOW",
+   "value": "Refresh now",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "STATUS",
+   "value": "Status:",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "REFRESHING",
+   "value": "refreshing…",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "LAST_FETCH",
+   "value": "Last fetch: ",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "IMAGES",
+   "value": "Images",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "IMAGES_NOTE",
+   "value": "On by default: article thumbnails load lazily from arbitrary publisher domains, which leaks your IP to every outlet whose thumbnail loads and breaks offline use. Turn off if you'd rather browse headline-only.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "IMAGES_FAIL_NOTE",
+   "value": "Some thumbnails may still fail to load: this app blocks insecure (http://) images outright, and not every publisher serves their images over https.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "SHOW_IMAGES",
+   "value": "Show article images",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "APIFY",
+   "value": "Apify",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "DIRECT",
+   "value": "Direct",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "NONE_DECLARED",
+   "value": "None declared.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "DEFAULT",
+   "value": "Default",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "IGNORED",
+   "value": " declaration row(s) ignored: ",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "RUN_ON",
+   "value": "Run actors on",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "ABOUT_CLOUDFLARE",
+   "value": "Cloudflare Browser Run: headless-browser rendering (developers.cloudflare.com/browser-rendering). A source renders its first start URL as Markdown, through your deployed edge-md-scraper Worker (Worker URL, default) or the REST API (account id plus an API token with Browser Rendering permission, billed to your Cloudflare account).",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "ABOUT_SELF",
+   "value": "The fleet's own Apify-compatible runner (Crawlee Cloud, reached over the mesh). Same API as Apify Cloud; nothing is billed by Apify.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "ABOUT_APIFY",
+   "value": "Apify's cloud. Actors run on your Apify account and bill it. Paste your API token (console.apify.com, Settings, Integrations).",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "WORKER_URL",
+   "value": "Worker URL",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "ACCOUNT_ID",
+   "value": "Account id",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "ACCOUNT_HINT",
+   "value": "32 hex characters",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "FLEET_BEARER",
+   "value": "Fleet bearer",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "API_TOKEN",
+   "value": "API token",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "WORKER_TOKEN",
+   "value": "Worker bearer token",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "CF_TOKEN",
+   "value": "Cloudflare API token",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "APIFY_TOKEN",
+   "value": "Apify API token",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "SAVED_ENCRYPTED",
+   "value": " (saved, encrypted)",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "STORED",
+   "value": "Stored encrypted on this device.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "NOTHING_STORED",
+   "value": "Nothing stored for this backend: Apify sources will ask for it.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "CLEAR",
+   "value": "Clear",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "APIFY_SOURCES",
+   "value": "Apify sources",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "KEY_TITLE",
+   "value": "YouTube Data API key (optional)",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "KEY_NOTE",
+   "value": "The feed needs no key (public channel RSS). With a key, cards also show the duration and exact views, and Shorts and live videos are told apart. Stored encrypted, never shown again. ",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "KEY_STORED",
+   "value": "A key is stored.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "NO_KEY",
+   "value": "No key stored.",
+   "used": true
+  },
+  {
+   "object": "ConfigText",
+   "name": "KEY_HINT",
+   "value": "API key",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "TITLE",
+   "value": "Events",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "SOURCES",
+   "value": "Sources",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "TO",
+   "value": "to",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "LOADING",
+   "value": "Loading ",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "EVENTS",
+   "value": " events",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "CACHED",
+   "value": "cached",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "REFRESH",
+   "value": "Refresh",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "EMPTY",
+   "value": "No events for these filters in ",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "WIDEN",
+   "value": "Try a wider time range, another category, or switch a source on.",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "PICK_DAY",
+   "value": "Tap a day to see its events.",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "NO_DAY",
+   "value": "No events on this day.",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "CAUGHT_UP",
+   "value": "All caught up",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "BEEN_THROUGH",
+   "value": "You have been through all ",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "SAVED_ARE",
+   "value": " events. Saved ones are in the Saved tab.",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "SWIPE",
+   "value": " · swipe right to save, left to skip",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "SAVE",
+   "value": "Save",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "SAVED",
+   "value": "Saved ✓",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "SKIP",
+   "value": "Skip",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "SEARCH",
+   "value": "Search a city or country",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "CLOSE",
+   "value": "Close",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "NO_CITY",
+   "value": "No city matches “",
+   "used": true
+  },
+  {
+   "object": "EventsText",
+   "name": "NEEDS_TOKEN",
+   "value": "Add your Apify token in Configs > Apify",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "TITLE",
+   "value": "News",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "RSS",
+   "value": "RSS",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "TWEETS",
+   "value": "Tweets",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "CARDS",
+   "value": "Cards",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "TRENDS",
+   "value": "Trends",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "MORE",
+   "value": "More…",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "CHANNELS",
+   "value": "Channels",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "SEARCH",
+   "value": "Search channels…",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "NO_MATCH",
+   "value": "No channels match.",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "LOADING",
+   "value": "Loading…",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "EMPTY_SETTLED",
+   "value": "No articles for this channel.",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "EMPTY",
+   "value": "No articles yet.",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "LOAD_MORE",
+   "value": "Load more",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "DEMO_BANNER",
+   "value": "Demo data — not real headlines.",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "DEMO_OFF",
+   "value": "Turn off",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "REFRESH_FAILED",
+   "value": "Refresh finished with ",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "SWITCH_SOURCE_FAILED",
+   "value": "Could not switch source",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "SWITCH_CHANNEL_FAILED",
+   "value": "Could not switch channel",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "ALL_DONE",
+   "value": "All caught up",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "DONE_LEAD",
+   "value": "You’ve gone through all ",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "DONE_TAIL",
+   "value": " articles in this channel.",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "PREVIOUS",
+   "value": "Previous",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "NEXT",
+   "value": "Next",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "SAVE",
+   "value": "Save",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "SAVED",
+   "value": "Saved ✓",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "CALENDAR",
+   "value": "Calendar",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "ADD_CALENDAR",
+   "value": "Add calendar",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "SHEET_TITLE",
+   "value": "Add to calendar",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "SHEET_FOUND_LEAD",
+   "value": "Found “",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "SHEET_FOUND_TAIL",
+   "value": "” in the headline — check it below.",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "SHEET_NOT_FOUND",
+   "value": "No date found in the headline. Defaulted to when it was published — pick the right one.",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "DATE",
+   "value": "Date",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "TIME",
+   "value": "Time",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "ALL_DAY",
+   "value": "All day",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "CANCEL",
+   "value": "Cancel",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "ADD",
+   "value": "Add",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "UNAVAILABLE",
+   "value": "Not available for this source",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "UNAVAILABLE_LEAD",
+   "value": "Tone and timeline data are only available from the self-hosted GDELT source. ",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "UNAVAILABLE_TAIL",
+   "value": " does not provide it — switch source in Configs to see trends.",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "TONE_OVER_TIME",
+   "value": "Tone over time",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "TONE_DISTRIBUTION",
+   "value": "Tone distribution",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "NO_TIMELINE_CAP",
+   "value": "This source doesn’t provide timeline data.",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "NO_TIMELINE",
+   "value": "No timeline data.",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "NO_TONE_CAP",
+   "value": "This source doesn’t provide tone data.",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "NO_TONE",
+   "value": "No tone data for this topic yet.",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "POSITIVE",
+   "value": "Most positive",
+   "used": true
+  },
+  {
+   "object": "FeedText",
+   "name": "NEGATIVE",
+   "value": "Most negative",
+   "used": true
+  },
+  {
+   "object": "MediaText",
+   "name": "TITLE",
+   "value": "Media",
+   "used": true
+  },
+  {
+   "object": "MediaText",
+   "name": "REFRESH",
+   "value": "Refresh",
+   "used": true
+  },
+  {
+   "object": "MediaText",
+   "name": "RETRY",
+   "value": "Try again",
+   "used": true
+  },
+  {
+   "object": "MediaText",
+   "name": "LOADING",
+   "value": "Loading videos…",
+   "used": true
+  },
+  {
+   "object": "MediaText",
+   "name": "EMPTY",
+   "value": "No videos in this view.",
+   "used": true
+  },
+  {
+   "object": "MediaText",
+   "name": "LIVE",
+   "value": "LIVE",
+   "used": true
+  },
+  {
+   "object": "MediaText",
+   "name": "NO_CHANNEL",
+   "value": "data/media.json declares no valid channel",
+   "used": true
+  },
+  {
+   "object": "SavedText",
+   "name": "TITLE",
+   "value": "Saved",
+   "used": true
+  },
+  {
+   "object": "SavedText",
+   "name": "EVENTS",
+   "value": "Saved events",
+   "used": true
+  },
+  {
+   "object": "SavedText",
+   "name": "ARTICLES",
+   "value": "Saved articles",
+   "used": true
+  },
+  {
+   "object": "SavedText",
+   "name": "PREVIOUS",
+   "value": "Previous month",
+   "used": true
+  },
+  {
+   "object": "SavedText",
+   "name": "NEXT",
+   "value": "Next month",
+   "used": true
+  },
+  {
+   "object": "SavedText",
+   "name": "PICK_DAY",
+   "value": "Tap a marked day to see its saved events.",
+   "used": true
+  },
+  {
+   "object": "SavedText",
+   "name": "NO_EVENTS",
+   "value": "No saved events on this day.",
+   "used": true
+  },
+  {
+   "object": "SavedText",
+   "name": "NO_ARTICLES",
+   "value": "No saved articles yet. Tap the bookmark icon on any article to save it.",
+   "used": true
+  },
+  {
+   "object": "SavedText",
+   "name": "SAVE",
+   "value": "Save article",
+   "used": true
+  },
+  {
+   "object": "SavedText",
+   "name": "ALL_DAY",
+   "value": "All day",
+   "used": true
+  },
+  {
+   "object": "SavedText",
+   "name": "LOAD_FAILED",
+   "value": "Couldn’t load this from the bridge: ",
+   "used": true
+  },
+  {
+   "object": "SavedText",
+   "name": "TOGGLE_FAILED",
+   "value": "Could not update saved state",
+   "used": true
+  }
+ ],
+ "tabs": {
+  "media": {
+   "literals": [
+    " $id",
+    " ($it)",
+    " else ",
+    "$API_BASE?part=contentDetails,statistics,snippet&id=${ok.joinToString(",
+    "$EMBED_BASE$id?autoplay=1&playsinline=1",
+    "$FEED_BASE?channel_id=${c.channelId}",
+    "$FEED_BASE?playlist_id=${c.playlistId}",
+    "$h:${m.toString().padStart(2, '0')}:$s",
+    "$m:$s",
+    "$n $w${if (n == 1L) ",
+    "$n views",
+    "$shown$letter views",
+    "$where: $wrong",
+    "${channels.size} source(s) declared, 0 videos ($why)",
+    "${it.first}: ${it.second}",
+    "${state.errors.size} of ${channels.size} channels could not be read (${first.first}: ${first.second}).",
+    "${tenths / 10}",
+    "${tenths / 10}.${tenths % 10}",
+    "&(#x[0-9a-fA-F]+|#[0-9]+|amp|lt|gt|quot|apos);",
+    "&start=$startSec",
+    "'][^>]+content=[",
+    "'][^>]+href=[",
+    "(?:[A-Za-z0-9_-]+:)?",
+    ")}&key={key}",
+    "/shorts/",
+    "1 view",
+    "<$PREFIX$name(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</$PREFIX$name>",
+    "<$PREFIX$name\\\\b([^>]*)>",
+    "<author",
+    "<entry",
+    "<entry\\b[^>]*>([\\s\\S]*?)</entry>",
+    "<link[^>]+rel=[",
+    "<link\\b[^>]*>",
+    "<media:group>[\\s\\S]*?</media:group>",
+    "<meta[^>]+itemprop=[",
+    "@$h",
+    "All",
+    "LIVE",
+    "Live",
+    "Loading videos…",
+    "Media",
+    "No videos in this view.",
+    "Refresh",
+    "Shorts",
+    "Try again",
+    "\\\\b$attr\\\\s*=\\\\s*(\\\"([^\\\"]*)\\\"|'([^']*)')",
+    "^@?[A-Za-z0-9._-]{3,30}$",
+    "^P(?:(\\d+)D)?(?:T(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?)?$",
+    "^UC[0-9A-Za-z_-]{22}$",
+    "^[A-Za-z0-9_-]{10,60}$",
+    "^[A-Za-z0-9_-]{11}$",
+    "^\\s*<!\\[CDATA\\[([\\s\\S]*?)]]>\\s*$",
+    "all",
+    "alternate",
+    "amp",
+    "apos",
+    "avatar",
+    "cat:$it",
+    "category",
+    "ch:${it.id}",
+    "channel",
+    "channel_id",
+    "channel_id is not UC + 22 characters",
+    "channels",
+    "channels[$i]",
+    "chips",
+    "contentDetails",
+    "data/media.json declares no valid channel",
+    "day",
+    "declared twice",
+    "duration",
+    "every source answered empty",
+    "gt",
+    "handle",
+    "handle is malformed",
+    "handle:",
+    "hour",
+    "href",
+    "https://",
+    "https://i.ytimg.com/vi/$id/hqdefault.jpg",
+    "https://i.ytimg.com/vi/$id/maxresdefault.jpg",
+    "https://www.googleapis.com/youtube/v3/videos",
+    "https://www.youtube-nocookie.com/embed/",
+    "https://www.youtube.com/",
+    "https://www.youtube.com/feeds/videos.xml",
+    "https://www.youtube.com/watch?v=$id",
+    "https://www.youtube.com/watch?v=${v.id}",
+    "id",
+    "items",
+    "just now",
+    "label",
+    "link",
+    "live",
+    "liveBroadcastContent",
+    "lt",
+    "minute",
+    "month",
+    "name",
+    "needs channel_id, playlist_id or handle",
+    "no channel id on the page of ${c.handle}",
+    "no channel_id, playlist_id or valid handle",
+    "no channels[]",
+    "no id",
+    "not JSON",
+    "null",
+    "playlist_id",
+    "playlist_id is malformed",
+    "published",
+    "quot",
+    "rel",
+    "shorts",
+    "snippet",
+    "statistics",
+    "the feed had no entries",
+    "thumbnail",
+    "title",
+    "updated",
+    "url",
+    "videoId",
+    "viewCount",
+    "views",
+    "week",
+    "year",
+    "} ago"
+   ],
+   "controls": [
+    "host.config(",
+    "host.fetch(",
+    "host.hasKey(",
+    "host.image(",
+    "host.now(",
+    "host.openExternal(",
+    "host.play(",
+    "host.playerMode(",
+    "host.resumeSec("
+   ]
+  },
+  "events": {
+   "literals": [
+    " ${counts[c.id] ?: 0}",
+    " events",
+    " events. Saved ones are in the Saved tab.",
+    " · ${e.price}",
+    " · ${look.cfg.categoryLabel(e.category)}",
+    " · swipe right to save, left to skip",
+    "$count${EventsText.EVENTS}",
+    "$date · ${at.hour.toString().padStart(2, '0')}:${at.minute.toString().padStart(2, '0')}",
+    "$url/robots.txt",
+    "${SavedText.MONTHS[month.month.number - 1]} ${month.year}",
+    "${SavedText.WEEKDAYS[at.date.dayOfWeek.isoDayNumber - 1].take(3)}, ${SavedText.MONTHS[at.month.number - 1].take(3)} ${at.day}",
+    "${cell.date.day}",
+    "${city.country} ▾",
+    "${d.year}-${d.month.number.toString().padStart(2, '0')}-${d.day.toString().padStart(2, '0')}",
+    "${e.title} ${e.venue} ${e.genre}",
+    "${encodePart(it.key)}=${encodePart(it.value.str()).replace(",
+    "${index + 1} of $count${EventsText.SWIPE}",
+    "${look.cfg.sourceLabel(e.source)} · ${look.cfg.categoryLabel(e.category)}",
+    "${look.cfg.sourceLabel(id)}: ${s.message}",
+    "${squash(e.title)}|${dateKey(dayOf(e.start, zone))}|${squash(e.venue)}",
+    "([+-]\\d{2})(\\d{2})$",
+    ".\\n",
+    "/robots.txt",
+    ": $why",
+    "Add your ${t.label} key in Configs",
+    "Add your Apify token in Configs > Apify",
+    "All caught up",
+    "Apify run failed",
+    "Close",
+    "Events",
+    "GET",
+    "HTTP ${r[",
+    "Loading ",
+    "No city matches “",
+    "No events for these filters in ",
+    "No events on this day.",
+    "OK",
+    "Refresh",
+    "Save",
+    "Saved ✓",
+    "Search a city or country",
+    "Skip",
+    "Sources",
+    "Tap a day to see its events.",
+    "Try a wider time range, another category, or switch a source on.",
+    "User-Agent",
+    "You have been through all ",
+    "[^a-z0-9]+",
+    "\\{(\\w+)\\}",
+    "].str()}",
+    "^([A-Za-z-]+)\\s*:\\s*(.*)$",
+    "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+    "^\\d{4}-\\d{2}-\\d{2}$",
+    "^\\{(\\w+)\\}$",
+    "aaaaaaaaacccccddeeeeeeeeegggghiiiiiiiiijkllllnnnnooooooooorrrsssstttuuuuuuuuuuwyyyzzz",
+    "actor",
+    "actors",
+    "age_ms",
+    "all",
+    "allDay",
+    "allow",
+    "apify",
+    "area",
+    "auth",
+    "blocked",
+    "body",
+    "cache_hours",
+    "cached",
+    "calendar",
+    "calendarId",
+    "calendarLabel",
+    "caption",
+    "cards",
+    "categories",
+    "category",
+    "category_param",
+    "cities",
+    "city",
+    "city_slug",
+    "cloudnews",
+    "code",
+    "color",
+    "country",
+    "countryName",
+    "country_slug",
+    "coverage",
+    "custom",
+    "day:$day",
+    "defaults",
+    "disabled",
+    "disallow",
+    "ef.prefs",
+    "ef.skipped",
+    "enabled",
+    "enabled_default",
+    "end",
+    "end_day",
+    "engine",
+    "error",
+    "events",
+    "false",
+    "fetch",
+    "from",
+    "from_date",
+    "from_iso",
+    "headers",
+    "id",
+    "input",
+    "items",
+    "key",
+    "keywords",
+    "kind",
+    "label",
+    "lat",
+    "lng",
+    "location",
+    "map",
+    "max_events",
+    "meta",
+    "method",
+    "month",
+    "name",
+    "needs-key",
+    "needs_city_field",
+    "no site for ${city.country}",
+    "no-token",
+    "not covered in ${city.name}",
+    "not declared",
+    "ok",
+    "other",
+    "parser",
+    "query",
+    "ra_area",
+    "radius_km",
+    "radius_mi",
+    "ramp",
+    "robots",
+    "robots.txt disallows this page",
+    "rule",
+    "saveEvent",
+    "saved",
+    "savedEvents",
+    "scale",
+    "scrape",
+    "sd.prefs",
+    "short",
+    "skipped",
+    "slug",
+    "sources",
+    "start",
+    "start_day",
+    "start_hour",
+    "text_scale",
+    "ticketers",
+    "title",
+    "tld",
+    "to",
+    "to_date",
+    "to_iso",
+    "true",
+    "type",
+    "url",
+    "user-agent",
+    "view",
+    "views",
+    "week",
+    "week_starts_on",
+    "weekend",
+    "when",
+    "yyyy-mm-dd",
+    "{tld}",
+    "● ${city.name} "
+   ],
+   "controls": [
+    "\"events\"",
+    "\"saveEvent\"",
+    "\"savedEvents\"",
+    "BasicTextField(",
+    "DatePicker(",
+    "EventsKeys.PREFS",
+    "EventsKeys.SKIPPED",
+    "EventsKeys.SOURCES",
+    "host.apifyRun(",
+    "host.call(",
+    "host.demo(",
+    "host.eventConfig(",
+    "host.eventFetch(",
+    "host.hasEventKey(",
+    "host.image(",
+    "host.now(",
+    "host.openExternal(",
+    "host.savedChanged(",
+    "host.sourceDecl(",
+    "host.store(",
+    "host.stored("
+   ]
+  },
+  "news": {
+   "literals": [
+    " articles in this channel.",
+    " does not provide it — switch source in Configs to see trends.",
+    " else ",
+    "#e0803c",
+    "$articles articles",
+    "$day\\s+(?:of\\s+)?$name\\.?(?:,?\\s*(\\d{4}))?",
+    "$failed failure",
+    "$name\\.?\\s+$day(?:,?\\s*(\\d{4}))?",
+    "$topics topics",
+    "${date.year}-${two(date.month.number)}-${two(date.day)}",
+    "${state.cardIndex + 1} of $total",
+    "${two(time.hour)}:${two(time.minute)}",
+    "(\\d{1,2})(?!\\d)(?:st|nd|rd|th)?",
+    "(\\d{4})-(\\d{2})-(\\d{2})",
+    "(untitled)",
+    ")[a-z]*",
+    ": $messages",
+    "Add",
+    "Add calendar",
+    "Add to calendar",
+    "All caught up",
+    "All day",
+    "Auto — checking…",
+    "Auto → ${if (on) ",
+    "Calendar",
+    "Cancel",
+    "Cards",
+    "Channels",
+    "Close",
+    "Could not switch channel",
+    "Could not switch source",
+    "Date",
+    "Demo data — not real headlines.",
+    "Found “",
+    "Load more",
+    "Loading…",
+    "More…",
+    "Most negative",
+    "Most positive",
+    "News",
+    "Next",
+    "No articles for this channel.",
+    "No articles yet.",
+    "No channels match.",
+    "No date found in the headline. Defaulted to when it was published — pick the right one.",
+    "No timeline data.",
+    "No tone data for this topic yet.",
+    "Not available for this source",
+    "Previous",
+    "RSS",
+    "Refresh finished with ",
+    "Save",
+    "Saved ✓",
+    "Search channels…",
+    "This source doesn’t provide timeline data.",
+    "This source doesn’t provide tone data.",
+    "Time",
+    "Tone and timeline data are only available from the self-hosted GDELT source. ",
+    "Tone distribution",
+    "Tone over time",
+    "Trends",
+    "Turn off",
+    "Tweets",
+    "You’ve gone through all ",
+    "\\b$w\\b",
+    "\\b(?:next\\s+|this\\s+)?${WEEKDAY_KEYS[i]}\\b",
+    "\\b(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)\\b",
+    "\\b(\\d{1,2}):(\\d{2})\\b",
+    "activeChannel",
+    "activeSource",
+    "allDay",
+    "apr",
+    "articleCount",
+    "articles",
+    "aug",
+    "avgTone",
+    "calendarId",
+    "calendarLabel",
+    "capabilities",
+    "cards",
+    "channels",
+    "cn.demoMode",
+    "cn.feedView",
+    "cn.recentChannels",
+    "color",
+    "config",
+    "date",
+    "dec",
+    "domain",
+    "enabled",
+    "endUtcMillis",
+    "error",
+    "failed",
+    "false",
+    "feb",
+    "friday",
+    "group",
+    "id",
+    "isEventSaved",
+    "jan",
+    "jul",
+    "jun",
+    "kind",
+    "label",
+    "lastFetch",
+    "location",
+    "mar",
+    "max ${signless(max)}",
+    "may",
+    "messages",
+    "min ${signless(min)}",
+    "monday",
+    "news",
+    "news:",
+    "news:$url",
+    "next",
+    "no topics, no articles",
+    "nov",
+    "oct",
+    "off",
+    "ok",
+    "on",
+    "pm",
+    "refresh",
+    "refreshSeconds",
+    "refreshStatus",
+    "requiresMesh",
+    "rss",
+    "running",
+    "saturday",
+    "saveEvent",
+    "saved",
+    "sep",
+    "setChannel",
+    "setSource",
+    "sources",
+    "startUtcMillis",
+    "sunday",
+    "the current source",
+    "thursday",
+    "timeline",
+    "title",
+    "today",
+    "toggleSaved",
+    "tomorrow",
+    "tone",
+    "tonight",
+    "topic",
+    "topics",
+    "true",
+    "tuesday",
+    "tweets",
+    "url",
+    "value",
+    "wednesday",
+    "} ($reason)",
+    "” in the headline — check it below."
+   ],
+   "controls": [
+    "\"activeChannel\"",
+    "\"activeSource\"",
+    "\"articles\"",
+    "\"config\"",
+    "\"isEventSaved\"",
+    "\"refresh\"",
+    "\"refreshStatus\"",
+    "\"saveEvent\"",
+    "\"saved\"",
+    "\"setChannel\"",
+    "\"setSource\"",
+    "\"sources\"",
+    "\"timeline\"",
+    "\"toggleSaved\"",
+    "\"tone\"",
+    "\"topics\"",
+    "BasicTextField(",
+    "Checkbox(",
+    "DatePicker(",
+    "FeedKeys.DEMO",
+    "FeedKeys.RECENTS",
+    "FeedKeys.VIEW",
+    "LinearProgressIndicator(",
+    "TimePicker(",
+    "actions.addToCalendar(",
+    "actions.channel(",
+    "actions.load(",
+    "actions.loadMore(",
+    "actions.openArticle(",
+    "actions.openLinked(",
+    "actions.source(",
+    "actions.toggleSaved(",
+    "actions.trends(",
+    "actions.trendsTopic(",
+    "actions.view(",
+    "detectDragGestures(",
+    "host.call(",
+    "host.forget(",
+    "host.image(",
+    "host.now(",
+    "host.openExternal(",
+    "host.savedChanged(",
+    "host.store(",
+    "host.stored("
+   ]
+  },
+  "saved": {
+   "literals": [
+    " · ${e.location}",
+    "$day · ${two(s.hour)}:${two(s.minute)}",
+    "$from–${two(end.hour)}:${two(end.minute)}",
+    "$it$it",
+    "${SavedText.MONTHS[month - 1]} $year",
+    "${SavedText.WEEKDAYS[d.dayOfWeek.isoDayNumber - 1]}, ${SavedText.MONTHS[d.month.number - 1]} ${d.day}",
+    "${SavedText.WEEKDAYS[s.dayOfWeek.isoDayNumber - 1].take(3)}, ${SavedText.MONTHS[s.month.number - 1].take(3)} ${s.day}",
+    "${cell.date.day}",
+    "${mins / (24 * 60)}d ago",
+    "${mins / 60}h ago",
+    "${mins}m ago",
+    "${tenths / 10}.${tenths % 10}",
+    ": $why",
+    "All day",
+    "April",
+    "August",
+    "Could not update saved state",
+    "Couldn’t load this from the bridge: ",
+    "December",
+    "February",
+    "Friday",
+    "January",
+    "July",
+    "June",
+    "March",
+    "May",
+    "Monday",
+    "Next month",
+    "No saved articles yet. Tap the bookmark icon on any article to save it.",
+    "No saved events on this day.",
+    "November",
+    "October",
+    "Previous month",
+    "Saturday",
+    "Save article",
+    "Saved",
+    "Saved articles",
+    "Saved events",
+    "September",
+    "Sunday",
+    "Tap a marked day to see its saved events.",
+    "Thursday",
+    "Tuesday",
+    "Wednesday",
+    "^(\\d{4})(\\d{2})(\\d{2})T?(\\d{2})(\\d{2})(\\d{2})Z?$",
+    "activeSource",
+    "capabilities",
+    "error",
+    "false",
+    "http://",
+    "https://",
+    "id",
+    "just now",
+    "ok",
+    "saved",
+    "savedEvents",
+    "sources",
+    "toggleSaved",
+    "tone"
+   ],
+   "controls": [
+    "\"activeSource\"",
+    "\"saved\"",
+    "\"savedEvents\"",
+    "\"sources\"",
+    "\"toggleSaved\"",
+    "host.call(",
+    "host.image(",
+    "host.now(",
+    "host.openExternal(",
+    "host.savedChanged("
+   ]
+  },
+  "configs": {
+   "literals": [
+    " $id",
+    " (saved, encrypted)",
+    " articles",
+    " declaration row(s) ignored: ",
+    " }}, failed ${failed.ifEmpty { ",
+    "$area:$id",
+    "$failed: $it",
+    "$label  ${rows.size}",
+    "$where: $why",
+    "${ConfigText.APIFY_SOURCES}  ${rows.size}",
+    "${decls.errors.size}${ConfigText.IGNORED}$it",
+    "${t.articleCount}${ConfigText.ARTICLES}$average",
+    "32 hex characters",
+    "A key is stored.",
+    "API",
+    "API key",
+    "API token",
+    "Account id",
+    "Add topic",
+    "Apify",
+    "Apify API token",
+    "Apify sources",
+    "Apify's cloud. Actors run on your Apify account and bill it. Paste your API token (console.apify.com, Settings, Integrations).",
+    "Appearance",
+    "Auto",
+    "Auto shows demo data only while your real topics/articles are empty, and switches itself to real data the moment any land. On always shows demo; Off never does (even if that means empty lists). Demo headlines are fabricated and deliberately generic — never real reporting.",
+    "Base URL",
+    "Clear",
+    "Cloudflare API token",
+    "Cloudflare Browser Run: headless-browser rendering (developers.cloudflare.com/browser-rendering). A source renders its first start URL as Markdown, through your deployed edge-md-scraper Worker (Worker URL, default) or the REST API (account id plus an API token with Browser Rendering permission, billed to your Cloudflare account).",
+    "Configs",
+    "Could not add topic",
+    "Could not remove topic",
+    "Could not save.",
+    "Could not update topic",
+    "Dark",
+    "Dark is the default. System follows your device's light/dark setting and updates live.",
+    "Default",
+    "Demo data",
+    "Direct",
+    "Enter a GDELT query",
+    "Every media source and how it is fetched (data/source-decl.json). Apify sources run on the backend chosen in Apify; Direct sources are read straight from the handset.",
+    "Fleet bearer",
+    "GDELT query",
+    "Images",
+    "Label",
+    "Last fetch: ",
+    "Light",
+    "Max articles / topic",
+    "No key stored.",
+    "No sources available.",
+    "No topics yet. Add one above.",
+    "None declared.",
+    "Nothing stored for this backend: Apify sources will ask for it.",
+    "Off",
+    "Off — your real data is always shown, including genuine empty states.",
+    "On",
+    "On by default: article thumbnails load lazily from arbitrary publisher domains, which leaks your IP to every outlet whose thumbnail loads and breaks offline use. Turn off if you'd rather browse headline-only.",
+    "On — demo data is always shown, even once the bridge has real topics and articles.",
+    "Pick where articles come from. Only the self-hosted GDELT source provides tone/sentiment and timeline data — public RSS feeds carry headlines only.",
+    "REST API",
+    "Reading from a publisher's own feed (Google, BBC, etc.) means that publisher sees your device's IP address and the fact that you're interested in that feed — the self-hosted GDELT source does not have this effect.",
+    "Refresh",
+    "Refresh interval (s)",
+    "Refresh now",
+    "Remove topic",
+    "Run actors on",
+    "Save",
+    "Saved.",
+    "Show article images",
+    "Some thumbnails may still fail to load: this app blocks insecure (http://) images outright, and not every publisher serves their images over https.",
+    "Source",
+    "Status:",
+    "Stored encrypted on this device.",
+    "System",
+    "The GDELT queries this app tracks. Only query-driven sources (GDELT, Google News search) use these — a fixed feed like BBC or Al Jazeera ignores this list.",
+    "The feed needs no key (public channel RSS). With a key, cards also show the duration and exact views, and Shorts and live videos are told apart. Stored encrypted, never shown again. ",
+    "The fleet's own Apify-compatible runner (Crawlee Cloud, reached over the mesh). Same API as Apify Cloud; nothing is billed by Apify.",
+    "Topics",
+    "Where Apify-method sources run, and the secret that pays for them. Apify Cloud is the default; the self-hosted Cloudy Crawlee is opt-in. Secrets are stored encrypted on this device and never shown again.",
+    "Where the Events tab looks (data/source-decl.json). Ticketers run as Apify actors on the backend chosen in Apify (token needed) and are off until you switch them on; the public calendars are read on the phone. Tap a source to change its actor. Check each site's terms before enabling it.",
+    "Worker URL",
+    "Worker bearer token",
+    "YouTube Data API key (optional)",
+    "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+    "accountId",
+    "activeSource",
+    "actor",
+    "actors",
+    "addTopic",
+    "an apify source needs an actor id user/name",
+    "apify",
+    "apifyConfig",
+    "apifySetAccount",
+    "apifySetBackend",
+    "apifySetCfMode",
+    "apifySetSelfUrl",
+    "apifySetToken",
+    "apifySetWorkerUrl",
+    "area",
+    "area $area is not ${AREAS.joinToString(",
+    "auto",
+    "backend",
+    "backends",
+    "base",
+    "cfMode",
+    "cloudflare",
+    "config",
+    "dark",
+    "declared twice in $area",
+    "direct",
+    "e.g. Space",
+    "e.g. space exploration",
+    "enabled",
+    "error",
+    "events",
+    "failed",
+    "false",
+    "hasToken",
+    "how",
+    "https://api.example.com/news",
+    "https://edge-md-scraper.example.workers.dev",
+    "id",
+    "idle — ok ${ok.ifEmpty { ",
+    "label",
+    "lastFetch",
+    "light",
+    "maxArticles",
+    "media",
+    "mesh required",
+    "messages",
+    "method",
+    "method $method is not ${METHODS.joinToString(",
+    "news",
+    "news:configs:$page",
+    "no id",
+    "no sources[]",
+    "not JSON",
+    "off",
+    "ok",
+    "on",
+    "refresh",
+    "refreshSeconds",
+    "refreshStatus",
+    "refreshing…",
+    "removeTopic",
+    "rest",
+    "running",
+    "selfHosted",
+    "selfUrl",
+    "setConfig",
+    "setKey",
+    "setSource",
+    "setTopicEnabled",
+    "sources",
+    "sources[$i]",
+    "system",
+    "tone",
+    "topics",
+    "worker",
+    "workerUrl",
+    "• $it"
+   ],
+   "controls": [
+    "\"activeSource\"",
+    "\"addTopic\"",
+    "\"apifyConfig\"",
+    "\"config\"",
+    "\"refresh\"",
+    "\"refreshStatus\"",
+    "\"removeTopic\"",
+    "\"setConfig\"",
+    "\"setKey\"",
+    "\"setSource\"",
+    "\"setTopicEnabled\"",
+    "\"sources\"",
+    "\"topics\"",
+    "BasicTextField(",
+    "EventsKeys.PREFS",
+    "EventsKeys.SOURCES",
+    "FeedKeys.DEMO",
+    "PageStorage.IMAGES",
+    "PageStorage.THEME",
+    "Switch(",
+    "host.call(",
+    "host.configure(",
+    "host.eventConfig(",
+    "host.hasKey(",
+    "host.now(",
+    "host.setMode(",
+    "host.sourceDecl(",
+    "host.status(",
+    "host.store(",
+    "host.stored("
+   ]
+  }
+ },
+ "nav": [
+  {
+   "section": "media",
+   "label": "Media",
+   "pages": []
+  },
+  {
+   "section": "events",
+   "label": "Events",
+   "pages": []
+  },
+  {
+   "section": "feed",
+   "label": "News",
+   "pages": []
+  },
+  {
+   "section": "saved",
+   "label": "Saved",
+   "pages": []
+  },
+  {
+   "section": "configs",
+   "label": "Configs",
+   "pages": [
+    "media",
+    "events",
+    "news",
+    "apify",
+    "general",
+    "perms",
+    "about"
+   ]
+  }
+ ]
+}

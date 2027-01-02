@@ -213,7 +213,7 @@ fun EventsScreen(host: EventsHost, state: EventsState, dark: Boolean, images: Bo
     val list = filtered(prefs.category)
     val counts = countByCategory(filtered("all"))
 
-    Box(modifier.fillMaxSize().background(colors.bg)) {
+    Box(modifier.fillMaxSize().background(colors.page)) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = look.space(24), end = look.space(24), bottom = 96.dp)) {
             item {
                 Row(Modifier.fillMaxWidth().padding(top = look.space(16)), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

@@ -40,6 +40,8 @@ interface BrowserDoor {
     /** data/<name>.json as the build baked it; "news-base" is the declared news service. */
     fun doc(name: String): String
     fun open(url: String)
+    fun share(title: String, url: String) {}
+    fun copy(text: String) {}
     fun now(): Long
     suspend fun picture(url: String, minSide: Int): ImageBitmap?
 }
@@ -338,6 +340,8 @@ class BrowserHost(private val door: BrowserDoor, private val scope: CoroutineSco
     // -- the other tabs -----------------------------------------------------------------------------------------------
 
     override fun openExternal(url: String) { if (url.startsWith("https://") || url.startsWith("http://")) door.open(url) }
+    override fun share(title: String, url: String) = door.share(title, url)
+    override fun copy(text: String) = door.copy(text)
     override fun now(): Long = door.now()
     override suspend fun image(url: String, minSide: Int): ImageBitmap? = door.picture(url, minSide)
     override fun savedChanged() = Unit

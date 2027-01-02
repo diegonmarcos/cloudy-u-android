@@ -15,13 +15,27 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
+/** RSS is drawn as Horizontal and keeps its stored key; on News > GDELT, HERO and RSS are the one Wire. */
 enum class FeedView(val key: String, val label: String) {
-    RSS("rss", FeedText.RSS), TWEETS("tweets", FeedText.TWEETS), CARDS("cards", FeedText.CARDS)
+    HERO("hero", GdeltText.HERO), RSS("rss", GdeltText.HORIZONTAL), TWEETS("tweets", FeedText.TWEETS), CARDS("cards", FeedText.CARDS)
 }
+
+/** The sub-pages of News (build.json::ui, section feed). */
+const val PAPERS = "papers"
+const val GDELT = "gdelt"
+const val SENTIMENT = "sentiment"
+private const val PAPER_SOURCE = "cn.paperSource"
+private const val WIRE_VIEW = "cn.gdeltView"
+private const val RANGE_LIMIT = 5000
 
 /** The News tab's state; it outlives the screen, so a deck keeps its place across tabs. */
 class FeedState {
-    var view by mutableStateOf(FeedView.RSS)
+    var view by mutableStateOf(FeedView.HERO)
+    var wireView by mutableStateOf(FeedView.RSS)
+    var page by mutableStateOf(PAPERS)
+    var filters by mutableStateOf(WireFilters())
+    var range by mutableStateOf(SentimentRange.DAY)
+    var rangeItems by mutableStateOf<List<GdeltArticle>?>(null)
     var trends by mutableStateOf(false)
     var sources by mutableStateOf(emptyList<FeedSource>())
     var sourceId by mutableStateOf("")
@@ -47,6 +61,9 @@ class FeedState {
     internal var job: Job? = null
 
     val source: FeedSource? get() = sources.firstOrNull { it.id == sourceId }
+
+    /** What the page on screen draws: News > GDELT narrows and orders, Papers keeps the feed as read. */
+    fun shown(now: Long): List<GdeltArticle> = if (page == GDELT) filters.apply(items, now) else items
     fun has(capability: String): Boolean = source?.capabilities?.contains(capability) == true
 }
 
@@ -60,9 +77,30 @@ class FeedActions(val host: DemoHost, val s: FeedState, private val scope: Corou
             s.error = lead + it.message.orEmpty()
         }.isSuccess
 
+    /** Papers reads a direct source, GDELT and Sentiment the GDELT one: the engine holds one active source, so a page switches it. */
+    private suspend fun sourceForPage(active: String): String {
+        fun wire(f: FeedSource) = f.kind == GDELT || "tone" in f.capabilities
+        val now = s.sources.firstOrNull { it.id == active }
+        // a channel another app named belongs to the source on screen: the page follows it
+        if (s.linked != null && now != null) {
+            s.page = if (wire(now)) GDELT else PAPERS
+            return active
+        }
+        val wantWire = s.page != PAPERS
+        if (now != null && wire(now) == wantWire) {
+            if (!wantWire) host.store(PAPER_SOURCE, active)
+            return active
+        }
+        val fit = s.sources.filter { wire(it) == wantWire }
+        val stored = if (wantWire) null else host.stored(PAPER_SOURCE)
+        val next = fit.firstOrNull { it.id == stored } ?: fit.firstOrNull { !it.requiresMesh } ?: fit.firstOrNull() ?: return active
+        requireOk(call("setSource", next.id))
+        return next.id
+    }
+
     private suspend fun readSources() {
         s.sources = sourcesOf(call("sources"))
-        s.sourceId = idOf(call("activeSource")).ifEmpty { s.sources.firstOrNull()?.id.orEmpty() }
+        s.sourceId = sourceForPage(idOf(call("activeSource"))).ifEmpty { s.sources.firstOrNull()?.id.orEmpty() }
         s.channelId = idOf(call("activeChannel")).ifEmpty { s.source?.channels?.firstOrNull()?.id.orEmpty() }
         s.recents = recentsOf(host.stored(FeedKeys.RECENTS), s.sourceId)
         val deck = s.sourceId + "/" + s.channelId
@@ -96,9 +134,36 @@ class FeedActions(val host: DemoHost, val s: FeedState, private val scope: Corou
     suspend fun load() {
         s.busy = false
         val view = host.stored(FeedKeys.VIEW)
-        s.view = FeedView.entries.firstOrNull { it.key == view } ?: FeedView.RSS
+        s.view = FeedView.entries.firstOrNull { it.key == view } ?: FeedView.HERO
+        val wire = host.stored(WIRE_VIEW)
+        s.wireView = FeedView.entries.firstOrNull { it.key == wire } ?: FeedView.RSS
         host.forget()
+        val before = s.sourceId
         readAll()
+        // a page switched the source: fetch it when it has nothing cached
+        if (before != s.sourceId && s.items.isEmpty()) refresh(reloadSources = true)
+    }
+
+    fun wireView(v: FeedView) {
+        s.wireView = v
+        s.cardIndex = 0
+        scope.launch { host.store(WIRE_VIEW, v.key) }
+    }
+
+    fun filter(f: WireFilters) {
+        s.filters = f
+        s.cardIndex = 0
+    }
+
+    fun refreshNow() = refresh(reloadSources = true)
+
+    /** Everything the engine holds of the channel on screen, for News > Sentiment. */
+    suspend fun readRange() {
+        if (!s.has("tone")) return
+        guarded {
+            s.rangeItems = (bridgeAnswer(call("articles", s.channelId, RANGE_LIMIT.toString())) as? JsonArray).orEmpty()
+                .filterIsInstance<JsonObject>().map { GdeltArticle.fromJson(it) }
+        }
     }
 
     /** #2093 the channel a link named; an id the source does not have only shows the feed. */

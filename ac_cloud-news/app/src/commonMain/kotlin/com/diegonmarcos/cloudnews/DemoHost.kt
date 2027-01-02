@@ -89,6 +89,7 @@ class DemoHost(private val real: AppHost, private val zone: TimeZone = TimeZone.
 
     /** Demo articles are not real: nothing is opened. */
     override fun openExternal(url: String) { if (!on) real.openExternal(url) }
+    override fun share(title: String, url: String) { if (!on) real.share(title, url) }
 }
 
 @Composable

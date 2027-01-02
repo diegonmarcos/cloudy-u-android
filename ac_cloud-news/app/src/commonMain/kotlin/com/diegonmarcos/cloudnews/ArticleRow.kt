@@ -38,11 +38,14 @@ import com.diegonmarcos.superapp.news.core.GdeltArticle
 
 /** One article: thumbnail, domain, title, tone and age, bookmark. */
 @Composable
-fun ArticleRow(a: GdeltArticle, saved: Boolean, showTone: Boolean, images: Boolean, now: Long, colors: NewsColors, host: NewsHost, onToggle: () -> Unit) {
+fun ArticleRow(
+    a: GdeltArticle, saved: Boolean, showTone: Boolean, images: Boolean, now: Long, colors: NewsColors, host: NewsHost,
+    onOpen: () -> Unit = { host.openExternal(a.url) }, onToggle: () -> Unit,
+) {
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (images && a.socialimage.isNotEmpty()) Thumbnail(secureImageUrl(a.socialimage), colors, host)
-            Column(Modifier.weight(1f).clickable { host.openExternal(a.url) }) {
+            Column(Modifier.weight(1f).clickable(onClick = onOpen)) {
                 Text(a.domain.uppercase(), color = colors.textMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 Text(a.title, Modifier.padding(top = 2.dp), color = colors.text, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

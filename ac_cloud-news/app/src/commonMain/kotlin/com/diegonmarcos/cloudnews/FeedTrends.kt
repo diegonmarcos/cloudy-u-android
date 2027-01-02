@@ -71,7 +71,7 @@ fun sparklinePoints(values: List<Double>): List<Pair<Float, Float>> {
 }
 
 @Composable
-private fun Sparkline(values: List<Double>, colors: NewsColors) {
+fun Sparkline(values: List<Double>, colors: NewsColors) {
     val line = colors.tones[toneBucket(values.last())].second
     Canvas(Modifier.fillMaxWidth().height(150.dp)) {
         val pad = 12.dp.toPx()

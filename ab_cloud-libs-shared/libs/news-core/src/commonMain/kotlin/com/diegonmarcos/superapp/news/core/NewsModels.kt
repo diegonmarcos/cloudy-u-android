@@ -73,6 +73,9 @@ data class GdeltArticle(
      *  "article" simultaneously, though in practice no sampled YouTube
      *  Atom feed carries an `<icon>`/`<logo>` at all. */
     val sourceImage: String? = null,
+    /** #2540 the GKG and event fields a GDELT server returned with the article, under [GKG_KEYS], verbatim; null when it
+     *  returned none. Absent stays absent: a reader never fills one in. */
+    val gkg: JsonObject? = null,
 ) {
     fun toJsonElement(): JsonObject = buildJsonObject {
         put("url", url)
@@ -88,6 +91,7 @@ data class GdeltArticle(
         put("videoId", videoId)
         put("thumbnail", thumbnail)
         put("sourceImage", sourceImage)
+        gkg?.forEach { (key, value) -> put(key, value) }
     }
 
     companion object {
@@ -106,6 +110,12 @@ data class GdeltArticle(
             videoId     = o.str("videoId").takeIf { it.isNotBlank() },
             thumbnail   = o.str("thumbnail").takeIf { it.isNotBlank() },
             sourceImage = o.str("sourceImage").takeIf { it.isNotBlank() },
+            gkg = JsonObject(o.filter { (key, value) -> key in GKG_KEYS && value !is kotlinx.serialization.json.JsonNull }).takeIf { it.isNotEmpty() },
+        )
+
+        val GKG_KEYS = setOf(
+            "summary", "themes", "locations", "persons", "organizations", "positive", "negative", "polarity", "activity_density",
+            "word_count", "cameo_root", "quad_class", "goldstein", "mentions", "sources", "articles",
         )
     }
 }

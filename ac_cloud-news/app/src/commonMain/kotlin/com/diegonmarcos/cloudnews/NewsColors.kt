@@ -1,10 +1,13 @@
 package com.diegonmarcos.cloudnews
 
 import androidx.compose.ui.graphics.Color
+import com.diegonmarcos.superapp.themebg.ThemeBackground
 
 /** The page's theme tokens (news.html :root), so a shared tab and the page read as one app. */
 class NewsColors(val dark: Boolean) {
-    val bg = Color(if (dark) 0xFF101214 else 0xFFFFFFFF)
+    /** Dark is the fleet look (libs:theme-background): [bg] is its solid ground for overlays, [page] lets the shell's gradient show. */
+    val bg = if (dark) ThemeBackground.colors(true).top else Color(0xFFFFFFFF)
+    val page = if (dark) Color.Transparent else bg
     val surface = Color(if (dark) 0xFF1A1C1F else 0xFFFAFAFA)
     val surfaceStrong = Color(if (dark) 0xFF24272B else 0xFFF3F4F6)
     val border = Color(if (dark) 0xFF2E3236 else 0xFFEFEFEF)

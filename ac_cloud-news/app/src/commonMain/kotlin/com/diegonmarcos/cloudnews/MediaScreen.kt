@@ -111,7 +111,7 @@ fun MediaScreen(host: MediaHost, state: MediaState, dark: Boolean, images: Boole
     val shown = filterVideos(state.videos, chip, channels)
     val now = host.now()
 
-    BoxWithConstraints(modifier.fillMaxSize().background(colors.bg)) {
+    BoxWithConstraints(modifier.fillMaxSize().background(colors.page)) {
         val width = maxWidth.value.toInt()
         val slot = MediaSlot(0, 0, width, width * 9 / 16)
         PullToRefreshBox(isRefreshing = state.loading && state.videos.isNotEmpty(), onRefresh = { scope.launch { state.refresh(host, offered) } }) {

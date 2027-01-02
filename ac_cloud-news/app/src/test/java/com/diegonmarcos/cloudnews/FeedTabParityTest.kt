@@ -13,7 +13,7 @@ import java.io.File
 /** #2490 the News tab in Compose keeps every field, action, word and demo datum of news.html's News tab. */
 class FeedTabParityTest {
     private val page = File("../tests/page/news.html").readText()
-    private val screen = listOf("DemoHost", "FeedScreen", "FeedCards", "FeedTrends", "FeedState", "FeedData", "FeedPictures", "ArticleRow")
+    private val screen = listOf("DemoHost", "FeedScreen", "FeedCards", "FeedTrends", "FeedState", "FeedData", "FeedPictures", "ArticleRow", "DetailSheet", "GdeltScreen", "Gdelt")
         .joinToString("") { File("src/commonMain/kotlin/com/diegonmarcos/cloudnews/$it.kt").readText() }
 
     private fun at(y: Int, m: Int, d: Int, h: Int = 0, min: Int = 0) = LocalDateTime(y, m, d, h, min).toInstant(TimeZone.UTC).toEpochMilliseconds()

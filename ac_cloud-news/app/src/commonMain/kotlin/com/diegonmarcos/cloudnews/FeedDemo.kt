@@ -178,8 +178,37 @@ class DemoFeed(private val now: () -> Long, private val zone: TimeZone = TimeZon
                 val (domain, country, language) = DemoWords.DOMAINS[(i + ti * 5) % DemoWords.DOMAINS.size].split('|')
                 val seen = at - ((i * 9 + ti * 5) % 71) * 3_600_000L - ((i * 17 + ti * 11) % 60) * 60_000L
                 val url = "https://$domain/article/${topic.replace(' ', '-')}-$i"
-                DemoArticle(topic, GdeltArticle(url, title, gdeltDate(seen), DEMO_IMAGE + domain, domain, language, country, tone))
+                DemoArticle(topic, GdeltArticle(url, title, gdeltDate(seen), DEMO_IMAGE + domain, domain, language, country, tone, gkg = demoGkg(ti, i, country, tone)))
             }
+        }
+    }
+
+    /** Mock GKG and event values: made up, like the headlines, and only ever in demo mode. */
+    private fun demoGkg(topic: Int, i: Int, country: String, tone: Double): JsonObject {
+        val themes = listOf(
+            listOf("ECON_INTEREST_RATES", "ECON_INFLATION", "GENERAL_GOVERNMENT", "LEADER"), listOf("SCIENCE", "TECH_AUTOMATION", "CYBER_ATTACK"),
+            listOf("ARMEDCONFLICT", "LEADER", "PROTEST", "MILITARY"), listOf("ENV_CLIMATECHANGE", "NATURAL_DISASTER", "LEGISLATION"),
+            listOf("ECON_STOCKMARKET", "ECON_BOND"), listOf("TECH_AI", "LEGISLATION", "EDUCATION"), listOf("WB_ENERGY", "ENV_SOLAR", "ECON_TRADE"),
+            listOf("HEALTH_VACCINATION", "MEDICAL", "GENERAL_GOVERNMENT"),
+        )[topic].let { it.drop(i % 2) }
+        fun round1(v: Double) = oneDecimal(v)
+        return buildJsonObject {
+            put("summary", "Demo summary of a made-up report.")
+            putJsonArray("themes") { themes.forEach { add(JsonPrimitive(it)) } }
+            putJsonArray("locations") { addJsonObject { put("name", country); put("country", country) } }
+            putJsonArray("organizations") { add(JsonPrimitive("Example Agency")) }
+            putJsonArray("persons") { add(JsonPrimitive("A. Example")) }
+            put("positive", round1(maxOf(tone, 0.0) + 2.0))
+            put("negative", round1(maxOf(-tone, 0.0) + 1.0))
+            put("polarity", round1(kotlin.math.abs(tone) + 3.0))
+            put("activity_density", round1(18.0 + i))
+            put("word_count", 320 + 40 * i)
+            put("cameo_root", if (tone >= 0) "Consult" else "Threaten")
+            put("quad_class", if (tone >= 0) 1 + i % 2 else 3 + i % 2)
+            put("goldstein", round1((tone * 0.9).coerceIn(-10.0, 10.0)))
+            put("mentions", 12 + 7 * i + topic)
+            put("sources", 3 + i)
+            put("articles", 5 + i)
         }
     }
 

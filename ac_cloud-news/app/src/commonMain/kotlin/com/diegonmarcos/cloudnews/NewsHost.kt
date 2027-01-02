@@ -8,6 +8,10 @@ interface NewsHost {
     suspend fun call(method: String, vararg args: String): String
     fun openExternal(url: String)
 
+    /** The platform's share sheet and clipboard, for an article's link. */
+    fun share(title: String, url: String) {}
+    fun copy(text: String) {}
+
     /** Whether the answers of [call] are the demo's ([DemoHost]); what a tab keeps across visits is stale when this flips. */
     suspend fun demo(): Boolean = false
 
