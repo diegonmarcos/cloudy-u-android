@@ -82,7 +82,7 @@ internal fun WalletVcardsTab(filter: String, records: List<WalletStore.Card>, on
                     Note(if (card.identity != null) "ID" else "vCard")
                 }
                 val missing = if (card.identity == null) "Phone, address and birthday are" else "The phone is"
-                VCardView(card, notice = if (served?.text == null) "$missing not served yet: from your account." else null, actions = actions) {
+                VCardView(card, notice = if (served?.text == null) "$missing not served yet (showing the mock): " + (WalletSync.why ?: "from your account") + "." else null, actions = actions) {
                     ChipRow(Modifier.padding(top = 8.dp)) {
                         WalletChip("Download .vcf") { say(actions.save(fileStem(card) + ".vcf", "text/vcard", card.vcf.encodeToByteArray())) }
                         WalletChip("Share card") { say(actions.share(fileStem(card) + ".vcf", "text/vcard", card.vcf)) }
