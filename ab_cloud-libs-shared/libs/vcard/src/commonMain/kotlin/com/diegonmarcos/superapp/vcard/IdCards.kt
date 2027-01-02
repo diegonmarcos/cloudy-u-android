@@ -103,24 +103,30 @@ private fun visas(title: String, permanent: List<JsonElement>, passport: String,
     return IdColumn(title, if (tourist.isEmpty()) fields else fields + tourist + IdField("Source · as of $asOf", data["source"].text().substringBefore(',')))
 }
 
+/** The code of a document the sync has not served yet: a mock that names its slot and opens nothing. */
+const val MOCK_DOC = "mock:"
+
 /** The ID cards of [declaration]; [dataset] is the served personal/qrcodes text the `from` values come out of (null = not served). */
 fun VCards.ids(declaration: String, dataset: String?): List<VCard> {
     val root = Json.parseToJsonElement(declaration).obj()
     val data = dataset?.let { runCatching { Json.parseToJsonElement(it).obj() }.getOrNull() }.obj()
     fun served(from: String) = from.split('.').fold(data as JsonElement?) { node, k -> node.obj()[k] }.text()
+    /** The served value of a `{from, value}` slot, else its public mock. */
+    fun mocked(slot: JsonObject) = served(slot["from"].text()).ifBlank { slot["value"].text() }
     fun map(name: String) = root["maps"].obj()[name].list().map { it.obj() }.map { layer ->
         IdMapLayer(layer["d"].text(), layer["color"].text().takeIf { it.isNotEmpty() }?.let { argb(it) }, layer["alpha"].text().toFloat())
     }
     return root["ids"].list().map { it.obj() }.map { c ->
         val entries = ArrayList<VCardEntry>()
-        val held = data["idFields"].obj().containsKey(c["record"].text())
         val columns = c["back"].list().map { it.obj() }.map { column ->
             IdColumn(column["title"].text(), column["fields"].list().map { it.obj() }.mapNotNull { f ->
                 val from = f["from"].text()
-                val value = if (from.isEmpty()) f["value"].text() else served(from)
+                val real = if (from.isEmpty()) f["value"].text() else served(from)
+                // owner order: the public mock value stands until the sync serves the real one
+                val value = real.ifBlank { f["value"].text() }
                 val kind = f["kind"].text()
                 if (value.isBlank()) return@mapNotNull null
-                if (kind.isNotEmpty()) entries.add(VCardEntry("contact", f["label"].text().uppercase(), f["label"].text().uppercase(), value, kind, ""))
+                if (kind.isNotEmpty() && real.isNotBlank()) entries.add(VCardEntry("contact", f["label"].text().uppercase(), f["label"].text().uppercase(), value, kind, ""))
                 IdField(f["label"].text(), value)
             })
         }
@@ -141,15 +147,15 @@ fun VCards.ids(declaration: String, dataset: String?): List<VCard> {
                     val from = f["from"].text()
                     val value = if (from.isEmpty()) "" else served(from)
                     val mock = from.isNotEmpty() && value.isBlank()
-                    if (mock && held) return@mapNotNull null
                     // `append`: a private part of a public value (the military number after the rank)
                     val shown = listOf(value.ifBlank { f["value"].text() }, served(f["append"].text())).filter { it.isNotBlank() }.joinToString(" · ")
                     IdField(f["label"].text() + if (mock) " · MOCK" else "", shown, f["wide"].text() == "true", from.startsWith("ids."))
                 },
                 // the visas stand before the last column, the contact, as on the mocks
                 back = columnsHeld.dropLast(1) + visas(c["visaTitle"].text(), c["permanent"].list(), c["passport"].text(), root["visas"].obj()) + columnsHeld.takeLast(1),
-                residence = residence, blood = served(c["blood"].obj()["from"].text()), mrz = c["mrz"].list().map { served(it.obj()["from"].text()) }.filter { it.isNotBlank() },
-                docs = c["docs"].list().map { it.obj() }.map { IdField(it["label"].text(), served(it["from"].text())) }.filter { it.value.isNotBlank() },
+                residence = residence, blood = mocked(c["blood"].obj()), mrz = c["mrz"].list().map { mocked(it.obj()) }.filter { it.isNotBlank() },
+                // a document not served yet is a mock code that names its slot (never a real address), so the row of the mock stands
+                docs = c["docs"].list().map { it.obj() }.map { d -> IdField(d["label"].text(), served(d["from"].text()).ifBlank { MOCK_DOC + d["from"].text() }) },
                 micro = c["micro"].text(), frontMap = map(c["frontMap"].text()), backMap = map(c["backMap"].text()),
             ),
         )

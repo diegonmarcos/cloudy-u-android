@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.diegonmarcos.superapp.vcard.MOCK_DOC
 import com.diegonmarcos.superapp.vcard.QrCode
 import com.diegonmarcos.superapp.vcard.VCard
 import com.diegonmarcos.superapp.vcard.VCardView
@@ -293,18 +294,25 @@ class IdCard2515Test {
         }
     }
 
-    @Test fun `a field the served record does not hold draws nothing, and an unserved record shows marked mocks`() {
+    @Test fun `until the sync serves a field the card draws its public mock, every slot of the approved mock in its order`() {
+        // owner order: the card is the approved mock with default mock data; each user's own data replaces it slot by slot
         val empty = """{"ids":{},"idFields":{"es":{},"br":{}}}"""
         for ((id, card) in spec) {
-            val public = { lines: List<String> -> lines.map { it.split('|') }.filter { it[1].isEmpty() }.map { it[0] to it[2] } }
-            val held = card(id, data = empty)
-            assertEquals(public(card.first), held.front())
-            assertEquals(card.second.map { it.first to public(it.second) }.filter { it.second.isNotEmpty() }, held.identity!!.back.filterNot { it.title.startsWith("VIS") }.map { c -> c.title to c.fields.map { it.label to it.value } })
-            assertEquals(emptyList<String>(), held.identity!!.mrz)
-            assertEquals("", held.identity!!.blood)
-            val unserved = card(id, data = null)
-            assertEquals(card.first.map { it.split('|') }.map { (label, from, value) -> (if (from.isEmpty()) label else "$label · MOCK") to value }, unserved.front())
-            assertEquals(emptyList<String>(), unserved.identity!!.mrz)
+            for (data in listOf(empty, null)) {
+                val shown = card(id, data = data)
+                assertEquals(card.first.map { it.split('|') }.map { p -> (if (p[1].isEmpty()) p[0] else p[0] + " · MOCK") to p[2] }, shown.front())
+                val back = card.second.map { (title, lines) -> title to lines.map { it.split('|') }.filter { it[2].isNotEmpty() || it[1].isEmpty() }.map { it[0] to it[2] }.filter { it.second.isNotEmpty() } }
+                assertEquals(back, shown.identity!!.back.filterNot { it.title.startsWith("VIS") }.map { c -> c.title to c.fields.map { it.label to it.value } })
+                assertEquals(mrz.getValue(id).map { it.substringAfter('|') }, shown.identity!!.mrz)
+                assertEquals("X+", shown.identity!!.blood)
+                assertEquals(docs.getValue(id).map { it.substringBefore('|') to MOCK_DOC + it.substringAfter('|') }, shown.identity!!.docs.map { it.label to it.value })
+            }
+            // one served slot replaces only its own mock
+            val path = card.second.first().second.first().split('|')[1]
+            val (cc, key) = path.removePrefix("idFields.").split('.')
+            val one = card(id, data = """{"idFields":{"$cc":{"$key":"served-one"}}}""")
+            assertEquals("served-one", one.identity!!.back.first().fields.first().value)
+            assertEquals(card.second.first().second[1].split('|')[2], one.identity!!.back.first().fields[1].value)
         }
     }
 
@@ -341,7 +349,8 @@ class IdCard2515Test {
             val all = codes(card(id, data = data)).filter { it.section == "document" }
             assertEquals(want, all.map { it.label to it.value })
             for (code in all) assertEquals(code.value, Decoder().decode(QrCode.matrix(code.value)).text)
-            assertEquals(emptyList<String>(), codes(card(id, data = null)).filter { it.section == "document" }.map { it.label })
+            // not served: the mock row of the same nine codes, each naming its slot, none a real address
+            assertEquals(list.map { it.substringBefore('|') to MOCK_DOC + it.substringAfter('|') }, codes(card(id, data = null)).filter { it.section == "document" }.map { it.label to it.value })
         }
     }
 
@@ -369,7 +378,8 @@ class IdCard2515Test {
         for (id in listOf("id-es", "id-br")) {
             val card = card(id)
             val all = codes(card)
-            assertEquals(3, all.size)
+            assertEquals(3, all.count { it.section != "document" })
+            assertEquals(9, all.count { it.section == "document" })
             for (code in all) assertEquals(code.value, Decoder().decode(QrCode.matrix(code.value)).text)
             val page = JSONArray(BuroLlcTestData.text("ac_cloud-me/data/ui/pers/pers-$id.json")).getJSONObject(0)
             assertEquals("vcard" to id, page.getString("kind") to page.getString("id"))
