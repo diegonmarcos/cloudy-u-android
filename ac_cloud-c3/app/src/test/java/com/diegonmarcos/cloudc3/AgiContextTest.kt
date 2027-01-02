@@ -139,6 +139,12 @@ class AgiContextTest {
         assertEquals("repos in sync: no check has run", AgiCatalog.syncLine(JsonObject(catalog - "mirror_sync")))
     }
 
+    @Test fun `the declared tools are on the Plugins page`() {
+        assertEquals(setOf("C3 MCP Router", "Profiles"), items("tool").map { it.s("name") }.toSet())
+        show("agi_plugins")
+        items("tool").forEach { seen(AgiContextTags.row(it.s("id"))) }
+    }
+
     @Test fun `the Agents page lists every agent container of the declarations, a new one included`() {
         val added = Json.parseToJsonElement("""{"id":"brand-new-agent","name":"brand-new-agent","harness":"not declared","profile":"agent","agent_key":"new","tracker":{"covered":false,"evidence":"none"}}""")
         doc = JsonObject(catalog + ("fleet_agents" to JsonArray(catalog["fleet_agents"]!!.jsonArray + added)))
