@@ -371,7 +371,7 @@ class IdCard2515Test {
         assertTrue("the field is white", near(at(0.03f, 0.03f), 1f, 1f, 1f) && near(at(0.75f, 0.25f), 1f, 1f, 1f))
         assertTrue("the upper band of the fly arm is red", near(at(0.75f, 0.43f), red.first, red.second, red.third))
         assertTrue("the arm is open: white between its bands", near(at(0.75f, 0.5f), 1f, 1f, 1f))
-        assertTrue("the fly arm ends in a flare", near(at(0.99f, 0.35f), red.first, red.second, red.third))
+        assertTrue("the fly arm ends in a flare", near(at(0.985f, 0.38f), red.first, red.second, red.third))
         assertTrue("the top arm ends in a flare", near(at(0.2f, 0.01f), red.first, red.second, red.third))
         assertTrue("the disc carries the red shield", near(at(0.3125f, 0.52f), 0xC8 / 255f, 0x10 / 255f, 0x2E / 255f))
     }
