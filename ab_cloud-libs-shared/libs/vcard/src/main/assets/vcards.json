@@ -829,7 +829,8 @@
    ],
    "flags": [
     "br",
-    "sp"
+    "sp",
+    "sp-city"
    ],
    "passport": "BR",
    "given": "Diego",

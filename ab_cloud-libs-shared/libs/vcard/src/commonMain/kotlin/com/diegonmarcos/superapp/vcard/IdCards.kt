@@ -206,9 +206,10 @@ private fun DrawScope.guilloche(color: Color) {
     }
 }
 
-/** eu, es, de, br and sp (the State of São Paulo, as the approved v4 mock draws it; no coat of arms is drawn on these cards). */
+/** eu, es, de, br, sp (the State of São Paulo) and sp-city (the City of São Paulo with its arms), as the approved mocks draw them. */
 @Composable
 private fun Flag(code: String, small: Boolean) {
+    val motto = if (code == "sp-city") rememberSpCityMotto() else emptyList()
     Box(Modifier.size(if (small) DpSize(18.dp, 10.8.dp) else DpSize(27.dp, 18.dp)).clip(RoundedCornerShape(2.dp)).semantics { contentDescription = "Flag $code" }.testTag("idcard:flag:$code"), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width
@@ -229,17 +230,8 @@ private fun Flag(code: String, small: Boolean) {
                     drawPath(Path().apply { moveTo(w / 2, h * 0.14f); lineTo(w * 0.9f, h / 2); lineTo(w / 2, h * 0.86f); lineTo(w * 0.1f, h / 2); close() }, Color(0xFFFFD400))
                     drawCircle(Color(0xFF002776), h * 0.22f)
                 }
-                "sp" -> {
-                    // the approved v4 mock's flag of the State of São Paulo: thirteen stripes from black, the red canton, its white disc ringed blue
-                    for (i in 0 until 13) band(if (i % 2 == 0) 0xFF000000 else 0xFFFFFFFF, i / 13f, 1f / 13)
-                    val cw = w * 0.46f
-                    val ch = h * 0.538f
-                    drawRect(Color(0xFFE01E2B), Offset.Zero, Size(cw, ch))
-                    val r = cw * 0.28f
-                    val centre = Offset(cw * 0.5f, ch * 0.14f + r)
-                    drawCircle(Color.White, r, centre)
-                    drawCircle(Color(0xFF002776), r - w * 0.02f, centre, style = Stroke(w * 0.04f))
-                }
+                "sp" -> spStateFlag(w, h)
+                "sp-city" -> spCityFlag(w, h, motto)
             }
         }
         if (code == "eu" || code == "br") Text(code.uppercase(), color = Color.White, fontSize = 6.sp, lineHeight = 7.sp, fontWeight = FontWeight.ExtraBold)

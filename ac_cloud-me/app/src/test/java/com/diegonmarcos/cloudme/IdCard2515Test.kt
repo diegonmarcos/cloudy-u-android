@@ -341,15 +341,33 @@ class IdCard2515Test {
         fun at(x: Float, y: Float) = px[(x * (px.width - 1)).toInt(), (y * (px.height - 1)).toInt()]
         fun near(c: androidx.compose.ui.graphics.Color, r: Float, g: Float, b: Float) = kotlin.math.abs(c.red - r) + kotlin.math.abs(c.green - g) + kotlin.math.abs(c.blue - b) < 0.25f
         assertTrue("canton corner is red", near(at(0.03f, 0.03f), 0xE0 / 255f, 0x1E / 255f, 0x2B / 255f))
-        assertTrue("disc centre is white", near(at(0.23f, 0.27f), 1f, 1f, 1f))
+        assertTrue("the map of Brazil is blue in the disc", near(at(0.23f, 0.27f), 0f, 0x27 / 255f, 0x76 / 255f))
+        assertTrue("the disc is white round the map", near(at(0.23f, 0.115f), 1f, 1f, 1f))
+        assertTrue("a gold star in the canton", near(at(0.06f, 0.08f), 1f, 0xCC / 255f, 0x29 / 255f))
         assertTrue("first stripe is black", near(at(0.97f, 1.5f / 26), 0f, 0f, 0f))
         assertTrue("second stripe is white", near(at(0.97f, 3f / 26), 1f, 1f, 1f))
         assertTrue("last stripe is black", near(at(0.5f, 0.985f), 0f, 0f, 0f))
     }
 
+    @Config(qualifiers = "+xxxhdpi")
+    @Test fun `the Sao Paulo city flag is the approved mock - the open red cross toward the hoist, flared ends, the disc with the arms`() {
+        val card = card("id-br")
+        compose.setContent { Column(Modifier.verticalScroll(rememberScrollState())) { VCardView(card) } }
+        val px = compose.onNodeWithTag("idcard:flag:sp-city", useUnmergedTree = true).captureToImage().toPixelMap()
+        fun at(x: Float, y: Float) = px[(x * (px.width - 1)).toInt(), (y * (px.height - 1)).toInt()]
+        fun near(c: androidx.compose.ui.graphics.Color, r: Float, g: Float, b: Float) = kotlin.math.abs(c.red - r) + kotlin.math.abs(c.green - g) + kotlin.math.abs(c.blue - b) < 0.25f
+        val red = Triple(0xD5 / 255f, 0x2B / 255f, 0x1E / 255f)
+        assertTrue("the field is white", near(at(0.03f, 0.03f), 1f, 1f, 1f) && near(at(0.75f, 0.25f), 1f, 1f, 1f))
+        assertTrue("the upper band of the fly arm is red", near(at(0.75f, 0.43f), red.first, red.second, red.third))
+        assertTrue("the arm is open: white between its bands", near(at(0.75f, 0.5f), 1f, 1f, 1f))
+        assertTrue("the fly arm ends in a flare", near(at(0.99f, 0.35f), red.first, red.second, red.third))
+        assertTrue("the top arm ends in a flare", near(at(0.2f, 0.01f), red.first, red.second, red.third))
+        assertTrue("the disc carries the red shield", near(at(0.3125f, 0.52f), 0xC8 / 255f, 0x10 / 255f, 0x2E / 255f))
+    }
+
     @Test fun `the residence flag shows only when it differs from the citizenship`() {
         assertEquals(listOf("eu", "es", "de"), card("id-es").identity!!.flags)
-        assertEquals(listOf("br", "sp"), card("id-br").identity!!.flags)
+        assertEquals(listOf("br", "sp", "sp-city"), card("id-br").identity!!.flags)
         assertEquals(listOf("eu", "es"), card("id-es", edit { it.id(0).put("residence", "es") }).identity!!.flags)
     }
 
